@@ -18,7 +18,7 @@
     var cv = renderer.domElement; cv.className = 'city-canvas'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'The city in 3D. Drag to move, pinch or scroll to zoom, two fingers to turn. Tap a pin to open a place.'); el.appendChild(cv);
     var reduce = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var S3 = new T.Scene(), cam = new T.PerspectiveCamera(45, 1, 1, 4000), raf = 0, W = 0, H = 0, sc = {}, city = '', last = 0;
-    if (root.navigator && root.navigator.webdriver) root.__city3dScene = S3; // tests only: lets an automated check count what the map draws
+    if (root.navigator && root.navigator.webdriver) { root.__city3dScene = S3; S3.userData.cam = cam; } // tests only: lets an automated check count what the map draws
     // Reflections: the sky baked into an environment map, so glass towers, cars, roofs and the water catch the light.
     try { if (root.LasgidiRoad3D && root.LasgidiRoad3D.envMap) { var envT = root.LasgidiRoad3D.envMap(T, renderer, {}); if (envT) { S3.environment = envT; if ('environmentIntensity' in S3) S3.environmentIntensity = 0.55; } } } catch (e) {}
     S3.background = new T.Color(0x9fd3ef); S3.fog = new T.Fog(0x9fd3ef, 500, 1400);
@@ -42,11 +42,20 @@
     var DYN = { cars: null, carPath: [], boats: [], boatPath: [], pins: [], areas: [], labels: [], towersM: null, lamps: null, me: null, plane: null, runway: null, flare: null, cables: [] };
     // Free a group's GPU memory (geometries, materials and their maps), then empty it.
     function wipe(g) { g.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(function (m) { ['map', 'emissiveMap', 'alphaMap', 'normalMap', 'roughnessMap'].forEach(function (k) { if (m[k] && m[k].dispose) m[k].dispose(); }); m.dispose(); }); }); g.clear(); }
+    // Ripples: a small tiling normal map made from overlapping waves, drifted each frame so the lagoon moves and glints.
+    var RIPPLE = null;
+    function rippleTex() {
+      if (RIPPLE) return RIPPLE; var N = 128, c = document.createElement('canvas'); c.width = c.height = N; var g = c.getContext('2d'), img = g.createImageData(N, N), h = function (x, y) { var a = 2 * Math.PI / N; return Math.sin(x * a * 3 + y * a * 2) + 0.6 * Math.sin(x * a * 5 - y * a * 4) + 0.35 * Math.sin(x * a * 9 + y * a * 7) + 0.25 * Math.cos(y * a * 11 - x * a * 2); };
+      for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) { var dx = h(x + 1, y) - h(x - 1, y), dy = h(x, y + 1) - h(x, y - 1), nx = -dx * 0.5, ny = -dy * 0.5, l = Math.hypot(nx, ny, 1), i = (y * N + x) * 4; img.data[i] = (nx / l * 0.5 + 0.5) * 255; img.data[i + 1] = (ny / l * 0.5 + 0.5) * 255; img.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[i + 3] = 255; }
+      g.putImageData(img, 0, 0); RIPPLE = new T.CanvasTexture(c); RIPPLE.wrapS = RIPPLE.wrapT = T.RepeatWrapping; return RIPPLE;
+    }
+    // The first time each city opens in a visit, the camera sweeps in from high above and circles a quarter of the city.
+    var INTRO_DONE = root.__lsgIntro || (root.__lsgIntro = {}), intro = null;
     function build(name) {
       city = name; wipe(world); LV.key = ''; var Wd = PG.worldFor(name), G = Wd.GEO[name], box = G.box, x0 = box[0], x1 = box[1], y0 = box[2], y1 = box[3], bw = x1 - x0, bh = y1 - y0;
       DYN = { cars: null, carPath: [], boats: [], boatPath: [], pins: [], areas: Wd.AREAS || {}, labels: [], towersM: null, lamps: null, me: null, plane: null, runway: null, flare: null, cables: [] };
       // Water, then the land with a district-tinted ground texture painted from the 2D map's tiles.
-      var water = new T.Mesh(new T.PlaneGeometry(bw * K * 3, bh * K * 3).rotateX(-Math.PI / 2), new T.MeshPhysicalMaterial({ color: 0x2f86b0, roughness: 0.42, metalness: 0.05, clearcoat: 0.4, clearcoatRoughness: 0.5 })); water.position.set((x0 + bw / 2) * K, -0.4, (y0 + bh / 2) * K); world.add(water); DYN.water = water;
+      var water = new T.Mesh(new T.PlaneGeometry(bw * K * 3, bh * K * 3).rotateX(-Math.PI / 2), new T.MeshPhysicalMaterial({ color: 0x2f86b0, roughness: 0.22, metalness: 0.05, clearcoat: 0.6, clearcoatRoughness: 0.25, normalMap: rippleTex(), normalScale: new T.Vector2(0.32, 0.32) })); water.position.set((x0 + bw / 2) * K, -0.4, (y0 + bh / 2) * K); world.add(water); water.material.normalMap.repeat.set(bw * K * 3 / 160, bh * K * 3 / 160); water.material.normalMap.anisotropy = 8; DYN.water = water;
       var PXK = 12, groundT = canvasTex(Math.round(bw * PXK), Math.round(bh * PXK), function (g, w, h) {
         g.fillStyle = name === 'dxb' ? '#e2c290' : '#a8b57e'; g.fillRect(0, 0, w, h);
         (Wd.tiles || []).forEach(function (t) { if (!t.k) return; g.fillStyle = districtTint(t.k); g.fillRect((t.x - x0) * PXK, (y1 - t.y - 1) * PXK, PXK + 1, PXK + 1); });
@@ -157,6 +166,7 @@
       if (root.LasgidiModels3D && root.LasgidiModels3D.merge) { try { var keepM = [DYN.me, DYN.plane, DYN.flare, DYN.cars, DYN.lamps].concat(DYN.boats || []).filter(Boolean); world.traverse(function (o) { if (o.isInstancedMesh || o.isSprite || o.isLine || o.isPoints) keepM.push(o); }); root.LasgidiModels3D.merge(T, world, keepM); } catch (e) {} }
       // Frame the whole city.
       orbit.tx = (x0 + bw / 2) * K; orbit.tz = (y0 + bh / 2) * K; orbit.r = Math.max(bw, bh) * K * 0.9; orbit.az = 0; BOX = { x0: x0 * K, x1: x1 * K, z0: y0 * K, z1: y1 * K, rmax: Math.max(bw, bh) * K * 1.3 }; orbit.tilt = 0; syncWant(); vel.tx = vel.tz = vel.az = 0;
+      if (!reduce && !INTRO_DONE[name]) { INTRO_DONE[name] = true; var endR = orbit.r; orbit.r = Math.min(BOX.rmax, endR * 1.35); orbit.az = -Math.PI / 2; orbit.tilt = -0.25; syncWant(); intro = { t0: 0, az0: -Math.PI / 2, r0: orbit.r, r1: endR, dur: 6 }; }
       sun.position.set(orbit.tx + 260, 420, orbit.tz - 200); sun.target.position.set(orbit.tx, 0, orbit.tz); place();
     }
 
@@ -307,7 +317,7 @@
       var near = orbit.r < 160; DYN.pins.forEach(function (pn) { pn.name.visible = near && Math.hypot(pn.x - orbit.tx, pn.z - orbit.tz) < orbit.r * 0.9; var k = Math.max(1, orbit.r / 120); pn.pin.scale.set(3.2 * k, 3.2 * k, 1); pn.pin.position.y = 4.2 + 1.2 * k; });
       DYN.labels.forEach(function (l) { var k = Math.max(0.7, orbit.r / 260); l.scale.set(l.userData.w * k, l.userData.w * k * 96 / 512, 1); l.position.y = 8 + k * 5; });
     }
-    cv.addEventListener('pointerdown', function (e) { ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; drag = { x: e.clientX, y: e.clientY, btn: e.button }; moved = false; fly = null; var a = Object.values(ptrs); if (a.length === 2) { pinch0 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); twist0 = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x); } try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
+    cv.addEventListener('pointerdown', function (e) { intro = null; ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; drag = { x: e.clientX, y: e.clientY, btn: e.button }; moved = false; fly = null; var a = Object.values(ptrs); if (a.length === 2) { pinch0 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); twist0 = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x); } try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
     cv.addEventListener('pointermove', function (e) {
       if (!ptrs[e.pointerId]) return; ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; var a = Object.values(ptrs);
       if (a.length === 2 && pinch0) { var d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), tw = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x), my = (a[0].y + a[1].y) / 2; want.r *= pinch0 / Math.max(1, d); want.az -= tw - twist0; if (pinchY != null) want.tilt += (my - pinchY) * 0.004; pinchY = my; pinch0 = d; twist0 = tw; moved = true; clampWant(); return; }
@@ -318,7 +328,7 @@
     });
     function up(e) { delete ptrs[e.pointerId]; if (Object.keys(ptrs).length < 2) { pinch0 = 0; pinchY = null; } if (!Object.keys(ptrs).length) drag = null; }
     cv.addEventListener('pointerup', function (e) { var mv = moved; up(e); if (!mv) tap(e); }); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    cv.addEventListener('wheel', function (e) { e.preventDefault(); want.r *= Math.exp(e.deltaY * 0.0012); clampWant(); }, { passive: false });
+    cv.addEventListener('wheel', function (e) { e.preventDefault(); intro = null; want.r *= Math.exp(e.deltaY * 0.0012); clampWant(); }, { passive: false });
     var ray = new T.Raycaster(), ndc = new T.Vector2(), ground = new T.Plane(new T.Vector3(0, 1, 0), 0);
     function tap(e) {
       var r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam);
@@ -335,7 +345,7 @@
     var bar = document.createElement('div'); bar.className = 'iv-spin city-bar';
     bar.innerHTML = '<button type="button" class="pg-zbtn" data-c3="2d" aria-label="Switch to the 2D map" title="2D map">🗺</button><button type="button" class="pg-zbtn" data-c3="me" aria-label="Fly to me" title="Fly to me">📍</button><button type="button" class="pg-zbtn" data-c3="in" aria-label="Zoom in">+</button><button type="button" class="pg-zbtn" data-c3="out" aria-label="Zoom out">−</button><button type="button" class="pg-zbtn" data-c3="l" aria-label="Turn left">⟲</button><button type="button" class="pg-zbtn" data-c3="r" aria-label="Turn right">⟳</button><button type="button" class="pg-zbtn" data-c3="tilt" aria-label="Tilt the view: overhead or low over the streets" title="Tilt">⤢</button><button type="button" class="pg-zbtn" data-c3="all" aria-label="Whole city" title="Whole city">⛶</button>';
     el.appendChild(bar);
-    bar.addEventListener('click', function (e) { var b = e.target.closest('[data-c3]'); if (!b) return; var a = b.getAttribute('data-c3'); fly = null;
+    bar.addEventListener('click', function (e) { var b = e.target.closest('[data-c3]'); if (!b) return; var a = b.getAttribute('data-c3'); fly = null; intro = null;
       if (a === '2d') { if (opts.onToggle) opts.onToggle(); return; }
       if (a === 'me') { var d = D.DISTRICTS[sc.loc]; if (d) flyTo(d.x, d.y, 80); return; }
       if (a === 'all') { fly = { tx: (BOX.x0 + BOX.x1) / 2, tz: (BOX.z0 + BOX.z1) / 2, r: BOX.rmax / 1.45 }; return; }
@@ -352,10 +362,12 @@
       var hr = sc.hour == null ? 12 : sc.hour, night = hr >= 19 || hr < 6, dusk = hr >= 17 && hr < 19, w = sc.weather, wet = w === 'rain' || w === 'storm';
       var sky = night ? 0x16263f : wet ? 0x9aa6b0 : w === 'harmattan' ? 0xd9c49a : dusk ? 0xf0c9a0 : 0x9fd3ef; S3.background.set(sky); S3.fog.color.set(sky); S3.fog.near = w === 'harmattan' ? 220 : 500; S3.fog.far = w === 'harmattan' ? 800 : 1400;
       if (S3.environment && 'environmentIntensity' in S3) S3.environmentIntensity = night ? 0.12 : dusk ? 0.35 : 0.55; hemi.intensity = night ? 0.62 : wet ? 0.7 : 0.9; sun.intensity = night ? 0.3 : wet ? 0.5 : 1.7; sun.color.set(night ? 0x8fa8ff : dusk ? 0xffc890 : 0xfff1dc);
-      if (DYN.water) DYN.water.material.color.set(night ? 0x143a5a : 0x2f86b0);
+      if (DYN.water) DYN.water.material.color.set(night ? 0x143a5a : 0x2f86b0); if (DYN.water) { var wn = 0.34 * Math.max(0.12, Math.min(1, 1.15 - orbit.r / (BOX.rmax * 0.75))); DYN.water.material.normalScale.set(wn, wn); } // ripples calm with height, so the lagoon has no shimmer from above
       if (DYN.towersM) DYN.towersM.emissiveIntensity = night ? 0.85 : dusk ? 0.25 : 0; if (DYN.lamps) DYN.lamps.material.color.set(night || dusk ? 0xffd27a : 0x6b6458);
+      if (RIPPLE && !reduce) { RIPPLE.offset.x = (t * 0.012) % 1; RIPPLE.offset.y = (t * 0.007) % 1; } // the lagoon drifts
       if (fly) { var k = 1 - Math.exp(-dt * 3); orbit.tx += (fly.tx - orbit.tx) * k; orbit.tz += (fly.tz - orbit.tz) * k; orbit.r += (fly.r - orbit.r) * k; if (Math.abs(fly.r - orbit.r) < 1 && Math.hypot(fly.tx - orbit.tx, fly.tz - orbit.tz) < 1) fly = null; place(); syncWant(); }
       else { // ease towards where you are steering, with a short glide after a flick
+        if (intro) { if (!intro.t0) intro.t0 = now; var iu = Math.min(1, (now - intro.t0) / 1000 / intro.dur), ie = iu < 0.5 ? 2 * iu * iu : 1 - Math.pow(-2 * iu + 2, 2) / 2; want.az = intro.az0 + ie * Math.PI / 2; want.r = intro.r0 + (intro.r1 - intro.r0) * ie; want.tilt = -0.25 + 0.25 * ie; if (iu >= 1) intro = null; }
         if (!drag && !pinch0 && (Math.abs(vel.tx) + Math.abs(vel.tz) > 0.02 || Math.abs(vel.az) > 0.0005)) { var fr = Math.exp(-dt * 5); want.tx += vel.tx * dt * 30; want.tz += vel.tz * dt * 30; want.az += vel.az * dt * 30; vel.tx *= fr; vel.tz *= fr; vel.az *= fr; clampWant(); }
         var ek = dt ? 1 - Math.exp(-dt * 11) : 1, moving = Math.abs(want.az - orbit.az) > 1e-4 || Math.abs(want.r - orbit.r) > 0.01 || Math.abs(want.tx - orbit.tx) > 0.01 || Math.abs(want.tz - orbit.tz) > 0.01 || Math.abs(want.tilt - orbit.tilt) > 1e-4;
         if (moving) { orbit.az += (want.az - orbit.az) * ek; orbit.r += (want.r - orbit.r) * ek; orbit.tx += (want.tx - orbit.tx) * ek; orbit.tz += (want.tz - orbit.tz) * ek; orbit.tilt += (want.tilt - orbit.tilt) * ek; place(); }
