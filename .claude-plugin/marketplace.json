@@ -64,6 +64,12 @@
       "strict": true
     },
     {
+      "name": "devils-advocate",
+      "description": "Adversarial self-critique by Brandon Simpson (vendored from github.com/brandonsimpson/devils-advocate @ a582d94, v3.4.0): binary pass/fail critique of code or plans with file:line evidence, session log, and non-blocking commit/plan-file reminder hooks.",
+      "source": "./plugins/devils-advocate",
+      "strict": true
+    },
+    {
       "name": "rea",
       "description": "REA: Reverse Engineer Anything by morluto (MIT, from github.com/morluto/rea, installed from the rea-agents npm package @ 6.8.0): MCP server plus skills for inspecting native binaries, JavaScript/Electron apps, .NET assemblies, and websites. Native analysis uses an existing Hopper, Ghidra, IDA, or Kuna install.",
       "source": {
