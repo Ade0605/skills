@@ -18,6 +18,9 @@
     var cv = renderer.domElement; cv.className = 'city-canvas'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'The city in 3D. Drag to move, pinch or scroll to zoom, two fingers to turn. Tap a pin to open a place.'); el.appendChild(cv);
     var reduce = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var S3 = new T.Scene(), cam = new T.PerspectiveCamera(45, 1, 1, 4000), raf = 0, W = 0, H = 0, sc = {}, city = '', last = 0;
+    if (root.navigator && root.navigator.webdriver) root.__city3dScene = S3; // tests only: lets an automated check count what the map draws
+    // Reflections: the sky baked into an environment map, so glass towers, cars, roofs and the water catch the light.
+    try { if (root.LasgidiRoad3D && root.LasgidiRoad3D.envMap) { var envT = root.LasgidiRoad3D.envMap(T, renderer, {}); if (envT) { S3.environment = envT; if ('environmentIntensity' in S3) S3.environmentIntensity = 0.55; } } } catch (e) {}
     S3.background = new T.Color(0x9fd3ef); S3.fog = new T.Fog(0x9fd3ef, 500, 1400);
     var hemi = new T.HemisphereLight(0xf2f6ff, 0x6b7f4a, 0.9), sun = new T.DirectionalLight(0xfff1dc, 1.7); sun.castShadow = !LITE; sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048);
     var shc = sun.shadow.camera; shc.left = -320; shc.right = 320; shc.top = 220; shc.bottom = -220; shc.near = 10; shc.far = 1200; sun.shadow.bias = -0.0006; S3.add(hemi, sun, sun.target);
@@ -149,8 +152,11 @@
         DYN.pins.push({ id: p.id, pin: pin, name: nm, x: p.x * K, z: p.y * K });
       });
       var me = new T.Group(); me.add(mesh(new T.TorusGeometry(2.2, 0.3, 8, 32).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: 0x2f6fd0 }), 0, 0.3, 0)); if (root.LasgidiAvatar3D && sc.myLook) { var fig = root.LasgidiAvatar3D.figure(T, sc.myLook, sc.myOutfit, null); fig.scale.setScalar(1.8); fig.rotation.y = 0.4; me.add(fig); } else { me.add(mesh(new T.CapsuleGeometry(0.6, 1.4, 4, 10), mat('meBody', { color: 0x2f6fd0, roughness: 0.4 }), 0, 1.6, 0)); me.add(mesh(new T.SphereGeometry(0.55, 12, 10), mat('meHead', { color: 0x6b4029 }), 0, 3.1, 0)); } var meTag = sprite(labelTex('You', '#2f6fd0', '#ffffff', 40), 6); meTag.position.y = 4.8; me.add(meTag); world.add(me); DYN.me = me;
+      // Speed: fuse every piece that never moves (roads, bridges, piers, buildings, landmarks) into one mesh per material,
+      // so the map is a few dozen draws instead of hundreds. Moving and instanced things, pins and labels stay separate.
+      if (root.LasgidiModels3D && root.LasgidiModels3D.merge) { try { var keepM = [DYN.me, DYN.plane, DYN.flare, DYN.cars, DYN.lamps].concat(DYN.boats || []).filter(Boolean); world.traverse(function (o) { if (o.isInstancedMesh || o.isSprite || o.isLine || o.isPoints) keepM.push(o); }); root.LasgidiModels3D.merge(T, world, keepM); } catch (e) {} }
       // Frame the whole city.
-      orbit.tx = (x0 + bw / 2) * K; orbit.tz = (y0 + bh / 2) * K; orbit.r = Math.max(bw, bh) * K * 0.9; orbit.az = 0; BOX = { x0: x0 * K, x1: x1 * K, z0: y0 * K, z1: y1 * K, rmax: Math.max(bw, bh) * K * 1.3 };
+      orbit.tx = (x0 + bw / 2) * K; orbit.tz = (y0 + bh / 2) * K; orbit.r = Math.max(bw, bh) * K * 0.9; orbit.az = 0; BOX = { x0: x0 * K, x1: x1 * K, z0: y0 * K, z1: y1 * K, rmax: Math.max(bw, bh) * K * 1.3 }; orbit.tilt = 0; syncWant(); vel.tx = vel.tz = vel.az = 0;
       sun.position.set(orbit.tx + 260, 420, orbit.tz - 200); sun.target.position.set(orbit.tx, 0, orbit.tz); place();
     }
 
@@ -289,8 +295,12 @@
     }
 
     /* ---------- camera: pan, turn, zoom; tilt follows zoom ---------- */
-    var orbit = { az: 0, r: 500, tx: 0, tz: 0 }, BOX = { x0: -1e4, x1: 1e4, z0: -1e4, z1: 1e4, rmax: 900 }, ptrs = {}, drag = null, pinch0 = 0, twist0 = 0, moved = false, fly = null;
-    function pol() { var u = Math.min(1, Math.max(0, (orbit.r - 40) / (BOX.rmax - 40))); return 1.12 - u * 0.62; }
+    // The camera glides: input moves `want`, and each frame `orbit` eases towards it (smooth turns, zoom and pans,
+    // with a little glide after a flick). `tilt` lets you look from overhead down to nearly street level.
+    var orbit = { az: 0, r: 500, tx: 0, tz: 0, tilt: 0 }, want = { az: 0, r: 500, tx: 0, tz: 0, tilt: 0 }, vel = { tx: 0, tz: 0, az: 0 }, BOX = { x0: -1e4, x1: 1e4, z0: -1e4, z1: 1e4, rmax: 900 }, ptrs = {}, drag = null, pinch0 = 0, pinchY = null, twist0 = 0, moved = false, fly = null;
+    function pol() { var u = Math.min(1, Math.max(0, (orbit.r - 40) / (BOX.rmax - 40))); return Math.max(0.12, Math.min(1.36, 1.12 - u * 0.62 + orbit.tilt)); }
+    function clampWant() { want.r = Math.max(28, Math.min(BOX.rmax, want.r)); want.tx = Math.max(BOX.x0, Math.min(BOX.x1, want.tx)); want.tz = Math.max(BOX.z0, Math.min(BOX.z1, want.tz)); want.tilt = Math.max(-0.9, Math.min(0.5, want.tilt)); }
+    function syncWant() { want.az = orbit.az; want.r = orbit.r; want.tx = orbit.tx; want.tz = orbit.tz; want.tilt = orbit.tilt; }
     function place() {
       orbit.r = Math.max(28, Math.min(BOX.rmax, orbit.r)); orbit.tx = Math.max(BOX.x0, Math.min(BOX.x1, orbit.tx)); orbit.tz = Math.max(BOX.z0, Math.min(BOX.z1, orbit.tz));
       var p = pol(), s = Math.sin(p); cam.position.set(orbit.tx + orbit.r * s * Math.sin(orbit.az), orbit.r * Math.cos(p), orbit.tz + orbit.r * s * Math.cos(orbit.az)); cam.lookAt(orbit.tx, 0, orbit.tz);
@@ -300,15 +310,15 @@
     cv.addEventListener('pointerdown', function (e) { ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; drag = { x: e.clientX, y: e.clientY, btn: e.button }; moved = false; fly = null; var a = Object.values(ptrs); if (a.length === 2) { pinch0 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); twist0 = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x); } try { cv.setPointerCapture(e.pointerId); } catch (x) {} });
     cv.addEventListener('pointermove', function (e) {
       if (!ptrs[e.pointerId]) return; ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; var a = Object.values(ptrs);
-      if (a.length === 2 && pinch0) { var d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), tw = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x); orbit.r *= pinch0 / Math.max(1, d); orbit.az -= tw - twist0; pinch0 = d; twist0 = tw; moved = true; place(); return; }
+      if (a.length === 2 && pinch0) { var d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), tw = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x), my = (a[0].y + a[1].y) / 2; want.r *= pinch0 / Math.max(1, d); want.az -= tw - twist0; if (pinchY != null) want.tilt += (my - pinchY) * 0.004; pinchY = my; pinch0 = d; twist0 = tw; moved = true; clampWant(); return; }
       if (!drag) return; var dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
-      if (drag.btn === 2 || e.shiftKey) orbit.az -= dx * 0.006;
-      else { var k = orbit.r / (H || 600) * 1.6, ca = Math.cos(orbit.az), sa = Math.sin(orbit.az); orbit.tx -= (dx * ca - dy * sa * 1.4) * k; orbit.tz -= (-dx * sa - dy * ca * 1.4) * k; }
-      drag.x = e.clientX; drag.y = e.clientY; place();
+      if (drag.btn === 2 || e.shiftKey) { want.az -= dx * 0.006; want.tilt += dy * 0.004; vel.az = -dx * 0.006; vel.tx = vel.tz = 0; } // turn and tilt
+      else { var k = want.r / (H || 600) * 1.6, ca = Math.cos(want.az), sa = Math.sin(want.az), mx = -(dx * ca - dy * sa * 1.4) * k, mz = -(-dx * sa - dy * ca * 1.4) * k; want.tx += mx; want.tz += mz; vel.tx = mx; vel.tz = mz; vel.az = 0; }
+      drag.x = e.clientX; drag.y = e.clientY; clampWant();
     });
-    function up(e) { delete ptrs[e.pointerId]; if (Object.keys(ptrs).length < 2) pinch0 = 0; if (!Object.keys(ptrs).length) drag = null; }
+    function up(e) { delete ptrs[e.pointerId]; if (Object.keys(ptrs).length < 2) { pinch0 = 0; pinchY = null; } if (!Object.keys(ptrs).length) drag = null; }
     cv.addEventListener('pointerup', function (e) { var mv = moved; up(e); if (!mv) tap(e); }); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    cv.addEventListener('wheel', function (e) { e.preventDefault(); orbit.r *= Math.exp(e.deltaY * 0.0012); place(); }, { passive: false });
+    cv.addEventListener('wheel', function (e) { e.preventDefault(); want.r *= Math.exp(e.deltaY * 0.0012); clampWant(); }, { passive: false });
     var ray = new T.Raycaster(), ndc = new T.Vector2(), ground = new T.Plane(new T.Vector3(0, 1, 0), 0);
     function tap(e) {
       var r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, cam);
@@ -323,13 +333,13 @@
     }
     function flyTo(x, y, r) { fly = { tx: x * K, tz: y * K, r: r || 90 }; }
     var bar = document.createElement('div'); bar.className = 'iv-spin city-bar';
-    bar.innerHTML = '<button type="button" class="pg-zbtn" data-c3="2d" aria-label="Switch to the 2D map" title="2D map">🗺</button><button type="button" class="pg-zbtn" data-c3="me" aria-label="Fly to me" title="Fly to me">📍</button><button type="button" class="pg-zbtn" data-c3="in" aria-label="Zoom in">+</button><button type="button" class="pg-zbtn" data-c3="out" aria-label="Zoom out">−</button><button type="button" class="pg-zbtn" data-c3="l" aria-label="Turn left">⟲</button><button type="button" class="pg-zbtn" data-c3="r" aria-label="Turn right">⟳</button><button type="button" class="pg-zbtn" data-c3="all" aria-label="Whole city" title="Whole city">⛶</button>';
+    bar.innerHTML = '<button type="button" class="pg-zbtn" data-c3="2d" aria-label="Switch to the 2D map" title="2D map">🗺</button><button type="button" class="pg-zbtn" data-c3="me" aria-label="Fly to me" title="Fly to me">📍</button><button type="button" class="pg-zbtn" data-c3="in" aria-label="Zoom in">+</button><button type="button" class="pg-zbtn" data-c3="out" aria-label="Zoom out">−</button><button type="button" class="pg-zbtn" data-c3="l" aria-label="Turn left">⟲</button><button type="button" class="pg-zbtn" data-c3="r" aria-label="Turn right">⟳</button><button type="button" class="pg-zbtn" data-c3="tilt" aria-label="Tilt the view: overhead or low over the streets" title="Tilt">⤢</button><button type="button" class="pg-zbtn" data-c3="all" aria-label="Whole city" title="Whole city">⛶</button>';
     el.appendChild(bar);
     bar.addEventListener('click', function (e) { var b = e.target.closest('[data-c3]'); if (!b) return; var a = b.getAttribute('data-c3'); fly = null;
       if (a === '2d') { if (opts.onToggle) opts.onToggle(); return; }
       if (a === 'me') { var d = D.DISTRICTS[sc.loc]; if (d) flyTo(d.x, d.y, 80); return; }
       if (a === 'all') { fly = { tx: (BOX.x0 + BOX.x1) / 2, tz: (BOX.z0 + BOX.z1) / 2, r: BOX.rmax / 1.45 }; return; }
-      if (a === 'in') orbit.r *= 0.75; else if (a === 'out') orbit.r *= 1.33; else orbit.az += (a === 'l' ? 1 : -1) * Math.PI / 6; place(); });
+      if (a === 'tilt') { syncWant(); want.tilt = want.tilt > 0.1 ? -0.35 : 0.42; return; } syncWant(); if (a === 'in') want.r *= 0.75; else if (a === 'out') want.r *= 1.33; else want.az += (a === 'l' ? 1 : -1) * Math.PI / 6; clampWant(); });
 
     /* ---------- frame ---------- */
     function size() { var w = el.clientWidth || 360, h = el.clientHeight || 400; if (w === W && h === H) return; W = w; H = h; renderer.setSize(W, H, false); cv.style.width = W + 'px'; cv.style.height = H + 'px'; cam.aspect = W / H; cam.updateProjectionMatrix(); }
@@ -341,10 +351,15 @@
       size(); var t = reduce ? 5 : now / 1000, dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
       var hr = sc.hour == null ? 12 : sc.hour, night = hr >= 19 || hr < 6, dusk = hr >= 17 && hr < 19, w = sc.weather, wet = w === 'rain' || w === 'storm';
       var sky = night ? 0x16263f : wet ? 0x9aa6b0 : w === 'harmattan' ? 0xd9c49a : dusk ? 0xf0c9a0 : 0x9fd3ef; S3.background.set(sky); S3.fog.color.set(sky); S3.fog.near = w === 'harmattan' ? 220 : 500; S3.fog.far = w === 'harmattan' ? 800 : 1400;
-      hemi.intensity = night ? 0.62 : wet ? 0.7 : 0.9; sun.intensity = night ? 0.3 : wet ? 0.5 : 1.7; sun.color.set(night ? 0x8fa8ff : dusk ? 0xffc890 : 0xfff1dc);
+      if (S3.environment && 'environmentIntensity' in S3) S3.environmentIntensity = night ? 0.12 : dusk ? 0.35 : 0.55; hemi.intensity = night ? 0.62 : wet ? 0.7 : 0.9; sun.intensity = night ? 0.3 : wet ? 0.5 : 1.7; sun.color.set(night ? 0x8fa8ff : dusk ? 0xffc890 : 0xfff1dc);
       if (DYN.water) DYN.water.material.color.set(night ? 0x143a5a : 0x2f86b0);
       if (DYN.towersM) DYN.towersM.emissiveIntensity = night ? 0.85 : dusk ? 0.25 : 0; if (DYN.lamps) DYN.lamps.material.color.set(night || dusk ? 0xffd27a : 0x6b6458);
-      if (fly) { var k = 1 - Math.exp(-dt * 3); orbit.tx += (fly.tx - orbit.tx) * k; orbit.tz += (fly.tz - orbit.tz) * k; orbit.r += (fly.r - orbit.r) * k; if (Math.abs(fly.r - orbit.r) < 1 && Math.hypot(fly.tx - orbit.tx, fly.tz - orbit.tz) < 1) fly = null; place(); }
+      if (fly) { var k = 1 - Math.exp(-dt * 3); orbit.tx += (fly.tx - orbit.tx) * k; orbit.tz += (fly.tz - orbit.tz) * k; orbit.r += (fly.r - orbit.r) * k; if (Math.abs(fly.r - orbit.r) < 1 && Math.hypot(fly.tx - orbit.tx, fly.tz - orbit.tz) < 1) fly = null; place(); syncWant(); }
+      else { // ease towards where you are steering, with a short glide after a flick
+        if (!drag && !pinch0 && (Math.abs(vel.tx) + Math.abs(vel.tz) > 0.02 || Math.abs(vel.az) > 0.0005)) { var fr = Math.exp(-dt * 5); want.tx += vel.tx * dt * 30; want.tz += vel.tz * dt * 30; want.az += vel.az * dt * 30; vel.tx *= fr; vel.tz *= fr; vel.az *= fr; clampWant(); }
+        var ek = dt ? 1 - Math.exp(-dt * 11) : 1, moving = Math.abs(want.az - orbit.az) > 1e-4 || Math.abs(want.r - orbit.r) > 0.01 || Math.abs(want.tx - orbit.tx) > 0.01 || Math.abs(want.tz - orbit.tz) > 0.01 || Math.abs(want.tilt - orbit.tilt) > 1e-4;
+        if (moving) { orbit.az += (want.az - orbit.az) * ek; orbit.r += (want.r - orbit.r) * ek; orbit.tx += (want.tx - orbit.tx) * ek; orbit.tz += (want.tz - orbit.tz) * ek; orbit.tilt += (want.tilt - orbit.tilt) * ek; place(); }
+      }
       if (DYN.cars) { var m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), v = new T.Vector3(), one = new T.Vector3(1, 1, 1); DYN.carPath.forEach(function (p, i) { var u = ((p.u + t * p.sp * p.dir) % 1 + 1) % 1, ang = Math.atan2(p.bz - p.az, p.bx - p.ax), x = p.ax + (p.bx - p.ax) * u - Math.sin(ang) * p.off, z = p.az + (p.bz - p.az) * u + Math.cos(ang) * p.off; e.set(0, -ang + (p.dir < 0 ? Math.PI : 0), 0); q.setFromEuler(e); m4.compose(v.set(x, p.y, z), q, p.big !== 1 ? new T.Vector3(p.big, p.big, p.big) : one); DYN.cars.setMatrixAt(i, m4); }); DYN.cars.instanceMatrix.needsUpdate = true; }
       DYN.boats.forEach(function (b, i) { var p = DYN.boatPath[i], u = (p.u + t * 0.012) % 2, f = u < 1 ? u : 2 - u, ang = Math.atan2(p.bz - p.az, p.bx - p.ax); b.position.set(p.ax + (p.bx - p.ax) * f, Math.sin(t * 2 + i) * 0.05, p.az + (p.bz - p.az) * f); b.rotation.y = -ang + (u < 1 ? 0 : Math.PI); });
       if (DYN.plane && DYN.runway) { var R = DYN.runway, pu = (t % 40) / 40, roll = Math.min(1, pu / 0.6), x2 = R.x0 + (R.x1 - R.x0) * (roll * roll), z2 = R.z0 + (R.z1 - R.z0) * (roll * roll), hgt = pu > 0.45 ? (pu - 0.45) * 60 : 0; DYN.plane.position.set(x2 + (pu > 0.6 ? (R.x1 - R.x0) * (pu - 0.6) * 2.5 : 0), 0.1 + hgt, z2 + (pu > 0.6 ? (R.z1 - R.z0) * (pu - 0.6) * 2.5 : 0)); DYN.plane.rotation.set(0, -Math.atan2(R.z1 - R.z0, R.x1 - R.x0), hgt > 0 ? 0.15 : 0); DYN.plane.visible = pu < 0.95; }
