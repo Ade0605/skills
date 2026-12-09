@@ -25,4 +25,4 @@ To collect addresses, set `data-endpoint` on the form in `index.html` to any URL
 - The UK childcare example (eligibility rules and the "up to ≈ £7,500 a year" figure) is marked as illustrative. Check it against gov.uk before going live.
 - When the apps are in the stores, replace the "Coming soon" badges with links to the store listings.
 - Fill in the highlighted placeholders in `privacy.html` and `terms.html` (company name, address, contact email, hosting and email providers, governing law), remove the "Draft for review" notes, and have a lawyer review both.
-- For social previews, change `og:image` to an absolute URL once the site has a domain.
+- Social previews and the canonical link point at `https://tamish.app/`. If the site moves to another domain, update the `canonical`, `og:url` and `og:image` tags in `index.html`.
