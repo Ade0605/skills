@@ -63,8 +63,8 @@ def git_commit(root: Path) -> str | None:
     return out.stdout.strip() or None
 
 
-def write_bundle(out_dir: Path, key: mldsa.MLDSA65PrivateKey, target: Path, asset: str,
-                 started_at: datetime, options: dict) -> dict:
+def write_bundle(out_dir: Path, key: mldsa.MLDSA65PrivateKey, target: Path | None, asset: str,
+                 started_at: datetime, options: dict, endpoints: list[str] | None = None) -> dict:
     """Hash every file already in out_dir, write and sign the manifest. Returns the manifest."""
     files = []
     for path in sorted(out_dir.iterdir()):
@@ -79,7 +79,9 @@ def write_bundle(out_dir: Path, key: mldsa.MLDSA65PrivateKey, target: Path, asse
         "collector": {"name": "qready-prototype", "version": __version__, "key_id": key_id(pub),
                       "signature_algorithm": SIG_ALG},
         "asset_ref": asset,
-        "target": {"locator": target.resolve().name, "git_commit": git_commit(target)},
+        "target": {"locator": target.resolve().name if target else None,
+                   "git_commit": git_commit(target) if target else None,
+                   "endpoints": list(endpoints or [])},
         "started_at": started_at.isoformat(timespec="seconds"),
         "finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "files": files,

@@ -1,6 +1,6 @@
 """`qr`: the Q-Ready prototype command line.
 
-    qr scan PATH --asset NAME [--impact 4 --secrecy-years 25 --exposure external ...] --out DIR
+    qr scan [PATH] [--endpoint tls://host:443 ...] --asset NAME [--impact 4 --secrecy-years 25 --exposure external ...] --out DIR
     qr verify DIR [--pubkey FILE]
     qr keygen [--key FILE]
 """
@@ -14,7 +14,7 @@ from collections import Counter
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import __version__, cbom, evidence, report, risk
+from . import __version__, cbom, evidence, probe, report, risk
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, AssetProfile
 from .scanners import code, config, deps, pki
 
@@ -27,10 +27,16 @@ def _cmd_keygen(args) -> int:
 
 
 def _cmd_scan(args) -> int:
-    target = Path(args.path)
-    if not target.exists():
+    target = Path(args.path) if args.path else None
+    endpoints = args.endpoint or []
+    if target is None and not endpoints:
+        print("error: give a folder to scan, one or more --endpoint, or both", file=sys.stderr)
+        return 2
+    if target is not None and not target.exists():
         print(f"error: {target} does not exist", file=sys.stderr)
         return 2
+    for spec in endpoints:
+        probe.parse_endpoint(spec)  # fail early on a malformed endpoint (ValueError -> rc 2)
     asset = AssetProfile(name=args.asset, impact=args.impact, secrecy_years=args.secrecy_years,
                          exposure=args.exposure, component_kind=args.component_kind)
     as_of = date.fromisoformat(args.as_of) if args.as_of else date.today()
@@ -46,24 +52,28 @@ def _cmd_scan(args) -> int:
         print(f"Created a new collector key at {args.key}")
 
     snippets = not args.no_snippets
-    findings = (code.scan(target, snippets=snippets) + pki.scan(target)
-                + config.scan(target, snippets=snippets) + deps.scan(target, snippets=snippets))
+    findings = []
+    if target is not None:
+        findings += (code.scan(target, snippets=snippets) + pki.scan(target)
+                     + config.scan(target, snippets=snippets) + deps.scan(target, snippets=snippets))
+    findings += probe.scan(endpoints, timeout=args.timeout)
     risk.score_all(findings, asset, as_of)
 
     with (out / "findings.jsonl").open("w", encoding="utf-8") as fh:
         for f in findings:
             fh.write(json.dumps(f.to_dict(), sort_keys=True, ensure_ascii=False) + "\n")
     (out / "cbom.json").write_text(json.dumps(cbom.build(findings, asset.name), indent=2) + "\n", encoding="utf-8")
-    meta = {"target": target.resolve().name, "commit": evidence.git_commit(target),
+    label = ", ".join(([target.resolve().name] if target else []) + endpoints)
+    meta = {"target": label, "commit": evidence.git_commit(target) if target else None,
             "key_id": evidence.key_id(evidence.public_raw(key))}
     report.build(out / "report.pdf", findings, asset, as_of, meta)
     options = {"snippets": not args.no_snippets, "as_of": as_of.isoformat(), "model_version": risk.MODEL_VERSION,
                "asset_profile": {"impact": asset.impact, "secrecy_years": asset.secrecy_years,
                                  "exposure": asset.exposure, "component_kind": asset.component_kind}}
-    manifest = evidence.write_bundle(out, key, target, asset.name, started, options)
+    manifest = evidence.write_bundle(out, key, target, asset.name, started, options, endpoints)
 
     bands = Counter(f.band for f in findings)
-    print(f"Scanned {target} -> {len(findings)} findings "
+    print(f"Scanned {label} -> {len(findings)} findings "
           f"(Critical {bands['Critical']}, High {bands['High']}, Medium {bands['Medium']}, Low {bands['Low']})")
     print(f"Wrote report.pdf, cbom.json, findings.jsonl to {out}; signed manifest {manifest['bundle_id']} "
           f"with {manifest['collector']['key_id']}")
@@ -91,8 +101,11 @@ def build_parser() -> argparse.ArgumentParser:
     kg.add_argument("--key", default=str(evidence.DEFAULT_KEY))
     kg.set_defaults(func=_cmd_keygen)
 
-    sc = sub.add_parser("scan", help="scan a folder of code and certificates")
-    sc.add_argument("path")
+    sc = sub.add_parser("scan", help="scan a folder (code, certificates, configs, dependencies) and/or live endpoints")
+    sc.add_argument("path", nargs="?", help="folder or file to scan")
+    sc.add_argument("--endpoint", action="append", metavar="tls://HOST:PORT|ssh://HOST:PORT",
+                    help="probe a live server's key exchange (repeatable); only probe systems you are authorised to test")
+    sc.add_argument("--timeout", type=float, default=probe.TIMEOUT, help="seconds per endpoint probe (default 8)")
     sc.add_argument("--asset", required=True, help="name of the product or system")
     sc.add_argument("--impact", type=float, default=3.0, help="I: impact if its crypto fails, 1 to 5 (default 3)")
     sc.add_argument("--secrecy-years", type=int, default=10, help="x: years the data must stay secret (default 10)")

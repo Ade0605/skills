@@ -31,6 +31,8 @@ Without installing, `python3 -m qready ...` works the same from inside `qready/`
 | `--exposure` | `external`, `internal` or `offline` | internal |
 | `--component-kind` | `application`, `library`, `pki`, `firmware` or `hardware` (sets migration time y) | application |
 | `--as-of` | Score as of a date (YYYY-MM-DD), for repeatable results | today |
+| `--endpoint` | Probe a live server: `tls://host:port` or `ssh://host:port` (repeatable; the folder is then optional) | none |
+| `--timeout` | Seconds per endpoint probe | 8 |
 | `--no-snippets` | Keep no code snippets in the evidence | off |
 | `--key` | Collector signing key (created on first use) | `~/.qready/collector_mldsa65.key` |
 | `--out` | Empty output folder | required |
@@ -78,6 +80,15 @@ A dependency scanner reads `requirements*.txt`, `pyproject.toml` (PEP 621 and Po
 
 On paramiko this finds a real gap: the project ships an ML-KEM key exchange but still declares `cryptography>=3.3`.
 
+### Live endpoints
+
+`--endpoint tls://host:443` or `--endpoint ssh://host:22` (repeatable) asks a running server which key exchange it uses. A folder is optional, so `qr scan --endpoint tls://example.internal:443 --asset ... --out ...` probes only. Probe only systems you own or are authorised to test.
+
+- **TLS:** one TLS 1.3 ClientHello offering the hybrid X25519MLKEM768, with a real key share, and the classical X25519, P-256 and P-384. The ServerHello, or a HelloRetryRequest, shows the server's pick. Hybrid is resistant; a classical pick is broken; a server that only does TLS 1.2 is broken.
+- **SSH:** reads the server's KEXINIT, which is sent in clear before any key exchange. It reports whether a hybrid key exchange is accepted and whether a classical fallback still is. The client's order picks the algorithm (RFC 4253), so the server's order is not scored. Host key algorithms are reported too.
+
+The probe sends one message, reads one reply and disconnects, with no credentials and no completed handshake. Tested against a local OpenSSL 3.5 TLS server (hybrid, P-256 only and TLS 1.2 only) and a local paramiko 5.1.0 SSH server.
+
 ### Configuration files
 
 A configuration scanner reads the settings that decide key exchange whatever the code does:
@@ -116,7 +127,8 @@ A classical key exchange in the same file as ML-KEM is treated as half of a hybr
 
 - Pattern matching cannot see algorithms chosen at runtime or hidden inside in-house wrappers. A key size passed in as a function argument is reported as unknown.
 - The configuration scanner reads files only: it cannot see installed versions, `Include` chains or settings passed on the command line.
-- Binaries, network endpoints, lockfiles and transitive dependencies, exposure set per use, and the assessor review workflow are not built yet (engineering spec v0.1).
+- An endpoint probe records one reply at scan time, seen from where the scan ran: a proxy or load balancer in the path can change it.
+- Binaries, lockfiles and transitive dependencies, exposure set per use, and the assessor review workflow are not built yet (engineering spec v0.1).
 - Findings in test code are labelled and ranked below production code at the same score, but they are not excluded.
 
 ## Tests
@@ -132,6 +144,7 @@ The tests cover:
 - detection accuracy on a labelled corpus (`tests/fixtures/bench`). It mixes real calls with decoys: the same calls in comments, docstrings, prose strings, imports and look-alike names. The test requires precision and recall of 1.0. The previous scanner scored precision 0.32 and recall 0.78 on it. We wrote this corpus ourselves, so it is a regression guard, not an independent benchmark;
 - the lexer, key-size resolution and the weak-key warning;
 - dependency manifests in five ecosystems, version comparison and unpinned versions;
+- endpoint probes against local TLS servers and a fake SSH server, and an endpoint-only scan through the CLI;
 - certificate parsing;
 - SSH and TLS configuration files;
 - hybrid detection;
@@ -148,6 +161,7 @@ qready/
     scanners/pki.py   certificate scanner
     scanners/config.py SSH and TLS configuration scanner
     scanners/deps.py  dependency manifest scanner
+    probe.py          live TLS and SSH endpoint probe
     risk.py           P = I x V x U, three scenarios
     cbom.py           CycloneDX 1.6 CBOM
     evidence.py       manifest, ML-DSA-65 signing and verification

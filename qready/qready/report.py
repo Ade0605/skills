@@ -167,9 +167,11 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
                  "that nothing has changed since the scan."),
               _p("Limitations of this prototype", H2),
               _p("Pattern matching cannot see crypto chosen at runtime, wrapped in in-house libraries, or inside "
-                 "compiled binaries; it may also flag code in comments. Binary, network and SSH scanning, "
-                 "dependency analysis, per-use exposure and the assessor review workflow are planned for later "
-                 "versions (engineering spec v0.1).", NOTE)]
+                 "compiled binaries. Configuration files are read as files: installed versions and Include chains "
+                 "are not followed. Dependency findings cover declared manifests, not lockfiles or transitive "
+                 "dependencies. Endpoint probes record one server reply at scan time, as seen from where the scan "
+                 "ran (a proxy or load balancer in the path can change it). Binary scanning, per-use exposure and "
+                 "the assessor review workflow are planned for later versions (engineering spec v0.1).", NOTE)]
 
     doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=16 * mm, bottomMargin=16 * mm,

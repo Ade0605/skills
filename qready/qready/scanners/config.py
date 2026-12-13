@@ -20,7 +20,8 @@ SSH_PQ_KEX = {"mlkem768x25519-sha256", "sntrup761x25519-sha512", "sntrup761x2551
 TLS_PQ_GROUPS = {"x25519mlkem768", "secp256r1mlkem768", "secp384r1mlkem1024", "mlkem768", "mlkem1024", "mlkem512"}
 LEGACY_TLS = {"sslv2", "sslv3", "tlsv1", "tlsv1.0", "tlsv1.1"}
 
-FIX_SSH_KEX = ("Put mlkem768x25519-sha256 first in KexAlgorithms (OpenSSH 9.9 or later; "
+FIX_SSH_KEX = ("Add mlkem768x25519-sha256 to KexAlgorithms, first in client configs since the client's order "
+               "decides (OpenSSH 9.9 or later; "
                "sntrup761x25519-sha512 from 9.0) and remove classical-only exchanges once clients support it.")
 FIX_SSH_DEFAULT = ("Key exchange is left to the OpenSSH default: hybrid post-quantum by default from 9.0 "
                    "(sntrup761) and 9.9 (ML-KEM). Confirm the installed version, or set KexAlgorithms explicitly.")
