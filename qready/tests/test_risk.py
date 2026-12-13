@@ -42,6 +42,16 @@ def test_score_uses_asset_profile():
     assert score(f, offline, AS_OF)["central"] == 4.0
 
 
+def test_low_confidence_counts_for_less():
+    def finding(confidence):
+        return Finding(rule_id="r", module="code", algorithm="EdDSA", primitive="sign", quantum_status="broken",
+                       params=None, path="a.py", line=1, confidence=confidence, fix_hint="", file_sha384="0")
+    asset = AssetProfile(name="lib", impact=4, secrecy_years=15, exposure="external", component_kind="library")
+    high, medium, low = (score(finding(c), asset, AS_OF)["central"] for c in ("high", "medium", "low"))
+    assert high == medium == 8.0
+    assert low == 3.2 and band_for(low) == "High"
+
+
 @pytest.mark.parametrize("p, band", [(10, "Critical"), (4.0, "Critical"), (3.99, "High"), (2.0, "High"),
                                      (1.99, "Medium"), (1.0, "Medium"), (0.99, "Low"), (0, "Low")])
 def test_bands(p, band):

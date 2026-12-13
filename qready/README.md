@@ -50,9 +50,10 @@ Without installing, `python3 -m qready ...` works the same from inside `qready/`
 
 ## How it scores
 
-P = I × V × U for each use, under three Q-Day scenarios (early 2030, central 2033, late 2037). This is exactly the formula and test vectors in section 6 of the engineering spec:
+P = I × V × U for each use, under three Q-Day scenarios (early 2030, central 2033, late 2037). This is the formula and test vectors in section 6 of the engineering spec, plus one confidence weight:
 
-- V = base(quantum status) × exposure. Base values are: broken 1.0, unknown 0.7, weakened 0.4, resistant 0.05.
+- V = base(quantum status) × exposure × confidence. Base values are: broken 1.0, unknown 0.7, weakened 0.4, resistant 0.05.
+- Confidence: high and medium 1.0, low 0.4. Low confidence marks a type check or annotation rather than a key operation, so on the most exposed asset it falls from Critical to High. High and medium findings score exactly as in the spec. The risk model version is 2026.12.1.
 - U = min(2, max(0, 1 + ((x + y) − z) / 5)).
 
 P runs from 0 to 10. The bands are Critical (4 or more), High (2 to 3.99), Medium (1 to 1.99) and Low (below 1). The weights are a starting calibration, to be tuned against assessor decisions.
@@ -73,7 +74,7 @@ Private-key rules still read the raw text, so a key pasted into a string is caug
 
 Module-qualified patterns need a word boundary, so `myrsa.generate_private_key(` does not match. ML-KEM and ML-DSA need a key class name, so a class called `MLKEM768X25519Test` does not match.
 
-A bare class name inside `isinstance`, `issubclass` or a type annotation is kept at low confidence, because it is a type check rather than a key operation. Its score is not lowered.
+A bare class name inside `isinstance`, `issubclass` or a type annotation is kept at low confidence, because it is a type check rather than a key operation. It counts for 0.4 of a key operation in the score (see "How it scores").
 
 Key sizes are read from the call, from a single integer constant in the same file (`key_size=KEY_BITS`), or from Java's `initialize(n)` after `KeyPairGenerator.getInstance("RSA")`. RSA, DSA or DH below 2048 bits gets a warning that it is weak already, before any quantum computer.
 

@@ -16,7 +16,7 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, 
 
 from . import __version__
 from .models import AssetProfile, Finding, band_for
-from .risk import BASE, EXPOSURE, MODEL_VERSION, SCENARIO_YEAR
+from .risk import BASE, CONFIDENCE, EXPOSURE, MODEL_VERSION, SCENARIO_YEAR
 
 BANDS = ("Critical", "High", "Medium", "Low")
 BAND_COLOUR = {
@@ -125,8 +125,9 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
               _p(f"Impact I = <b>{asset.impact:g}</b> (1–5) · data secrecy life x = <b>{asset.secrecy_years}</b> years · "
                  f"exposure <b>{asset.exposure}</b> (×{EXPOSURE[asset.exposure]}) · component kind "
                  f"<b>{asset.component_kind}</b>, migration time y = <b>{asset.migration_years:g}</b> years."),
-              _p("Each use is scored P = I × V × U, where V = base(quantum status) × exposure "
-                 f"(broken {BASE['broken']}, unknown {BASE['unknown']}, weakened {BASE['weakened']}, "
+              _p("Each use is scored P = I × V × U, where V = base(quantum status) × exposure × confidence "
+                 f"(low-confidence findings ×{CONFIDENCE['low']}, such as type checks that are not key operations; "
+                 f"base: broken {BASE['broken']}, unknown {BASE['unknown']}, weakened {BASE['weakened']}, "
                  f"resistant {BASE['resistant']}) and U = min(2, max(0, 1 + ((x + y) − z) / 5)), z being the years "
                  f"until Q-Day: early {SCENARIO_YEAR['early']}, central {SCENARIO_YEAR['central']}, late "
                  f"{SCENARIO_YEAR['late']}. P runs from 0 to 10. The weights are a starting calibration, to be tuned "

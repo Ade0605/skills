@@ -1,5 +1,9 @@
 """Risk engine: P = I x V x U under three Q-Day scenarios (engineering spec, section 6).
 
+V also carries a confidence weight: a low-confidence finding (a type check or annotation,
+not a key operation) counts for 0.4 of a high-confidence one. High and medium count in full,
+so the spec's test vectors are unchanged.
+
 Deterministic: the same inputs and MODEL_VERSION always give the same scores.
 """
 
@@ -9,10 +13,11 @@ from datetime import date
 
 from .models import AssetProfile, Finding
 
-MODEL_VERSION = "2026.12"
+MODEL_VERSION = "2026.12.1"
 SCENARIO_YEAR = {"early": 2030, "central": 2033, "late": 2037}
 BASE = {"broken": 1.0, "unknown": 0.7, "weakened": 0.4, "resistant": 0.05}
 EXPOSURE = {"external": 1.0, "internal": 0.7, "offline": 0.4}
+CONFIDENCE = {"high": 1.0, "medium": 1.0, "low": 0.4}
 
 
 def years_to(year: int, today: date) -> float:
@@ -29,7 +34,7 @@ def score_values(i: float, v: float, x: float, y: float, today: date) -> dict[st
 
 
 def score(finding: Finding, asset: AssetProfile, today: date) -> dict[str, float]:
-    v = BASE[finding.quantum_status] * EXPOSURE[asset.exposure]
+    v = BASE[finding.quantum_status] * EXPOSURE[asset.exposure] * CONFIDENCE[finding.confidence]
     return score_values(asset.impact, v, asset.secrecy_years, asset.migration_years, today)
 
 
