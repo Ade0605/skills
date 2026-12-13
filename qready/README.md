@@ -62,6 +62,22 @@ P runs from 0 to 10. The bands are Critical (4 or more), High (2 to 3.99), Mediu
 
 There are about 75 rules covering Python, Java/Kotlin, Go, C/C++ (OpenSSL), JavaScript/TypeScript and C#, plus private keys committed to source. They cover RSA, ECC, ECDSA, ECDH, EdDSA, X25519, DH, DSA, MD5, SHA-1, SHA-256, AES, legacy TLS, and the post-quantum ML-KEM, ML-DSA and X25519MLKEM768. A certificate scanner reads PEM and DER certificates.
 
+### Configuration files
+
+A configuration scanner reads the settings that decide key exchange whatever the code does:
+
+| File | Settings read |
+| --- | --- |
+| `sshd_config`, `sshd_config.d/*.conf` | `KexAlgorithms` (with `+`, `-` and `^`), `HostKey` |
+| `ssh_config`, `ssh_config.d/*.conf`, `~/.ssh/config` | `KexAlgorithms` |
+| nginx | `ssl_protocols`, `ssl_ecdh_curve`, `ssl_conf_command Groups` |
+| Apache httpd | `SSLProtocol`, `SSLOpenSSLConfCmd Curves` or `Groups` |
+| `openssl.cnf` | `Groups`, `Curves`, `MinProtocol` |
+
+A key exchange list with only hybrid post-quantum entries (`mlkem768x25519-sha256`, `sntrup761x25519-sha512`, `X25519MLKEM768`, ...) is resistant. One that still allows a classical fallback is resistant at medium confidence, with a note to remove the fallback. A list with no hybrid is broken.
+
+Where nothing is set, the result depends on the installed version. For example, OpenSSH is hybrid by default from 9.0, and OpenSSL 3.5 offers X25519MLKEM768 by default. The scanner can't see the version, so it reports "unknown" at medium confidence: an SSH server config without `KexAlgorithms`, or a TLS server block without groups.
+
 ### How it avoids false positives
 
 Rules run on a "code view" of each file (`qready/lexer.py`). This is the same text with the parts that do not run replaced by spaces, so line numbers stay exact:
@@ -83,7 +99,8 @@ A classical key exchange in the same file as ML-KEM is treated as half of a hybr
 ## Known limits
 
 - Pattern matching cannot see algorithms chosen at runtime or hidden inside in-house wrappers. A key size passed in as a function argument is reported as unknown.
-- Binaries, network endpoints, SSH, dependency analysis, exposure set per use, and the assessor review workflow are not built yet (engineering spec v0.1).
+- The configuration scanner reads files only: it cannot see installed versions, `Include` chains or settings passed on the command line.
+- Binaries, network endpoints, dependency analysis, exposure set per use, and the assessor review workflow are not built yet (engineering spec v0.1).
 - Findings in test code are labelled and ranked below production code at the same score, but they are not excluded.
 
 ## Tests
@@ -99,6 +116,7 @@ The tests cover:
 - detection accuracy on a labelled corpus (`tests/fixtures/bench`). It mixes real calls with decoys: the same calls in comments, docstrings, prose strings, imports and look-alike names. The test requires precision and recall of 1.0. The previous scanner scored precision 0.32 and recall 0.78 on it. We wrote this corpus ourselves, so it is a regression guard, not an independent benchmark;
 - the lexer, key-size resolution and the weak-key warning;
 - certificate parsing;
+- SSH and TLS configuration files;
 - hybrid detection;
 - an end-to-end scan, including a check that tampering with the output is caught.
 
@@ -111,6 +129,7 @@ qready/
     lexer.py          code view: comments, prose strings and imports blanked
     scanners/code.py  source code scanner
     scanners/pki.py   certificate scanner
+    scanners/config.py SSH and TLS configuration scanner
     risk.py           P = I x V x U, three scenarios
     cbom.py           CycloneDX 1.6 CBOM
     evidence.py       manifest, ML-DSA-65 signing and verification

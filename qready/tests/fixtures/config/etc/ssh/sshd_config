@@ -1,0 +1,6 @@
+# Server config. KexAlgorithms is set in a drop-in, so no default finding here.
+Port 22
+HostKey /etc/ssh/ssh_host_rsa_key
+HostKey /etc/ssh/ssh_host_ed25519_key
+HostKey /etc/ssh/ssh_host_dsa_key
+Include /etc/ssh/sshd_config.d/*.conf

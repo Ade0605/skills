@@ -46,7 +46,7 @@ class Finding:
     """One sighting of one crypto use, linked to the evidence that proves it."""
 
     rule_id: str
-    module: str  # code | pki
+    module: str  # code | pki | config
     algorithm: str
     primitive: str
     quantum_status: str
