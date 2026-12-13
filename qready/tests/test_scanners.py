@@ -111,5 +111,5 @@ def test_classical_half_of_hybrid_is_not_flagged_broken(tmp_path):
     (tmp_path / "kex_plain.py").write_text("a = X25519PrivateKey.generate()\n")
     status = {(f.path, f.line): (f.quantum_status, f.confidence, f.params) for f in code.scan(tmp_path)
               if f.algorithm == "X25519"}
-    assert status[("kex_hybrid.py", 1)] == ("resistant", "medium", "hybrid with ML-KEM")
+    assert status[("kex_hybrid.py", 3)] == ("resistant", "medium", "hybrid with ML-KEM")
     assert status[("kex_plain.py", 1)] == ("broken", "high", None)

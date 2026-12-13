@@ -61,11 +61,27 @@ P runs from 0 to 10. The bands are Critical (4 or more), High (2 to 3.99), Mediu
 
 There are about 75 rules covering Python, Java/Kotlin, Go, C/C++ (OpenSSL), JavaScript/TypeScript and C#, plus private keys committed to source. They cover RSA, ECC, ECDSA, ECDH, EdDSA, X25519, DH, DSA, MD5, SHA-1, SHA-256, AES, legacy TLS, and the post-quantum ML-KEM, ML-DSA and X25519MLKEM768. A certificate scanner reads PEM and DER certificates.
 
+### How it avoids false positives
+
+Rules run on a "code view" of each file (`qready/lexer.py`). This is the same text with the parts that do not run replaced by spaces, so line numbers stay exact:
+- comments are blanked in every language;
+- Python strings and docstrings are blanked;
+- in C-family languages and JavaScript, strings that read like prose are blanked, while identifier-like strings such as `"SHA256withECDSA"` are kept, because rules read algorithm names from them;
+- import lines are blanked in Python, Java/Kotlin/Scala and C#.
+
+Private-key rules still read the raw text, so a key pasted into a string is caught.
+
+Module-qualified patterns need a word boundary, so `myrsa.generate_private_key(` does not match. ML-KEM and ML-DSA need a key class name, so a class called `MLKEM768X25519Test` does not match.
+
+A bare class name inside `isinstance`, `issubclass` or a type annotation is kept at low confidence, because it is a type check rather than a key operation. Its score is not lowered.
+
+Key sizes are read from the call, from a single integer constant in the same file (`key_size=KEY_BITS`), or from Java's `initialize(n)` after `KeyPairGenerator.getInstance("RSA")`. RSA, DSA or DH below 2048 bits gets a warning that it is weak already, before any quantum computer.
+
 A classical key exchange in the same file as ML-KEM is treated as half of a hybrid. Its status becomes resistant, but its confidence drops to medium so an assessor confirms it.
 
 ## Known limits
 
-- Pattern matching cannot see algorithms chosen at runtime or hidden inside in-house wrappers, and it can match code in comments.
+- Pattern matching cannot see algorithms chosen at runtime or hidden inside in-house wrappers. A key size passed in as a function argument is reported as unknown.
 - Binaries, network endpoints, SSH, dependency analysis, exposure set per use, and the assessor review workflow are not built yet (engineering spec v0.1).
 - Findings in test code are labelled and ranked below production code at the same score, but they are not excluded.
 
@@ -79,6 +95,8 @@ python3 -m pytest -q
 The tests cover:
 - the spec's risk test vectors and score bounds;
 - every rule family, against fixtures in each language;
+- detection accuracy on a labelled corpus (`tests/fixtures/bench`). It mixes real calls with decoys: the same calls in comments, docstrings, prose strings, imports and look-alike names. The test requires precision and recall of 1.0. The previous scanner scored precision 0.32 and recall 0.78 on it. We wrote this corpus ourselves, so it is a regression guard, not an independent benchmark;
+- the lexer, key-size resolution and the weak-key warning;
 - certificate parsing;
 - hybrid detection;
 - an end-to-end scan, including a check that tampering with the output is caught.
@@ -89,6 +107,7 @@ The tests cover:
 qready/
   qready/
     rules.py          detection rules (one canonical record per rule)
+    lexer.py          code view: comments, prose strings and imports blanked
     scanners/code.py  source code scanner
     scanners/pki.py   certificate scanner
     risk.py           P = I x V x U, three scenarios
