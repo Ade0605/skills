@@ -15,6 +15,9 @@ def test_expected_findings_and_nothing_else():
         ("etc/ssh/sshd_config", 3, "qr.cfg.ssh-hostkey", "broken", "high"),
         ("etc/ssh/sshd_config", 4, "qr.cfg.ssh-hostkey", "broken", "high"),
         ("etc/ssh/sshd_config", 5, "qr.cfg.ssh-hostkey", "broken", "high"),
+        ("etc/ssh/sshd_config", 7, "qr.cfg.ssh-hostkey", "resistant", "high"),
+        ("apache-old/strict.conf", 3, "qr.cfg.tls-groups", "broken", "high"),
+        ("split/tls/policy.conf", 1, "qr.cfg.tls-groups", "resistant", "high"),
         ("etc/ssh/sshd_config.d/10-kex.conf", 2, "qr.cfg.ssh-kex", "resistant", "medium"),
         ("home/.ssh/config", 2, "qr.cfg.ssh-kex", "broken", "high"),
         ("home/.ssh/config", 4, "qr.cfg.ssh-kex", "resistant", "high"),
@@ -22,7 +25,7 @@ def test_expected_findings_and_nothing_else():
         ("nginx/site.conf", 4, "qr.cfg.legacy-tls", "broken", "high"),
         ("nginx/site.conf", 5, "qr.cfg.tls-groups", "broken", "high"),
         ("nginx/pq.conf", 5, "qr.cfg.tls-groups", "resistant", "medium"),
-        ("nginx/default.conf", 2, "qr.cfg.tls-groups-default", "unknown", "medium"),
+        ("legacy-site/default.conf", 2, "qr.cfg.tls-groups-default", "unknown", "medium"),
         ("apache/ssl.conf", 4, "qr.cfg.legacy-tls", "broken", "high"),
         ("apache/ssl.conf", 5, "qr.cfg.tls-groups", "resistant", "high"),
         ("openssl/openssl.cnf", 3, "qr.cfg.tls-groups", "resistant", "high"),
@@ -32,6 +35,7 @@ def test_expected_findings_and_nothing_else():
 def test_details():
     f = _by_place()
     assert [f[("etc/ssh/sshd_config", n)].algorithm for n in (3, 4, 5)] == ["RSA", "Ed25519", "DSA"]
+    assert f[("etc/ssh/sshd_config", 7)].algorithm == "ML-DSA-44 hybrid"
     assert "already weak today" in f[("etc/ssh/sshd_config", 5)].fix_hint
     assert f[("apache/ssl.conf", 4)].fix_hint.startswith("Allows tlsv1.1.")  # all -SSLv3 -TLSv1 leaves TLS 1.1 on
     assert f[("nginx/site.conf", 4)].fix_hint.startswith("Allows TLSv1 and TLSv1.1.")

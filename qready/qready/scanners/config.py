@@ -106,6 +106,11 @@ def _scan_ssh(out: _Out, text: str, is_server: bool):
             _kex_finding(out, "qr.cfg.ssh-kex", _split_list(value.lstrip("+-^")), SSH_PQ_KEX, no, FIX_SSH_KEX, modifier)
         elif key == "hostkey":
             name = Path(value).name.lower()
+            pq = re.search(r"mldsa(44|65|87)", name)
+            if pq:  # hybrid post-quantum host key, e.g. ssh_host_mldsa44_ed25519_key (OpenSSH 10.x)
+                out.add("qr.cfg.ssh-hostkey", f"ML-DSA-{pq.group(1)} hybrid", "signature", "resistant", None, no,
+                        "No action: hybrid post-quantum host key. Keep classical host keys only while clients need them.")
+                continue
             algo = next((a for k, a in _HOSTKEY_ALGO if f"_{k}_" in name or name.endswith(f"_{k}_key")), None)
             if algo:
                 out.add("qr.cfg.ssh-hostkey", algo, "signature", "broken", None, no,
@@ -134,7 +139,7 @@ def _legacy_protocols(key: str, value: str) -> list[str]:
     return [t for t in value.split() if t.lower() in LEGACY_TLS]  # nginx ssl_protocols
 
 
-_GROUP_KEYS = {"ssl_ecdh_curve", "groups", "curves"}
+_GROUP_KEYS = {"ssl_ecdh_curve", "groups", "curves", "ecdhparameters"}
 _PROTOCOL_KEYS = {"ssl_protocols", "sslprotocol", "minprotocol"}
 _TLS_ON = {"ssl_certificate", "sslcertificatefile", "listen"}
 
@@ -144,7 +149,7 @@ def _scan_tls(out: _Out, text: str):
     for no, key, value in _lines(text):
         if key in ("ssl_conf_command", "sslopensslconfcmd"):
             sub = value.split(None, 1)
-            if len(sub) == 2 and sub[0].lower() in ("groups", "curves"):
+            if len(sub) == 2 and sub[0].lower() in ("groups", "curves", "ecdhparameters"):
                 key, value = sub[0].lower(), sub[1]
             else:
                 continue
@@ -191,4 +196,11 @@ def scan(root: Path, snippets: bool = True) -> list[Finding]:
     # A drop-in (sshd_config.d/*.conf) that sets KexAlgorithms overrides the main file's default.
     if any(f.rule_id == "qr.cfg.ssh-kex" and "sshd_config" in f.path for f in findings):
         findings = [f for f in findings if f.rule_id != "qr.cfg.ssh-kex-default"]
-    return findings
+    # TLS settings are often split across included files (a certificate file and a policy file).
+    # If groups are set anywhere under the same top-level folder, a block without them inherits them.
+    explicit = {_top(f.path) for f in findings if f.rule_id == "qr.cfg.tls-groups"}
+    return [f for f in findings if not (f.rule_id == "qr.cfg.tls-groups-default" and _top(f.path) in explicit)]
+
+
+def _top(rel: str) -> str:
+    return rel.split("/", 1)[0] if "/" in rel else ""
