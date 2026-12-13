@@ -62,6 +62,22 @@ P runs from 0 to 10. The bands are Critical (4 or more), High (2 to 3.99), Mediu
 
 There are about 75 rules covering Python, Java/Kotlin, Go, C/C++ (OpenSSL), JavaScript/TypeScript and C#, plus private keys committed to source. They cover RSA, ECC, ECDSA, ECDH, EdDSA, X25519, DH, DSA, MD5, SHA-1, SHA-256, AES, legacy TLS, and the post-quantum ML-KEM, ML-DSA and X25519MLKEM768. A certificate scanner reads PEM and DER certificates.
 
+### Dependencies
+
+A dependency scanner reads `requirements*.txt`, `pyproject.toml` (PEP 621 and Poetry), `package.json`, `go.mod`, `pom.xml`, `build.gradle(.kts)` and `Cargo.toml`. A dependency is not a use, so its findings are low confidence. It reports two things:
+
+- **Upgrade needed:** a library that gained post-quantum support in a known version, but whose declared version allows an older one, or isn't pinned. These versions were checked against each project's changelog, API file or release tags in December 2026:
+
+| Package | Post-quantum from | What it adds |
+| --- | --- | --- |
+| `cryptography` (PyPI) | 48.0.0 | ML-KEM and ML-DSA in the published wheels |
+| `paramiko` (PyPI) | 5.1.0 | `mlkem768x25519-sha256` SSH key exchange |
+| Go toolchain (`go` line in `go.mod`) | 1.24 | `crypto/mlkem` and the `X25519MLKEM768` TLS key exchange |
+
+- **Classical only:** a library that implements only classical public-key cryptography. These are packages named after RSA or a curve (`rsa`, `ecdsa`, `elliptic`, `node-rsa`, `p256`, `x25519-dalek`, ...) and JOSE/JWT libraries, since JOSE has no standard post-quantum algorithm yet.
+
+On paramiko this finds a real gap: the project ships an ML-KEM key exchange but still declares `cryptography>=3.3`.
+
 ### Configuration files
 
 A configuration scanner reads the settings that decide key exchange whatever the code does:
@@ -100,7 +116,7 @@ A classical key exchange in the same file as ML-KEM is treated as half of a hybr
 
 - Pattern matching cannot see algorithms chosen at runtime or hidden inside in-house wrappers. A key size passed in as a function argument is reported as unknown.
 - The configuration scanner reads files only: it cannot see installed versions, `Include` chains or settings passed on the command line.
-- Binaries, network endpoints, dependency analysis, exposure set per use, and the assessor review workflow are not built yet (engineering spec v0.1).
+- Binaries, network endpoints, lockfiles and transitive dependencies, exposure set per use, and the assessor review workflow are not built yet (engineering spec v0.1).
 - Findings in test code are labelled and ranked below production code at the same score, but they are not excluded.
 
 ## Tests
@@ -115,6 +131,7 @@ The tests cover:
 - every rule family, against fixtures in each language;
 - detection accuracy on a labelled corpus (`tests/fixtures/bench`). It mixes real calls with decoys: the same calls in comments, docstrings, prose strings, imports and look-alike names. The test requires precision and recall of 1.0. The previous scanner scored precision 0.32 and recall 0.78 on it. We wrote this corpus ourselves, so it is a regression guard, not an independent benchmark;
 - the lexer, key-size resolution and the weak-key warning;
+- dependency manifests in five ecosystems, version comparison and unpinned versions;
 - certificate parsing;
 - SSH and TLS configuration files;
 - hybrid detection;
@@ -130,6 +147,7 @@ qready/
     scanners/code.py  source code scanner
     scanners/pki.py   certificate scanner
     scanners/config.py SSH and TLS configuration scanner
+    scanners/deps.py  dependency manifest scanner
     risk.py           P = I x V x U, three scenarios
     cbom.py           CycloneDX 1.6 CBOM
     evidence.py       manifest, ML-DSA-65 signing and verification

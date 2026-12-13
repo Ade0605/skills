@@ -1,0 +1,10 @@
+{
+  "name": "x",
+  "dependencies": {
+    "jsonwebtoken": "^9.0.2",
+    "express": "^4"
+  },
+  "devDependencies": {
+    "elliptic": "6.6.1"
+  }
+}

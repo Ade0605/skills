@@ -16,7 +16,7 @@ from pathlib import Path
 
 from . import __version__, cbom, evidence, report, risk
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, AssetProfile
-from .scanners import code, config, pki
+from .scanners import code, config, deps, pki
 
 
 def _cmd_keygen(args) -> int:
@@ -45,7 +45,9 @@ def _cmd_scan(args) -> int:
     if created:
         print(f"Created a new collector key at {args.key}")
 
-    findings = code.scan(target, snippets=not args.no_snippets) + pki.scan(target) + config.scan(target, snippets=not args.no_snippets)
+    snippets = not args.no_snippets
+    findings = (code.scan(target, snippets=snippets) + pki.scan(target)
+                + config.scan(target, snippets=snippets) + deps.scan(target, snippets=snippets))
     risk.score_all(findings, asset, as_of)
 
     with (out / "findings.jsonl").open("w", encoding="utf-8") as fh:

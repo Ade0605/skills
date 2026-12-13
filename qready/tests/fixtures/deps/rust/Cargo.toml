@@ -1,0 +1,7 @@
+[package]
+name = "x"
+
+[dependencies]
+rsa = "0.9"
+serde = "1"
+x25519-dalek = { version = "2" }

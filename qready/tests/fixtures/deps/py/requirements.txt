@@ -1,0 +1,5 @@
+cryptography>=42.0  # old floor
+paramiko==5.1.0
+rsa==4.9
+requests>=2
+# ecdsa==0.19 commented out
