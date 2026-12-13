@@ -1,0 +1,165 @@
+"""Detection rules for the code scanner.
+
+Every rule, whatever language it targets, maps a regular expression to one canonical
+crypto record (algorithm, primitive, quantum status, fix hint). The platform only ever
+sees canonical records, never scanner-specific output.
+
+Primitive names follow CycloneDX 1.6 (pke, signature, key-agree, kem, hash,
+block-cipher, other). Quantum status is one of: broken, weakened, resistant, unknown.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+PY = (".py",)
+JAVA = (".java", ".kt", ".scala")
+GO = (".go",)
+C = (".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh")
+JS = (".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx")
+CS = (".cs",)
+ANY = ("*",)
+
+FIX_SIGN = "Plan migration to ML-DSA-65 (FIPS 204), run hybrid with the current algorithm during transition; use SLH-DSA (FIPS 205) for long-lived roots."
+FIX_KEX = "Move key establishment to ML-KEM-768 (FIPS 203), hybrid with X25519 (X25519MLKEM768) during transition."
+FIX_RSA_ENC = "Replace RSA key transport with ML-KEM-768 (FIPS 203) key establishment, hybrid during transition."
+FIX_RSA_KEYGEN = "RSA is broken by a large quantum computer: move signatures to ML-DSA-65 and key establishment to ML-KEM-768."
+FIX_EC_KEYGEN = "Elliptic-curve keys are broken by a large quantum computer: move signatures to ML-DSA-65 and key agreement to ML-KEM-768."
+FIX_WEAK_HASH = "Already broken without a quantum computer: replace with SHA-384 or SHA3-384."
+FIX_SHA256 = "Acceptable for most uses; prefer SHA-384 or stronger for long-lived signatures and evidence."
+FIX_AES128 = "Use AES-256 for data that must stay secret beyond the 2030s."
+FIX_AES_UNKNOWN = "Confirm the key length; use AES-256 for data that must stay secret beyond the 2030s."
+FIX_TLS = "Require TLS 1.3 and enable the hybrid X25519MLKEM768 key exchange."
+
+
+def _pem(kind: str) -> str:
+    # Built in pieces so this source file never contains a full PEM private-key header
+    # (secret scanners such as Gitleaks would otherwise flag it).
+    head = f"-----BEGIN {kind}PRIVATE"
+    return head + " KEY-----"
+
+
+FIX_KEY_IN_CODE = "Remove the key from source control, rotate it, and keep keys in an HSM or secrets manager."
+
+
+@dataclass(frozen=True)
+class Rule:
+    id: str
+    algorithm: str
+    primitive: str
+    status: str
+    exts: tuple[str, ...]
+    pattern: str
+    fix: str
+    confidence: str = "high"
+    flags: int = 0
+    regex: re.Pattern = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "regex", re.compile(self.pattern, self.flags))
+
+    def applies_to(self, suffix: str) -> bool:
+        return "*" in self.exts or suffix.lower() in self.exts
+
+
+R = Rule
+
+RULES: tuple[Rule, ...] = (
+    # ---- Python (cryptography, PyCryptodome, hashlib, ssl) ----
+    R("qr.py.rsa-keygen", "RSA", "pke", "broken", PY,
+      r"rsa\.generate_private_key\((?:[^)]*?key_size\s*=\s*(?P<bits>\d+))?", FIX_RSA_KEYGEN),
+    R("qr.py.pycryptodome-rsa", "RSA", "pke", "broken", PY, r"\bRSA\.generate\(\s*(?P<bits>\d+)?", FIX_RSA_KEYGEN),
+    R("qr.py.rsa-pkcs1v15", "RSA", "pke", "broken", PY, r"padding\.PKCS1v15\(\)", FIX_RSA_ENC),
+    R("qr.py.rsa-oaep", "RSA", "pke", "broken", PY, r"padding\.OAEP\(", FIX_RSA_ENC),
+    R("qr.py.rsa-pss", "RSA", "signature", "broken", PY, r"padding\.PSS\(", FIX_SIGN),
+    R("qr.py.ec-keygen", "ECC", "signature", "broken", PY,
+      r"ec\.generate_private_key\(\s*(?:curve\s*=\s*)?ec\.(?P<params>SECP\w+|BrainpoolP\w+)", FIX_EC_KEYGEN),
+    R("qr.py.ecdsa", "ECDSA", "signature", "broken", PY, r"ec\.ECDSA\(", FIX_SIGN),
+    R("qr.py.ecdh", "ECDH", "key-agree", "broken", PY, r"ec\.ECDH\(\)", FIX_KEX),
+    R("qr.py.ed25519", "Ed25519", "signature", "broken", PY, r"\bEd25519PrivateKey\b", FIX_SIGN),
+    R("qr.py.ed448", "Ed448", "signature", "broken", PY, r"\bEd448PrivateKey\b", FIX_SIGN),
+    R("qr.py.x25519", "X25519", "key-agree", "broken", PY, r"\bX25519PrivateKey\b", FIX_KEX),
+    R("qr.py.dh", "DH", "key-agree", "broken", PY, r"\bdh\.generate_parameters\(", FIX_KEX),
+    R("qr.py.dsa", "DSA", "signature", "broken", PY, r"\bdsa\.generate_private_key\(", FIX_SIGN),
+    R("qr.py.md5", "MD5", "hash", "broken", PY, r"hashlib\.md5\b|hashes\.MD5\(", FIX_WEAK_HASH),
+    R("qr.py.sha1", "SHA-1", "hash", "broken", PY, r"hashlib\.sha1\b|hashes\.SHA1\(", FIX_WEAK_HASH),
+    R("qr.py.sha256", "SHA-256", "hash", "weakened", PY, r"hashlib\.sha256\b|hashes\.SHA256\(", FIX_SHA256, "medium"),
+    R("qr.py.aes", "AES", "block-cipher", "weakened", PY, r"algorithms\.AES\(|\bAES\.new\(|\bAESGCM\(", FIX_AES_UNKNOWN, "medium"),
+    R("qr.py.mlkem", "ML-KEM", "kem", "resistant", PY, r"\bMLKEM(?P<params>512|768|1024)", "No action: post-quantum key establishment."),
+    R("qr.py.mldsa", "ML-DSA", "signature", "resistant", PY, r"\bMLDSA(?P<params>44|65|87)", "No action: post-quantum signature."),
+    R("qr.py.legacy-tls", "TLS < 1.2", "other", "broken", PY,
+      r"ssl\.PROTOCOL_(?:TLSv1|TLSv1_1|SSLv23|SSLv3)\b|TLSVersion\.(?:TLSv1|TLSv1_1)\b", FIX_TLS),
+
+    # ---- Java / JVM (JCA) ----
+    R("qr.java.rsa-keygen", "RSA", "pke", "broken", JAVA, r'KeyPairGenerator\.getInstance\(\s*"RSA"', FIX_RSA_KEYGEN),
+    R("qr.java.ec-keygen", "ECC", "signature", "broken", JAVA, r'KeyPairGenerator\.getInstance\(\s*"(?:EC|ECDSA)"', FIX_EC_KEYGEN),
+    R("qr.java.dsa-keygen", "DSA", "signature", "broken", JAVA, r'KeyPairGenerator\.getInstance\(\s*"DSA"', FIX_SIGN),
+    R("qr.java.dh-keygen", "DH", "key-agree", "broken", JAVA, r'KeyPairGenerator\.getInstance\(\s*"(?:DH|DiffieHellman)"', FIX_KEX),
+    R("qr.java.ecdh", "ECDH", "key-agree", "broken", JAVA, r'KeyAgreement\.getInstance\(\s*"(?:ECDH|X25519|XDH)"', FIX_KEX),
+    R("qr.java.dh", "DH", "key-agree", "broken", JAVA, r'KeyAgreement\.getInstance\(\s*"(?:DH|DiffieHellman)"', FIX_KEX),
+    R("qr.java.rsa-sig", "RSA", "signature", "broken", JAVA, r'Signature\.getInstance\(\s*"\w*with(?:RSA|RSA/PSS)', FIX_SIGN),
+    R("qr.java.ecdsa-sig", "ECDSA", "signature", "broken", JAVA, r'Signature\.getInstance\(\s*"\w*withECDSA', FIX_SIGN),
+    R("qr.java.dsa-sig", "DSA", "signature", "broken", JAVA, r'Signature\.getInstance\(\s*"\w*withDSA', FIX_SIGN),
+    R("qr.java.rsa-cipher", "RSA", "pke", "broken", JAVA, r'Cipher\.getInstance\(\s*"RSA', FIX_RSA_ENC),
+    R("qr.java.aes", "AES", "block-cipher", "weakened", JAVA, r'Cipher\.getInstance\(\s*"AES', FIX_AES_UNKNOWN, "medium"),
+    R("qr.java.md5", "MD5", "hash", "broken", JAVA, r'MessageDigest\.getInstance\(\s*"MD5"', FIX_WEAK_HASH),
+    R("qr.java.sha1", "SHA-1", "hash", "broken", JAVA, r'MessageDigest\.getInstance\(\s*"SHA-?1"', FIX_WEAK_HASH),
+
+    # ---- Go ----
+    R("qr.go.rsa-keygen", "RSA", "pke", "broken", GO, r"rsa\.GenerateKey\([^,]+,\s*(?P<bits>\d+)?", FIX_RSA_KEYGEN),
+    R("qr.go.rsa-sign", "RSA", "signature", "broken", GO, r"rsa\.Sign(?:PKCS1v15|PSS)\(", FIX_SIGN),
+    R("qr.go.rsa-enc", "RSA", "pke", "broken", GO, r"rsa\.Encrypt(?:OAEP|PKCS1v15)\(", FIX_RSA_ENC),
+    R("qr.go.ecdsa", "ECDSA", "signature", "broken", GO, r"ecdsa\.(?:GenerateKey|Sign|SignASN1)\(", FIX_SIGN),
+    R("qr.go.ed25519", "Ed25519", "signature", "broken", GO, r"ed25519\.(?:GenerateKey|Sign)\(", FIX_SIGN),
+    R("qr.go.ecdh", "ECDH", "key-agree", "broken", GO, r"ecdh\.(?P<params>P256|P384|P521|X25519)\(\)", FIX_KEX),
+    R("qr.go.md5", "MD5", "hash", "broken", GO, r'"crypto/md5"', FIX_WEAK_HASH),
+    R("qr.go.sha1", "SHA-1", "hash", "broken", GO, r'"crypto/sha1"', FIX_WEAK_HASH),
+    R("qr.go.mlkem", "ML-KEM", "kem", "resistant", GO, r"mlkem\.GenerateKey(?P<params>768|1024)", "No action: post-quantum key establishment."),
+    R("qr.go.hybrid-tls", "X25519MLKEM768", "key-agree", "resistant", GO, r"\bX25519MLKEM768\b", "No action: hybrid post-quantum TLS key exchange."),
+    R("qr.go.legacy-tls", "TLS < 1.2", "other", "broken", GO, r"tls\.VersionTLS1[01]\b", FIX_TLS),
+
+    # ---- C / C++ (OpenSSL) ----
+    R("qr.c.rsa-keygen", "RSA", "pke", "broken", C, r"\bRSA_generate_key(?:_ex)?\s*\(", FIX_RSA_KEYGEN),
+    R("qr.c.evp-rsa", "RSA", "pke", "broken", C, r"\bEVP_PKEY_RSA\b", FIX_RSA_KEYGEN),
+    R("qr.c.evp-ec", "ECC", "signature", "broken", C, r"\bEVP_PKEY_EC\b|\bEC_KEY_new_by_curve_name\s*\(", FIX_EC_KEYGEN),
+    R("qr.c.ecdsa", "ECDSA", "signature", "broken", C, r"\bECDSA_(?:do_)?sign\s*\(", FIX_SIGN),
+    R("qr.c.dh", "DH", "key-agree", "broken", C, r"\bDH_generate_key\s*\(|\bEVP_PKEY_DH\b", FIX_KEX),
+    R("qr.c.x25519", "X25519", "key-agree", "broken", C, r"\bEVP_PKEY_X25519\b", FIX_KEX),
+    R("qr.c.ed25519", "Ed25519", "signature", "broken", C, r"\bEVP_PKEY_ED25519\b", FIX_SIGN),
+    R("qr.c.md5", "MD5", "hash", "broken", C, r"\bMD5\s*\(|\bEVP_md5\s*\(", FIX_WEAK_HASH),
+    R("qr.c.sha1", "SHA-1", "hash", "broken", C, r"\bSHA1\s*\(|\bEVP_sha1\s*\(", FIX_WEAK_HASH),
+    R("qr.c.aes128", "AES-128", "block-cipher", "weakened", C, r"\bEVP_aes_128_\w+\s*\(", FIX_AES128),
+    R("qr.c.aes256", "AES-256", "block-cipher", "resistant", C, r"\bEVP_aes_256_\w+\s*\(", "No action: AES-256 keeps adequate strength."),
+    R("qr.c.mlkem", "ML-KEM", "kem", "resistant", C, r'"ML-KEM-(?P<params>512|768|1024)"', "No action: post-quantum key establishment."),
+    R("qr.c.mldsa", "ML-DSA", "signature", "resistant", C, r'"ML-DSA-(?P<params>44|65|87)"', "No action: post-quantum signature."),
+
+    # ---- JavaScript / TypeScript (Node crypto, WebCrypto) ----
+    R("qr.js.keypair", "RSA", "pke", "broken", JS, r"generateKeyPair(?:Sync)?\(\s*['\"]rsa(?:-pss)?['\"]", FIX_RSA_KEYGEN),
+    R("qr.js.ec-keypair", "ECC", "signature", "broken", JS, r"generateKeyPair(?:Sync)?\(\s*['\"](?:ec|ed25519|ed448)['\"]", FIX_EC_KEYGEN),
+    R("qr.js.x25519", "X25519", "key-agree", "broken", JS, r"generateKeyPair(?:Sync)?\(\s*['\"](?:x25519|x448)['\"]", FIX_KEX),
+    R("qr.js.ecdh", "ECDH", "key-agree", "broken", JS, r"\bcreateECDH\(|name:\s*['\"]ECDH['\"]", FIX_KEX),
+    R("qr.js.dh", "DH", "key-agree", "broken", JS, r"\bcreateDiffieHellman(?:Group)?\(", FIX_KEX),
+    R("qr.js.webcrypto-rsa", "RSA", "pke", "broken", JS, r"name:\s*['\"](?:RSA-OAEP|RSASSA-PKCS1-v1_5|RSA-PSS)['\"]", FIX_RSA_KEYGEN),
+    R("qr.js.webcrypto-ecdsa", "ECDSA", "signature", "broken", JS, r"name:\s*['\"]ECDSA['\"]", FIX_SIGN),
+    R("qr.js.md5", "MD5", "hash", "broken", JS, r"createHash\(\s*['\"]md5['\"]", FIX_WEAK_HASH),
+    R("qr.js.sha1", "SHA-1", "hash", "broken", JS, r"createHash\(\s*['\"]sha1['\"]", FIX_WEAK_HASH),
+
+    # ---- C# / .NET ----
+    R("qr.cs.rsa", "RSA", "pke", "broken", CS, r"\bRSA\.Create\(|new\s+RSACryptoServiceProvider\(", FIX_RSA_KEYGEN),
+    R("qr.cs.ecdsa", "ECDSA", "signature", "broken", CS, r"\bECDsa\.Create\(", FIX_SIGN),
+    R("qr.cs.ecdh", "ECDH", "key-agree", "broken", CS, r"\bECDiffieHellman\.Create\(", FIX_KEX),
+    R("qr.cs.md5", "MD5", "hash", "broken", CS, r"\bMD5\.Create\(", FIX_WEAK_HASH),
+    R("qr.cs.sha1", "SHA-1", "hash", "broken", CS, r"\bSHA1\.Create\(", FIX_WEAK_HASH),
+
+    # ---- Any text file: private keys committed to source ----
+    R("qr.any.rsa-private-key", "RSA", "pke", "broken", ANY, _pem("RSA "), FIX_KEY_IN_CODE),
+    R("qr.any.ec-private-key", "ECC", "signature", "broken", ANY, _pem("EC "), FIX_KEY_IN_CODE),
+    R("qr.any.dsa-private-key", "DSA", "signature", "broken", ANY, _pem("DSA "), FIX_KEY_IN_CODE),
+    R("qr.any.openssh-private-key", "SSH key (type unknown)", "signature", "unknown", ANY,
+      _pem("OPENSSH "), FIX_KEY_IN_CODE, "medium"),
+)
+
+
+def by_id() -> dict[str, Rule]:
+    return {r.id: r for r in RULES}

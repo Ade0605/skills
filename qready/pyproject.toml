@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qready"
+version = "0.0.1"
+description = "Starrdam Q-Ready prototype: find quantum-vulnerable cryptography, score it and sign the evidence"
+requires-python = ">=3.11"
+# ML-DSA support was tested with cryptography 50.0.1.
+dependencies = ["cryptography>=50", "reportlab>=4"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+qr = "qready.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["qready*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
