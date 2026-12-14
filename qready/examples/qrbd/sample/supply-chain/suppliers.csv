@@ -1,8 +1,8 @@
-id,name,tier,parent,supplies,criticality,certificate,status,certified_level,own_level,effective_level,limited_by,standing,expires,action
-S1,Example Avionics,1,,FieldLink,5,QRBD-2026-9B9661551E,active,4,4,2,S1a,meets,2028-12-12,Held to level 2 by sub-supplier Northgate Crypto Modules: ask Example Avionics to manage it.
-S1a,Northgate Crypto Modules,2,S1,HSM firmware,4,QRBD-2026-6127FB12FC,active,2,2,2,,meets,2028-10-09,No action.
-S4,Kestrel Comms,1,,LinkBox,5,QRBD-2026-725161DEDD,fix-window,3,3,0,S4a,non-compliant,2028-08-16,Held to level 0 by sub-supplier Tor Logistics: ask Kestrel Comms to manage it. Fixing a new critical weakness by 2027-03-15: follow up before then.
-S4a,Tor Logistics,2,S4,Spares tracking,2,,uncertified,0,0,0,,non-compliant,,No QRbD certificate: require a level 2 assessment by 2027-12-31.
-S2,Harbour Radar Systems,1,,SeaWatch,4,QRBD-2025-777C74F5E6,active,3,3,3,,meets,2027-02-03,Certificate expires 2027-02-03: schedule re-certification.
-S3,Brightwater Software,1,,MissionPlanner,3,QRBD-2026-1CD26DD41B,active,3,0,0,,non-compliant,2028-09-22,Certificate scope does not cover MissionPlanner: ask for the scope to be extended.
-S5,Old Mill Engineering,1,,Harness kits,1,QRBD-2026-0000000000,not on register,0,0,0,,non-compliant,,Claimed certificate is not on the register: require a level 2 assessment by 2027-12-31.
+id,name,tier,parent,supplies,criticality,certificate,status,certified_level,own_level,effective_level,limited_by,standing,no_crypto_exempt,expires,action
+S1,Example Avionics,1,,FieldLink,5,QRBD-2026-788FCA30E8,active,4,4,2,S1a,meets,,2028-12-12,Held to level 2 by sub-supplier Northgate Crypto Modules: ask Example Avionics to manage it.
+S1a,Northgate Crypto Modules,2,S1,HSM firmware,4,QRBD-2026-B38AB1A00E,active,2,2,2,,meets,,2028-10-09,No action.
+S4,Kestrel Comms,1,,LinkBox,5,QRBD-2026-9203DE1790,fix-window,3,3,3,,meets,,2028-08-16,Fixing a new critical weakness by 2027-03-15: follow up before then.
+S4a,Tor Logistics,2,S4,Spares tracking,2,,uncertified,0,0,0,,exempt,yes,,Exempt (no cryptography): Paper and spreadsheet spares tracking; no software or data links supplied. Approved by Programme security lead; review by 2027-06-30.
+S2,Harbour Radar Systems,1,,SeaWatch,4,QRBD-2025-EAD696617C,active,3,3,3,,meets,,2027-02-03,Certificate expires 2027-02-03: schedule re-certification.
+S3,Brightwater Software,1,,MissionPlanner,3,QRBD-2026-442AD76C56,active,3,0,0,,non-compliant,,2028-09-22,Certificate scope does not cover MissionPlanner: ask for the scope to be extended.
+S5,Old Mill Engineering,1,,Harness kits,1,QRBD-2026-0000000000,not on register,0,0,0,,non-compliant,,,Claimed certificate is not on the register: require a level 2 assessment by 2027-12-31.

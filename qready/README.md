@@ -135,6 +135,8 @@ It verifies the register first and refuses one that fails. It then writes `suppl
 - **One line of actions per supplier, most urgent first.** This covers suspended or overdue certificates, missing or unregistered certificates, scope gaps, levels below target, sub-supplier limits, open fix windows, and expiry within 180 days or before the next deadline.
 - **Shared cryptography.** From bundles suppliers chose to share: which quantum-broken algorithms recur across suppliers, so one migration pattern can be agreed for the programme.
 
+- **No-cryptography exemption.** A supplier that holds no cryptography, such as a paper-based logistics firm, can be marked with `"no_crypto": {"reason", "approved_by", "review_by"}`; all three are required. While the exemption applies, the supplier is shown as `exempt`. It does not cap the supplier above it and is left out of the readiness figure. The exemption lapses on its review date, or as soon as that supplier's shared Q-Ready evidence shows any cryptography. The supplier then counts in full and is flagged for re-approval.
+
 The view names the register head it was built from, and the same inputs always give the same view.
 
 `python3 examples/qrbd/supply_chain_demo.py OUT` builds a whole demo. Seven fictional suppliers are each scanned, reviewed, assessed, approved and published through the real commands. One then regresses into a fix window, and the demo ends with the prime's view. The output is in `examples/qrbd/sample/supply-chain/`.
@@ -274,7 +276,7 @@ The tests cover:
 - certificate parsing;
 - SSH and TLS configuration files;
 - hybrid detection;
-- the supply-chain view: inheritance through the tree, scope gaps, unregistered claims, fix windows, expiry, shared cryptography, determinism, refusal of a tampered register, and programme validation including cycles;
+- the supply-chain view: inheritance through the tree, the no-cryptography exemption and the two ways it lapses, scope gaps, unregistered claims, fix windows, expiry, shared cryptography, determinism, refusal of a tampered register, and programme validation including cycles;
 - QRbD certification end to end: assessment, approval, publication, a fix window, suspension, reinstatement and expiry. Also conflict-of-interest and panel rules, level inflation, tampered assessments and registers, a foreign issuer key, evidence the scan missed, stale evidence, understated secrecy life, legacy exception end dates, and the supplier tree;
 - an end-to-end scan, including a check that tampering with the output is caught.
 

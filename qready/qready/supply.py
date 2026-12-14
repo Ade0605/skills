@@ -54,6 +54,12 @@ def load_programme(path: Path) -> dict:
             raise ValueError(f"supplier {s['id']}: parent {s['parent']!r} is not in the programme")
         if not 1 <= s.get("criticality", 3) <= 5:
             raise ValueError(f"supplier {s['id']}: criticality must be 1 to 5")
+        ex = s.get("no_crypto")
+        if ex is not None:
+            if not isinstance(ex, dict) or not all(str(ex.get(k) or "").strip()
+                                                   for k in ("reason", "approved_by", "review_by")):
+                raise ValueError(f"supplier {s['id']}: no_crypto needs a reason, approved_by and review_by")
+            _d(ex["review_by"], f"supplier {s['id']} no_crypto review_by")
     for r in prog["requirements"]:
         if r.get("level") not in certify.LEVELS:
             raise ValueError("each requirement needs a level 1 to 5 and a 'by' date")
@@ -105,6 +111,7 @@ def build_view(prog: dict, register: Path, on: date, bundles: dict[str, "certify
             if row["uncovered"]:
                 own = 0
         row["own_level"] = own
+        row["exemption"] = _exemption(s, (bundles or {}).get(s["id"]), on)
         rows[s["id"]] = row
 
     # effective level: own level capped by the weakest sub-supplier, depth first; refuse cycles
@@ -117,6 +124,8 @@ def build_view(prog: dict, register: Path, on: date, bundles: dict[str, "certify
         level, limiter = row["own_level"], None
         for kid in kids.get(sid, []):
             k_level, k_limiter = effective(kid, path + (sid,))
+            if rows[kid]["exemption"]["applies"]:
+                continue  # agreed to hold no cryptography: it does not cap the supplier above it
             if k_level < level:
                 level, limiter = k_level, k_limiter or kid
         row["effective_level"], row["limited_by"] = level, limiter
@@ -133,7 +142,9 @@ def build_view(prog: dict, register: Path, on: date, bundles: dict[str, "certify
             row["depth"] += 1
             p = by_id[p].get("parent")
         eff = row["effective_level"]
-        if eff < need_now:
+        if row["exemption"]["applies"]:
+            row["standing"] = "exempt"
+        elif eff < need_now:
             row["standing"] = "non-compliant"
         elif eff < need_next and next_by and (next_by - on).days <= 365:
             row["standing"] = "at risk"
@@ -145,13 +156,15 @@ def build_view(prog: dict, register: Path, on: date, bundles: dict[str, "certify
         row["expiring"] = bool(row["status"] in VALID and exp and
                                ((exp - on).days <= EXPIRY_WARNING_DAYS or (next_by and exp < next_by)))
         row["action"] = _action(row, rows, need_now, need_next, nxt)
-        row["urgency"] = {"non-compliant": 3, "at risk": 2, "behind plan": 1, "meets": 0}[row["standing"]] \
+        row["urgency"] = {"non-compliant": 3, "at risk": 2, "behind plan": 1, "meets": 0,
+                          "exempt": 0}[row["standing"]] + (1 if row["exemption"]["problem"] else 0) \
             + (1 if row["status"] in ("suspended", "overdue") else 0) \
             + (0.5 if row["expiring"] or row["status"] == "fix-window" or row["limited_by"] else 0)
 
     ordered = _tree_order(prog, rows)
-    weight = sum(r["criticality"] for r in rows.values()) or 1
-    met_next = [r for r in rows.values() if r["effective_level"] >= need_next]
+    counted = [r for r in rows.values() if not r["exemption"]["applies"]]
+    weight = sum(r["criticality"] for r in counted) or 1
+    met_next = [r for r in counted if r["effective_level"] >= need_next]
     view = {
         "type": "qrbd-supply-chain-view", "prime": prog["prime"], "programme": prog["programme"],
         "as_of": on.isoformat(), "requirement_now": current, "requirement_next": nxt,
@@ -159,6 +172,8 @@ def build_view(prog: dict, register: Path, on: date, bundles: dict[str, "certify
                      "issuer_key": _issuer(register)},
         "summary": {
             "suppliers": len(rows),
+            "counted": len(counted),
+            "exempt": len(rows) - len(counted),
             "meets_next": len(met_next),
             "weighted_readiness": round(sum(r["criticality"] for r in met_next) / weight, 3),
             "standing": dict(Counter(r["standing"] for r in rows.values())),
@@ -175,11 +190,30 @@ def build_view(prog: dict, register: Path, on: date, bundles: dict[str, "certify
     return view
 
 
+def _exemption(s: dict, bundle, on: date) -> dict:
+    """Whether a supplier's agreed 'holds no cryptography' exemption applies today, and why not if not."""
+    ex = s.get("no_crypto")
+    if not ex:
+        return {"applies": False, "problem": None}
+    info = {"reason": ex["reason"], "approved_by": ex["approved_by"], "review_by": ex["review_by"]}
+    if bundle is not None and bundle.live:
+        return dict(info, applies=False, problem=f"its shared Q-Ready evidence shows {len(bundle.live)} "
+                                                 "cryptographic use(s)")
+    if _d(ex["review_by"], "review_by") < on:
+        return dict(info, applies=False, problem=f"the exemption was due for review by {ex['review_by']}")
+    return dict(info, applies=True, problem=None)
+
+
 def _action(row, rows, need_now, need_next, nxt) -> str:
     """Everything the prime should chase with this supplier, most serious first."""
     by = f" by {nxt['by']}" if nxt else ""
     target = max(need_now, need_next)
+    ex = row["exemption"]
+    if ex["applies"]:
+        return f"Exempt (no cryptography): {ex['reason']}. Approved by {ex['approved_by']}; review by {ex['review_by']}."
     out = []
+    if ex["problem"]:
+        out.append(f"No-cryptography exemption does not apply: {ex['problem']}. It counts in full until re-approved.")
     if row["status"] in ("suspended", "overdue"):
         out.append(f"Certificate {row['status']}: treat as uncertified and ask for the fix plan for the open "
                    "critical finding(s).")
@@ -246,11 +280,13 @@ def _shared_crypto(prog: dict, bundles: dict[str, "certify.Bundle"]) -> list[dic
 def write_csv(view: dict) -> str:
     buf = io.StringIO()
     cols = ["id", "name", "tier", "parent", "supplies", "criticality", "certificate", "status", "certified_level",
-            "own_level", "effective_level", "limited_by", "standing", "expires", "action"]
+            "own_level", "effective_level", "limited_by", "standing", "no_crypto_exempt", "expires", "action"]
     w = csv.DictWriter(buf, fieldnames=cols, extrasaction="ignore")
     w.writeheader()
     for r in view["suppliers"]:
-        w.writerow(dict(r, supplies="; ".join(r["supplies"])))
+        w.writerow(dict(r, supplies="; ".join(r["supplies"]),
+                        no_crypto_exempt="yes" if r["exemption"]["applies"] else
+                        ("void" if r["exemption"]["problem"] else "")))
     return buf.getvalue()
 
 
@@ -260,7 +296,8 @@ def write_json(view: dict) -> str:
 
 # ---------------------------------------------------------------- PDF
 
-STANDING_COLOUR = {"non-compliant": "#b42318", "at risk": "#c4320a", "behind plan": "#b54708", "meets": "#027a48"}
+STANDING_COLOUR = {"non-compliant": "#b42318", "at risk": "#c4320a", "behind plan": "#b54708", "meets": "#027a48",
+                   "exempt": "#667085"}
 
 
 def build_pdf(path: Path, view: dict) -> None:
@@ -287,10 +324,13 @@ def build_pdf(path: Path, view: dict) -> None:
         req = f"In force: level {now['level']} ({certify.LEVELS[now['level']]}) since {now['by']}. " + req
     nc = s["standing"].get("non-compliant", 0)
     at_risk = s["standing"].get("at risk", 0)
-    verdict = (f"<b>{s['meets_next']} of {s['suppliers']} suppliers</b> already meet the next requirement, "
+    verdict = (f"<b>{s['meets_next']} of {s['counted']} suppliers</b> already meet the next requirement, "
                f"<b>{round(s['weighted_readiness'] * 100)}%</b> when weighted by how critical each one is.")
     if nc or at_risk:
         verdict += f" {nc} non-compliant now, {at_risk} at risk of missing the next deadline."
+    if s["exempt"]:
+        verdict += (f" {s['exempt']} supplier{'s are' if s['exempt'] != 1 else ' is'} exempt as holding no "
+                    "cryptography and not counted.")
     story += [_p(verdict, LEAD), Spacer(1, 2), _p(escape(req) + ".", NOTE), Spacer(1, 8)]
     story.append(_tiles([
         (f"{round(s['weighted_readiness'] * 100)}%", "Weighted readiness for the next requirement",
@@ -312,7 +352,9 @@ def build_pdf(path: Path, view: dict) -> None:
     story += [CondPageBreak(60 * mm), _p("Supplier tree", H2),
               _p("Effective level is a supplier's own certified level, capped by the weakest supplier beneath "
                  "it (QRbD principle 6). A certificate counts only while active or in a fix window, and only "
-                 "if its scope covers what the supplier provides.", NOTE), Spacer(1, 4)]
+                 "if its scope covers what the supplier provides. A supplier the prime has agreed holds no "
+                 "cryptography is shown as exempt: it does not cap the supplier above it and is left out of the "
+                 "readiness figure, until its review date or until shared evidence shows cryptography.", NOTE), Spacer(1, 4)]
     by_name = {r["id"]: r["name"] for r in view["suppliers"]}
     rows = [["Supplier", "Crit.", "Certificate", "Own", "Eff.", "Standing"]]
     for r in view["suppliers"]:
@@ -324,11 +366,14 @@ def build_pdf(path: Path, view: dict) -> None:
             cert += " <font color='#b54708'>(soon)</font>"
         eff = str(r["effective_level"]) + (f"<br/><font color='#667085'>via {escape(by_name[r['limited_by']])}</font>"
                                            if r["limited_by"] else "")
-        rows.append([_p(f"{indent}<b>{escape(r['name'])}</b><br/>{indent}<font color='#667085'>"
-                        f"{escape(', '.join(r['supplies']))}</font>", SMALL),
+        ex = r["exemption"]
+        ex_note = (f"<br/><i>No crypto: {escape(ex['reason'])}</i>" if ex["applies"] else
+                   f"<br/><font color='#b42318'>Exemption void</font>" if ex["problem"] else "")
+        rows.append([_p(f"{indent}<b>{escape(r['name'])}</b><br/><font color='#667085'>"
+                        f"{escape(', '.join(r['supplies']))}</font>{ex_note}", SMALL),
                      str(r["criticality"]), _p(cert, SMALL), str(r["own_level"]), _p(eff, SMALL),
                      _p(f"<font color='{STANDING_COLOUR[r['standing']]}'><b>{r['standing']}</b></font>", SMALL)])
-    story.append(_table(rows, [60 * mm, 12 * mm, 48 * mm, 10 * mm, 16 * mm, 28 * mm]))
+    story.append(_table(rows, [54 * mm, 11 * mm, 42 * mm, 9 * mm, 30 * mm, 28 * mm]))
 
     if view["shared_crypto"]:
         story += [CondPageBreak(40 * mm), _p("Quantum-broken cryptography shared across suppliers", H2),

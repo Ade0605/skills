@@ -310,7 +310,7 @@ def _cmd_supply_chain(args) -> int:
     (out / "suppliers.csv").write_text(supply.write_csv(view), encoding="utf-8")
     supply.build_pdf(out / "supply-chain.pdf", view)
     s = view["summary"]
-    print(f"{view['programme']}: {s['meets_next']}/{s['suppliers']} suppliers meet the next requirement "
+    print(f"{view['programme']}: {s['meets_next']}/{s['counted']} suppliers meet the next requirement "
           f"({round(s['weighted_readiness'] * 100)}% weighted by criticality); "
           + ", ".join(f"{n} {k}" for k, n in sorted(s["standing"].items())))
     for a in view["actions"][:5]:

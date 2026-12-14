@@ -28,7 +28,7 @@
         "FieldLink"
       ],
       "criticality": 5,
-      "certificate": "QRBD-2026-9B9661551E"
+      "certificate": "QRBD-2026-788FCA30E8"
     },
     {
       "id": "S1a",
@@ -39,7 +39,7 @@
         "HSM firmware"
       ],
       "criticality": 4,
-      "certificate": "QRBD-2026-6127FB12FC"
+      "certificate": "QRBD-2026-B38AB1A00E"
     },
     {
       "id": "S2",
@@ -49,7 +49,7 @@
         "SeaWatch"
       ],
       "criticality": 4,
-      "certificate": "QRBD-2025-777C74F5E6"
+      "certificate": "QRBD-2025-EAD696617C"
     },
     {
       "id": "S3",
@@ -59,7 +59,7 @@
         "MissionPlanner"
       ],
       "criticality": 3,
-      "certificate": "QRBD-2026-1CD26DD41B"
+      "certificate": "QRBD-2026-442AD76C56"
     },
     {
       "id": "S4",
@@ -69,7 +69,7 @@
         "LinkBox"
       ],
       "criticality": 5,
-      "certificate": "QRBD-2026-725161DEDD"
+      "certificate": "QRBD-2026-9203DE1790"
     },
     {
       "id": "S4a",
@@ -79,7 +79,12 @@
       "supplies": [
         "Spares tracking"
       ],
-      "criticality": 2
+      "criticality": 2,
+      "no_crypto": {
+        "reason": "Paper and spreadsheet spares tracking; no software or data links supplied",
+        "approved_by": "Programme security lead",
+        "review_by": "2027-06-30"
+      }
     },
     {
       "id": "S5",

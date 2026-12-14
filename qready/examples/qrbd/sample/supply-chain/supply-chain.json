@@ -13,16 +13,19 @@
   },
   "register": {
     "entries": 6,
-    "head_sha384": "0a7f6b117e2e3510bd8bbf57532bef607200dc21aaa524dfba7e39d7e9e137914fcf7b95c44a280c53b1709648cbdef7",
-    "issuer_key": "mldsa65:8fd0d38ac4b166ce"
+    "head_sha384": "bb2a3b951cdc58746c6ce51b8f4c2ffcba55d774031a4493acc2f762253b568adaf463e50b7a80385e51692123243b4c",
+    "issuer_key": "mldsa65:1894fdf9f22c841d"
   },
   "summary": {
     "suppliers": 7,
-    "meets_next": 3,
-    "weighted_readiness": 0.542,
+    "counted": 6,
+    "exempt": 1,
+    "meets_next": 4,
+    "weighted_readiness": 0.818,
     "standing": {
-      "meets": 3,
-      "non-compliant": 4
+      "meets": 4,
+      "non-compliant": 2,
+      "exempt": 1
     },
     "status": {
       "active": 4,
@@ -31,7 +34,7 @@
       "not on register": 1
     },
     "expiring": 1,
-    "limited_by_subsupplier": 2
+    "limited_by_subsupplier": 1
   },
   "suppliers": [
     {
@@ -43,7 +46,7 @@
         "FieldLink"
       ],
       "criticality": 5,
-      "certificate": "QRBD-2026-9B9661551E",
+      "certificate": "QRBD-2026-788FCA30E8",
       "status": "active",
       "certified_level": 4,
       "expires": "2028-12-12",
@@ -51,6 +54,10 @@
       "uncovered": [],
       "notes": [],
       "own_level": 4,
+      "exemption": {
+        "applies": false,
+        "problem": null
+      },
       "effective_level": 2,
       "limited_by": "S1a",
       "depth": 0,
@@ -68,7 +75,7 @@
         "HSM firmware"
       ],
       "criticality": 4,
-      "certificate": "QRBD-2026-6127FB12FC",
+      "certificate": "QRBD-2026-B38AB1A00E",
       "status": "active",
       "certified_level": 2,
       "expires": "2028-10-09",
@@ -76,6 +83,10 @@
       "uncovered": [],
       "notes": [],
       "own_level": 2,
+      "exemption": {
+        "applies": false,
+        "problem": null
+      },
       "effective_level": 2,
       "limited_by": null,
       "depth": 1,
@@ -93,7 +104,7 @@
         "LinkBox"
       ],
       "criticality": 5,
-      "certificate": "QRBD-2026-725161DEDD",
+      "certificate": "QRBD-2026-9203DE1790",
       "status": "fix-window",
       "certified_level": 3,
       "expires": "2028-08-16",
@@ -101,13 +112,17 @@
       "uncovered": [],
       "notes": [],
       "own_level": 3,
-      "effective_level": 0,
-      "limited_by": "S4a",
+      "exemption": {
+        "applies": false,
+        "problem": null
+      },
+      "effective_level": 3,
+      "limited_by": null,
       "depth": 0,
-      "standing": "non-compliant",
+      "standing": "meets",
       "expiring": false,
-      "action": "Held to level 0 by sub-supplier Tor Logistics: ask Kestrel Comms to manage it. Fixing a new critical weakness by 2027-03-15: follow up before then.",
-      "urgency": 3.5
+      "action": "Fixing a new critical weakness by 2027-03-15: follow up before then.",
+      "urgency": 0.5
     },
     {
       "id": "S4a",
@@ -126,13 +141,20 @@
       "uncovered": [],
       "notes": [],
       "own_level": 0,
+      "exemption": {
+        "reason": "Paper and spreadsheet spares tracking; no software or data links supplied",
+        "approved_by": "Programme security lead",
+        "review_by": "2027-06-30",
+        "applies": true,
+        "problem": null
+      },
       "effective_level": 0,
       "limited_by": null,
       "depth": 1,
-      "standing": "non-compliant",
+      "standing": "exempt",
       "expiring": false,
-      "action": "No QRbD certificate: require a level 2 assessment by 2027-12-31.",
-      "urgency": 3
+      "action": "Exempt (no cryptography): Paper and spreadsheet spares tracking; no software or data links supplied. Approved by Programme security lead; review by 2027-06-30.",
+      "urgency": 0
     },
     {
       "id": "S2",
@@ -143,7 +165,7 @@
         "SeaWatch"
       ],
       "criticality": 4,
-      "certificate": "QRBD-2025-777C74F5E6",
+      "certificate": "QRBD-2025-EAD696617C",
       "status": "active",
       "certified_level": 3,
       "expires": "2027-02-03",
@@ -151,6 +173,10 @@
       "uncovered": [],
       "notes": [],
       "own_level": 3,
+      "exemption": {
+        "applies": false,
+        "problem": null
+      },
       "effective_level": 3,
       "limited_by": null,
       "depth": 0,
@@ -168,7 +194,7 @@
         "MissionPlanner"
       ],
       "criticality": 3,
-      "certificate": "QRBD-2026-1CD26DD41B",
+      "certificate": "QRBD-2026-442AD76C56",
       "status": "active",
       "certified_level": 3,
       "expires": "2028-09-22",
@@ -178,6 +204,10 @@
       ],
       "notes": [],
       "own_level": 0,
+      "exemption": {
+        "applies": false,
+        "problem": null
+      },
       "effective_level": 0,
       "limited_by": null,
       "depth": 0,
@@ -203,6 +233,10 @@
       "uncovered": [],
       "notes": [],
       "own_level": 0,
+      "exemption": {
+        "applies": false,
+        "problem": null
+      },
       "effective_level": 0,
       "limited_by": null,
       "depth": 0,
@@ -214,22 +248,10 @@
   ],
   "actions": [
     {
-      "supplier": "Kestrel Comms",
-      "id": "S4",
-      "criticality": 5,
-      "action": "Held to level 0 by sub-supplier Tor Logistics: ask Kestrel Comms to manage it. Fixing a new critical weakness by 2027-03-15: follow up before then."
-    },
-    {
       "supplier": "Brightwater Software",
       "id": "S3",
       "criticality": 3,
       "action": "Certificate scope does not cover MissionPlanner: ask for the scope to be extended."
-    },
-    {
-      "supplier": "Tor Logistics",
-      "id": "S4a",
-      "criticality": 2,
-      "action": "No QRbD certificate: require a level 2 assessment by 2027-12-31."
     },
     {
       "supplier": "Old Mill Engineering",
@@ -242,6 +264,12 @@
       "id": "S1",
       "criticality": 5,
       "action": "Held to level 2 by sub-supplier Northgate Crypto Modules: ask Example Avionics to manage it."
+    },
+    {
+      "supplier": "Kestrel Comms",
+      "id": "S4",
+      "criticality": 5,
+      "action": "Fixing a new critical weakness by 2027-03-15: follow up before then."
     },
     {
       "supplier": "Harbour Radar Systems",
