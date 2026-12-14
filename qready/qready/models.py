@@ -74,6 +74,8 @@ class Finding:
 
     @property
     def label(self) -> str:
+        if self.module == "deps" and self.params:
+            return f"{self.algorithm} {self.params}"  # a library and its version
         return f"{self.algorithm}-{self.params}" if self.params else self.algorithm
 
     @property

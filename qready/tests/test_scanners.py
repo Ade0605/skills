@@ -6,7 +6,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from cryptography.x509.oid import NameOID
 
-from qready.rules import RULES
+from qready.rules import RULES, _pem
 from qready.scanners import code, looks_like_test, pki
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -56,6 +56,13 @@ def test_scan_is_deterministic():
     a = [f.to_dict() for f in code.scan(FIXTURES / "code")]
     b = [f.to_dict() for f in code.scan(FIXTURES / "code")]
     assert a == b
+
+
+def test_private_key_snippet_never_holds_key_material(tmp_path):
+    body = "QREADYFAKEKEYMATERIAL" * 3
+    (tmp_path / "k.pem").write_text("a\nb\n" + _pem("RSA ") + "\n" + body + "\n" + body + "\n-----END RSA PRIVATE KEY-----\n")
+    (f,) = [f for f in code.scan(tmp_path) if f.rule_id.startswith("qr.any.")]
+    assert f.snippet == _pem("RSA ") and body not in (f.snippet or "")
 
 
 def test_private_key_in_source(tmp_path):

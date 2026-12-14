@@ -101,7 +101,11 @@ def scan_file(root: Path, path: Path, snippets: bool = True) -> list[Finding]:
                 continue
             seen.add(key)
             snippet = None
-            if snippets and lines:
+            if snippets and lines and "*" in rule.exts:
+                # A private key in a file: keep only its BEGIN header. The lines around it are key
+                # material, which must never be copied into the evidence.
+                snippet = m.group(0)
+            elif snippets and lines:
                 lo = max(0, line_no - 1 - SNIPPET_RADIUS)
                 hi = min(len(lines), line_no + SNIPPET_RADIUS)
                 snippet = "\n".join(lines[lo:hi]).rstrip("\r")
