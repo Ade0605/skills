@@ -114,6 +114,25 @@ A dependency scanner reads `requirements*.txt`, `pyproject.toml` (PEP 621 and Po
 
 On paramiko this finds a real gap: the project ships an ML-KEM key exchange but still declares `cryptography>=3.3`.
 
+#### Lockfiles and transitive dependencies
+
+Lockfiles give the version actually installed, and the packages nobody declared. Read: `package-lock.json` and `npm-shrinkwrap.json` (v1 to v3), `yarn.lock` (v1 and Berry), `pnpm-lock.yaml`, `poetry.lock`, `uv.lock`, `Pipfile.lock` (and `Pipfile` as a manifest), `Cargo.lock`, `go.sum` and `gradle.lockfile`. Lockfiles up to 64 MB are read.
+
+| Finding | When | Confidence |
+| --- | --- | --- |
+| `qr.dep.pq-upgrade-locked` | The lockfile installs a version below the first post-quantum release | medium |
+| `qr.dep.classical-transitive` | A classical-only library is in the lockfile but not declared in the manifest beside it | low |
+| `qr.dep.classical-locked` | The same, but there is no manifest beside the lockfile, so direct and transitive cannot be told apart | low |
+
+- Libraries declared in the manifest are reported once, from the manifest.
+- Go requirements marked `// indirect` count as transitive.
+- The project's own packages are skipped: workspace and path crates in `Cargo.lock`, and editable or local packages in `uv.lock`.
+
+Checked against real lockfiles:
+- an npm v3 lockfile generated from the registry (347 packages): it found exactly the two classical-only packages, `elliptic` and `jose`, both transitive;
+- HashiCorp Vault's nested Go modules: `golang-jwt` is direct in the root module and transitive in the nested ones;
+- the RustCrypto `rsa` crate and Flask: nothing to report.
+
 ### Live endpoints
 
 `--endpoint tls://host:443` or `--endpoint ssh://host:22` (repeatable) asks a running server which key exchange it uses. A folder is optional, so `qr scan --endpoint tls://example.internal:443 --asset ... --out ...` probes only. Probe only systems you own or are authorised to test.
@@ -162,7 +181,8 @@ A classical key exchange in the same file as ML-KEM is treated as half of a hybr
 - Pattern matching cannot see algorithms chosen at runtime or hidden inside in-house wrappers. A key size passed in as a function argument is reported as unknown.
 - The configuration scanner reads files only: it cannot see installed versions, `Include` chains or settings passed on the command line.
 - An endpoint probe records one reply at scan time, seen from where the scan ran: a proxy or load balancer in the path can change it.
-- Binary scanning, lockfiles and transitive dependencies are not built yet (engineering spec v0.1).
+- Binary scanning is not built yet (engineering spec v0.1).
+- Dependency findings name the library, not the code path that reaches it: whether the project calls the classical functions of a transitive library is not checked.
 - Review decisions are single-assessor: there is no second sign-off or approval workflow yet, and the reviewer name is free text, not an authenticated identity.
 - Findings in test code are labelled and ranked below production code at the same score, but they are not excluded.
 
@@ -179,6 +199,7 @@ The tests cover:
 - detection accuracy on a labelled corpus (`tests/fixtures/bench`). It mixes real calls with decoys: the same calls in comments, docstrings, prose strings, imports and look-alike names. The test requires precision and recall of 1.0. The previous scanner scored precision 0.32 and recall 0.78 on it. We wrote this corpus ourselves, so it is a regression guard, not an independent benchmark;
 - the lexer, key-size resolution and the weak-key warning;
 - dependency manifests in five ecosystems, version comparison and unpinned versions;
+- lockfiles in ten formats, direct versus transitive, the project's own packages, and a 3 MB lockfile;
 - the review round trip: IDs stable across line moves, sheet validation, score effects, the CLI flow, carry-forward, and refusal of tampered scans or unknown IDs;
 - endpoint probes against local TLS servers and a fake SSH server, and an endpoint-only scan through the CLI;
 - certificate parsing;

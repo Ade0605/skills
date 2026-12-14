@@ -1,0 +1,4 @@
+# This is a Gradle generated file for dependency locking.
+com.nimbusds:nimbus-jose-jwt:9.40=compileClasspath,runtimeClasspath
+org.slf4j:slf4j-api:2.0.13=runtimeClasspath
+empty=

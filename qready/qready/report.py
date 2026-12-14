@@ -215,8 +215,8 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
               _p("Limitations of this prototype", H2),
               _p("Pattern matching cannot see crypto chosen at runtime, wrapped in in-house libraries, or inside "
                  "compiled binaries. Configuration files are read as files: installed versions and Include chains "
-                 "are not followed. Dependency findings cover declared manifests, not lockfiles or transitive "
-                 "dependencies. Endpoint probes record one server reply at scan time, as seen from where the scan "
+                 "are not followed. Dependency findings name a library, declared or transitive, not the code "
+                 "path that reaches it. Endpoint probes record one server reply at scan time, as seen from where the scan "
                  "ran (a proxy or load balancer in the path can change it). Binary scanning and multi-assessor "
                  "sign-off are planned for later versions (engineering spec v0.1).", NOTE)]
 

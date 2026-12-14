@@ -1,0 +1,6 @@
+__metadata:
+  version: 8
+
+"jsonwebtoken@npm:^9.0.0":
+  version: 9.0.2
+  resolution: "jsonwebtoken@npm:9.0.2"

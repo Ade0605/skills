@@ -1,0 +1,5 @@
+{
+  "_meta": {},
+  "default": { "PyJWT": { "version": "==2.9.0" }, "cryptography": { "version": "==50.0.1" } },
+  "develop": {}
+}
