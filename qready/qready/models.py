@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 
 EXPOSURES = ("external", "internal", "offline")
 
@@ -59,6 +59,18 @@ class Finding:
     snippet: str | None = None
     in_tests: bool = False
     scores: dict[str, float] = field(default_factory=dict)
+    id: str = ""  # stable fingerprint, see review.assign_ids
+    exposure: str | None = None  # per-finding override of the asset's exposure, set by an assessor
+    review: dict | None = None  # {"decision", "reviewer", "note"} once an assessor has looked at it
+
+    @property
+    def dismissed(self) -> bool:
+        return bool(self.review) and self.review.get("decision") == "false-positive"
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Finding":
+        names = {f.name for f in fields(cls)}
+        return cls(**{k: v for k, v in d.items() if k in names})
 
     @property
     def label(self) -> str:

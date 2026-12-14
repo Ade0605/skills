@@ -71,13 +71,49 @@ def _plan(findings: list[Finding]) -> list[dict]:
         phase = {"Critical": "Phase 1", "High": "Phase 1", "Medium": "Phase 2"}.get(band, "Phase 3: monitor")
         plan.append({"label": label, "count": len(items), "files": len({i.path for i in items}),
                      "tests": sum(i.in_tests for i in items),
+                     "accepted": sum(1 for i in items if i.review and i.review["decision"] == "accept-risk"),
                      "top": top, "band": band, "phase": phase, "fix": items[0].fix_hint,
                      "status": items[0].quantum_status})
     plan.sort(key=lambda r: (-r["top"], r["label"]))
     return plan
 
 
+def _review_note(f: Finding) -> str:
+    bits = []
+    if f.review:
+        word = {"confirm": "confirmed", "accept-risk": "risk accepted"}.get(f.review["decision"], f.review["decision"])
+        who = f" by {escape(f.review['reviewer'])}" if f.review.get("reviewer") else ""
+        bits.append(f"<b>{word}</b>{who}")
+    if f.exposure:
+        bits.append(f"exposure set to {f.exposure}")
+    return "<br/>".join(bits)
+
+
+def _review_summary(all_findings: list[Finding]) -> tuple[str, str]:
+    """Return (paragraph for the top of the report, footer text)."""
+    reviewed = [f for f in all_findings if f.review]
+    if not reviewed:
+        return ("<b>Prototype output, not yet reviewed by an assessor.</b> Findings come from automated pattern "
+                "matching and may include false positives; a human review is required before this is shared "
+                "with a customer or used for certification.", "not assessor reviewed")
+    d = Counter(f.review["decision"] for f in reviewed)
+    people = sorted({f.review["reviewer"] for f in reviewed if f.review.get("reviewer")})
+    overrides = sum(1 for f in all_findings if f.exposure)
+    text = (f"<b>Assessor review: {len(reviewed)} of {len(all_findings)} findings reviewed</b>"
+            + (f" by {escape(', '.join(people))}" if people else "")
+            + f": {d['confirm']} confirmed, {d['false-positive']} dismissed as false positives (listed at the end, "
+            f"scored 0), {d['accept-risk']} risk accepted"
+            + (f", {overrides} exposure overrides" if overrides else "") + ". "
+            + ("Findings without a decision are still automated output." if len(reviewed) < len(all_findings)
+               else "Every finding has an assessor decision."))
+    return text, f"assessor reviewed {len(reviewed)}/{len(all_findings)}"
+
+
 def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date, meta: dict) -> None:
+    all_findings = findings
+    dismissed = [f for f in all_findings if f.dismissed]
+    findings = [f for f in all_findings if not f.dismissed]
+    review_text, footer_text = _review_summary(all_findings)
     bands = Counter(f.band for f in findings)
     status = Counter(f.quantum_status for f in findings)
     labels = {f.label for f in findings}
@@ -91,9 +127,7 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
            + (f" at commit <font face='Courier'>{escape(meta['commit'][:12])}</font>" if meta.get("commit") else "")
            + f" · scores as of {as_of.isoformat()} · model {MODEL_VERSION} · qready {__version__}", NOTE),
         Spacer(1, 4),
-        _p("<b>Prototype output, not yet reviewed by an assessor.</b> Findings come from automated pattern "
-           "matching and may include false positives; a human review is required before this is shared "
-           "with a customer or used for certification.", NOTE),
+        _p(review_text, NOTE),
 
         _p("Summary", H2),
         _p(f"The scan found <b>{len(findings)}</b> uses of cryptography across <b>{len(files)}</b> files, "
@@ -141,7 +175,8 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
     for r in plan:
         plan_rows.append([r["phase"], _p(f"<b>{escape(r['label'])}</b><br/>{r['status']}", SMALL),
                           _p(f"{r['count']} in {r['files']} file{'s' if r['files'] != 1 else ''}"
-                             + (f"<br/>({r['tests']} in test code)" if r['tests'] else ""), SMALL),
+                             + (f"<br/>({r['tests']} in test code)" if r['tests'] else "")
+                             + (f"<br/>({r['accepted']} risk accepted)" if r['accepted'] else ""), SMALL),
                           f"{r['top']:.2f}", _p(escape(r["fix"]), SMALL)])
     story.append(_table(plan_rows, [24 * mm, 30 * mm, 24 * mm, 14 * mm, 78 * mm]))
 
@@ -154,24 +189,36 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
             _p(f"<font color='{BAND_COLOUR[f.band].hexval()}'><b>{f.band}</b></font>", SMALL),
             _p(escape(f.label) + (" <i>(test code)</i>" if f.in_tests else ""), SMALL),
             _p(f"<font face='Courier'>{escape(_location(f))}</font>", SMALL),
-            _p(f"<font face='Courier'>{escape(f.rule_id)}</font><br/>{f.confidence} confidence", SMALL),
+            _p(f"<font face='Courier'>{escape(f.rule_id)}</font><br/>{f.confidence} confidence"
+               + (f"<br/>{_review_note(f)}" if _review_note(f) else ""), SMALL),
         ])
     story.append(_table(rows, [8 * mm, 21 * mm, 17 * mm, 26 * mm, 54 * mm, 44 * mm]))
     if len(findings) > TOP_N:
         story.append(_p(f"All {len(findings)} findings, with evidence snippets, are in findings.jsonl and cbom.json.", NOTE))
 
+    if dismissed:
+        story += [_p(f"Dismissed by the assessor as false positives ({len(dismissed)})", H2)]
+        rows = [["Algorithm", "Location", "Reviewer", "Note"]]
+        for f in dismissed:
+            rows.append([_p(escape(f.label), SMALL), _p(f"<font face='Courier'>{escape(_location(f))}</font>", SMALL),
+                         _p(escape(f.review.get("reviewer", "")), SMALL), _p(escape(f.review.get("note", "")), SMALL)])
+        story.append(_table(rows, [30 * mm, 60 * mm, 25 * mm, 55 * mm]))
+
+    parent = meta.get("parent")
     story += [_p("Evidence and integrity", H2),
               _p(f"This report, findings.jsonl and cbom.json are listed with their SHA-384 hashes in manifest.json, "
                  f"which is signed with the collector's post-quantum ML-DSA-65 key <font face='Courier'>"
                  f"{escape(meta['key_id'])}</font>. Run <font face='Courier'>qr verify &lt;folder&gt;</font> to check "
-                 "that nothing has changed since the scan."),
+                 "that nothing has changed since the scan."
+                 + (f" This bundle applies an assessor review to scan bundle <font face='Courier'>{escape(parent)}"
+                    "</font>, which is left unchanged; the review sheet is included as reviews.csv." if parent else "")),
               _p("Limitations of this prototype", H2),
               _p("Pattern matching cannot see crypto chosen at runtime, wrapped in in-house libraries, or inside "
                  "compiled binaries. Configuration files are read as files: installed versions and Include chains "
                  "are not followed. Dependency findings cover declared manifests, not lockfiles or transitive "
                  "dependencies. Endpoint probes record one server reply at scan time, as seen from where the scan "
-                 "ran (a proxy or load balancer in the path can change it). Binary scanning, per-use exposure and "
-                 "the assessor review workflow are planned for later versions (engineering spec v0.1).", NOTE)]
+                 "ran (a proxy or load balancer in the path can change it). Binary scanning and multi-assessor "
+                 "sign-off are planned for later versions (engineering spec v0.1).", NOTE)]
 
     doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=16 * mm, bottomMargin=16 * mm,
@@ -181,7 +228,7 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
         canvas.saveState()
         canvas.setFont("Helvetica", 7.5)
         canvas.setFillColor(colors.HexColor("#667085"))
-        canvas.drawString(18 * mm, 9 * mm, f"Starrdam Q-Ready prototype · {asset.name} · not assessor reviewed")
+        canvas.drawString(18 * mm, 9 * mm, f"Starrdam Q-Ready prototype · {asset.name} · {footer_text}")
         canvas.drawRightString(A4[0] - 18 * mm, 9 * mm, f"Page {doc_.page}")
         canvas.restoreState()
 

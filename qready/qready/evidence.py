@@ -64,7 +64,8 @@ def git_commit(root: Path) -> str | None:
 
 
 def write_bundle(out_dir: Path, key: mldsa.MLDSA65PrivateKey, target: Path | None, asset: str,
-                 started_at: datetime, options: dict, endpoints: list[str] | None = None) -> dict:
+                 started_at: datetime, options: dict, endpoints: list[str] | None = None,
+                 parent: dict | None = None) -> dict:
     """Hash every file already in out_dir, write and sign the manifest. Returns the manifest."""
     files = []
     for path in sorted(out_dir.iterdir()):
@@ -79,14 +80,16 @@ def write_bundle(out_dir: Path, key: mldsa.MLDSA65PrivateKey, target: Path | Non
         "collector": {"name": "qready-prototype", "version": __version__, "key_id": key_id(pub),
                       "signature_algorithm": SIG_ALG},
         "asset_ref": asset,
-        "target": {"locator": target.resolve().name if target else None,
-                   "git_commit": git_commit(target) if target else None,
+        "target": {"locator": target.resolve().name if isinstance(target, Path) else target,
+                   "git_commit": git_commit(target) if isinstance(target, Path) else None,
                    "endpoints": list(endpoints or [])},
         "started_at": started_at.isoformat(timespec="seconds"),
         "finished_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "files": files,
         "options": options,
     }
+    if parent:
+        manifest["parent"] = parent  # {"bundle_id", "manifest_sha384"} of the scan this bundle reviews
     (out_dir / MANIFEST).write_bytes(canonical(manifest))
     (out_dir / SIGNATURE).write_bytes(key.sign(canonical(manifest)))
     (out_dir / PUBKEY).write_bytes(pub)

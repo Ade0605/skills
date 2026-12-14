@@ -32,9 +32,10 @@ def _ref(label: str) -> str:
 
 
 def build(findings: list[Finding], asset: str, as_of: datetime | None = None) -> dict:
-    """One component per distinct algorithm and parameter set, with every occurrence."""
+    """One component per distinct algorithm and parameter set, with every occurrence. Findings an
+    assessor dismissed as false positives are left out of the inventory."""
     groups: "OrderedDict[str, list[Finding]]" = OrderedDict()
-    for f in sorted(findings, key=lambda f: (f.label, f.path, f.line or 0)):
+    for f in sorted((f for f in findings if not f.dismissed), key=lambda f: (f.label, f.path, f.line or 0)):
         groups.setdefault(f.label, []).append(f)
 
     components = []

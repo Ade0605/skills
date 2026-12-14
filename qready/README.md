@@ -37,6 +37,40 @@ Without installing, `python3 -m qready ...` works the same from inside `qready/`
 | `--key` | Collector signing key (created on first use) | `~/.qready/collector_mldsa65.key` |
 | `--out` | Empty output folder | required |
 
+## Assessor review
+
+An assessor reviews a scan as a spreadsheet, and Q-Ready turns that into a new signed bundle:
+
+```bash
+qr review-sheet scan-out --out review.csv
+```
+
+```bash
+qr apply-review scan-out review.csv --out scan-reviewed
+```
+
+```bash
+qr scan path/to/repo --asset "radio firmware" --reviews review.csv --out next-scan
+```
+
+1. `review-sheet` checks the scan's signature, then writes one row per finding: its ID, band, score, status, algorithm, location, rule and the matching line or evidence.
+2. The assessor fills in four columns, in any spreadsheet:
+
+| Column | Values | Effect |
+| --- | --- | --- |
+| `decision` | `confirm` | The finding is real: its confidence becomes high |
+| | `false-positive` | Scores 0, left out of the CBOM, listed as dismissed at the end of the report |
+| | `accept-risk` | Scored as usual and marked "risk accepted" in the report and plan |
+| `exposure` | `external`, `internal`, `offline` | Replaces the asset's exposure for this finding only |
+| `note`, `reviewer` | free text | Shown in the report and kept in the bundle |
+
+3. `apply-review` checks the original scan again and writes a new bundle with the decisions applied and the sheet included as `reviews.csv`. Its manifest names the original as its parent (bundle ID and manifest hash). The original is never changed, and both bundles verify on their own.
+4. `scan --reviews` carries the decisions forward to a fresh scan. It matches by finding ID and reports any rows that no longer match (fixed or moved code).
+
+Finding IDs come from the rule, the file and the text of the matching line, not its line number. So an ID survives code moving up or down a file, and repeats of the same line in one file are told apart by order.
+
+Malformed sheets are refused with the row number: an unknown decision or exposure, or a finding listed twice. `apply-review` also refuses rows that name findings not in the scan.
+
 ## What it produces
 
 | File | Contents |
@@ -128,7 +162,8 @@ A classical key exchange in the same file as ML-KEM is treated as half of a hybr
 - Pattern matching cannot see algorithms chosen at runtime or hidden inside in-house wrappers. A key size passed in as a function argument is reported as unknown.
 - The configuration scanner reads files only: it cannot see installed versions, `Include` chains or settings passed on the command line.
 - An endpoint probe records one reply at scan time, seen from where the scan ran: a proxy or load balancer in the path can change it.
-- Binaries, lockfiles and transitive dependencies, exposure set per use, and the assessor review workflow are not built yet (engineering spec v0.1).
+- Binaries, lockfiles and transitive dependencies, are not built yet (engineering spec v0.1).
+- Review decisions are single-assessor: there is no second sign-off or approval workflow yet, and the reviewer name is free text, not an authenticated identity.
 - Findings in test code are labelled and ranked below production code at the same score, but they are not excluded.
 
 ## Tests
@@ -144,6 +179,7 @@ The tests cover:
 - detection accuracy on a labelled corpus (`tests/fixtures/bench`). It mixes real calls with decoys: the same calls in comments, docstrings, prose strings, imports and look-alike names. The test requires precision and recall of 1.0. The previous scanner scored precision 0.32 and recall 0.78 on it. We wrote this corpus ourselves, so it is a regression guard, not an independent benchmark;
 - the lexer, key-size resolution and the weak-key warning;
 - dependency manifests in five ecosystems, version comparison and unpinned versions;
+- the review round trip: IDs stable across line moves, sheet validation, score effects, the CLI flow, carry-forward, and refusal of tampered scans or unknown IDs;
 - endpoint probes against local TLS servers and a fake SSH server, and an endpoint-only scan through the CLI;
 - certificate parsing;
 - SSH and TLS configuration files;
@@ -162,6 +198,7 @@ qready/
     scanners/config.py SSH and TLS configuration scanner
     scanners/deps.py  dependency manifest scanner
     probe.py          live TLS and SSH endpoint probe
+    review.py         finding IDs, review sheet, applying decisions
     risk.py           P = I x V x U, three scenarios
     cbom.py           CycloneDX 1.6 CBOM
     evidence.py       manifest, ML-DSA-65 signing and verification

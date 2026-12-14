@@ -1,5 +1,8 @@
 """Risk engine: P = I x V x U under three Q-Day scenarios (engineering spec, section 6).
 
+A finding an assessor dismissed as a false positive scores 0; an assessor's exposure override
+replaces the asset's exposure for that finding.
+
 V also carries a confidence weight: a low-confidence finding (a type check or annotation,
 not a key operation) counts for 0.4 of a high-confidence one. High and medium count in full,
 so the spec's test vectors are unchanged.
@@ -34,7 +37,10 @@ def score_values(i: float, v: float, x: float, y: float, today: date) -> dict[st
 
 
 def score(finding: Finding, asset: AssetProfile, today: date) -> dict[str, float]:
-    v = BASE[finding.quantum_status] * EXPOSURE[asset.exposure] * CONFIDENCE[finding.confidence]
+    if finding.dismissed:  # an assessor marked it a false positive
+        return {s: 0.0 for s in SCENARIO_YEAR}
+    exposure = finding.exposure or asset.exposure
+    v = BASE[finding.quantum_status] * EXPOSURE[exposure] * CONFIDENCE[finding.confidence]
     return score_values(asset.impact, v, asset.secrecy_years, asset.migration_years, today)
 
 
