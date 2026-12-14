@@ -1,0 +1,23 @@
+{
+  "applicant": "Example Avionics Ltd (fictional)",
+  "scope": ["FieldLink"],
+  "level_sought": 4,
+  "owner": {"name": "Head of Product Security", "role": "Cryptographic migration owner"},
+  "policy": {"ref": "POL-CRYPTO-007 v2", "date": "2026-09-30"},
+  "data_classes": [
+    {"name": "Mission telemetry", "secrecy_years": 15},
+    {"name": "Maintenance logs", "secrecy_years": 3}
+  ],
+  "agility": {
+    "abstraction": "All key exchange and signing goes through fieldlink.crypto (design note DN-114)",
+    "swap_test": {"ref": "TR-2026-41: ML-KEM-768 swapped for ML-KEM-1024 by configuration", "date": "2026-11-12", "passed": true}
+  },
+  "exceptions": [
+    {"finding": "b79d21a931ff", "reason": "RSA export to the 2019 ground station, retired with the station", "ends": "2029-06-30"}
+  ],
+  "monitoring": {"enrolled": true},
+  "suppliers": [],
+  "advisers": [
+    {"name": "S. Patel", "until": "2026-03-01"}
+  ]
+}

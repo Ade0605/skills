@@ -1,0 +1,197 @@
+{
+  "payload": {
+    "type": "qrbd-assessment",
+    "standard": "QRbD v1.0 (prototype draft)",
+    "application": {
+      "applicant": "Example Avionics Ltd (fictional)",
+      "scope": [
+        "FieldLink"
+      ],
+      "level_sought": 4,
+      "owner": {
+        "name": "Head of Product Security",
+        "role": "Cryptographic migration owner"
+      },
+      "policy": {
+        "ref": "POL-CRYPTO-007 v2",
+        "date": "2026-09-30"
+      },
+      "data_classes": [
+        {
+          "name": "Mission telemetry",
+          "secrecy_years": 15
+        },
+        {
+          "name": "Maintenance logs",
+          "secrecy_years": 3
+        }
+      ],
+      "agility": {
+        "abstraction": "All key exchange and signing goes through fieldlink.crypto (design note DN-114)",
+        "swap_test": {
+          "ref": "TR-2026-41: ML-KEM-768 swapped for ML-KEM-1024 by configuration",
+          "date": "2026-11-12",
+          "passed": true
+        }
+      },
+      "exceptions": [
+        {
+          "finding": "b79d21a931ff",
+          "reason": "RSA export to the 2019 ground station, retired with the station",
+          "ends": "2029-06-30"
+        }
+      ],
+      "monitoring": {
+        "enrolled": true
+      },
+      "suppliers": [],
+      "advisers": [
+        {
+          "name": "S. Patel",
+          "until": "2026-03-01"
+        }
+      ]
+    },
+    "application_sha384": "ae20ded081e7005e53ca076eab42837c14d6a6b1c4af1f071d3dcb7ccb0018cd708e2517afb7a5c8c2e14ed5c6ca4525",
+    "assessor": "R. Okafor",
+    "date": "2026-12-10",
+    "evidence": [
+      {
+        "asset": "FieldLink",
+        "bundle_id": "e40f9327-0962-4864-852d-088ffc6a3df0",
+        "manifest_sha384": "4f174a5dc97d13508fac28d384ae78ac95f4929ce91784dbad6fc25cfdb68f8b2680db7163eda3fe73d6efa428b36983",
+        "as_of": "2026-12-01",
+        "collector": "mldsa65:ae9d0f1048a0447d",
+        "findings": 5,
+        "reviewed": 5
+      }
+    ],
+    "samples": [
+      {
+        "asset": "FieldLink",
+        "rescanned": 5,
+        "not_in_evidence": [],
+        "commit_matches": null
+      }
+    ],
+    "checks": [
+      {
+        "level": 1,
+        "id": "owner",
+        "requirement": "A named owner for cryptographic migration",
+        "met": true,
+        "detail": "Head of Product Security"
+      },
+      {
+        "level": 1,
+        "id": "policy",
+        "requirement": "A cryptographic migration policy",
+        "met": true,
+        "detail": "POL-CRYPTO-007 v2"
+      },
+      {
+        "level": 1,
+        "id": "asset-list",
+        "requirement": "Every product in scope has signed Q-Ready evidence",
+        "met": true,
+        "detail": "1 bundle(s)"
+      },
+      {
+        "level": 1,
+        "id": "fresh",
+        "requirement": "Evidence scanned within 90 days of the assessment",
+        "met": true,
+        "detail": ""
+      },
+      {
+        "level": 2,
+        "id": "cbom-reviewed",
+        "requirement": "Complete CBOM: every finding reviewed, with the reviewer named",
+        "met": true,
+        "detail": ""
+      },
+      {
+        "level": 2,
+        "id": "data-classes",
+        "requirement": "Data classes with a stated secrecy life",
+        "met": true,
+        "detail": "Mission telemetry (15y), Maintenance logs (3y)"
+      },
+      {
+        "level": 2,
+        "id": "secrecy-scored",
+        "requirement": "Risk scored with the longest declared secrecy life (15 years)",
+        "met": true,
+        "detail": ""
+      },
+      {
+        "level": 2,
+        "id": "resample",
+        "requirement": "Assessor's sample rescan finds nothing the evidence missed",
+        "met": true,
+        "detail": "1 sample(s) match"
+      },
+      {
+        "level": 3,
+        "id": "abstraction",
+        "requirement": "Crypto abstraction layer in the products",
+        "met": true,
+        "detail": "All key exchange and signing goes through fieldlink.crypto (design note DN-114)"
+      },
+      {
+        "level": 3,
+        "id": "swap-test",
+        "requirement": "An algorithm swap tested in the last 12 months",
+        "met": true,
+        "detail": "TR-2026-41: ML-KEM-768 swapped for ML-KEM-1024 by configuration 2026-11-12"
+      },
+      {
+        "level": 3,
+        "id": "hybrid-external",
+        "requirement": "Hybrid or PQC key exchange on every external interface",
+        "met": true,
+        "detail": ""
+      },
+      {
+        "level": 4,
+        "id": "migrated",
+        "requirement": "All Critical and High uses on PQC, or a legacy exception ending by 2031",
+        "met": true,
+        "detail": ""
+      },
+      {
+        "level": 5,
+        "id": "pqc-only",
+        "requirement": "No quantum-broken or unknown cryptography left",
+        "met": false,
+        "detail": "1 left"
+      },
+      {
+        "level": 5,
+        "id": "monitoring",
+        "requirement": "Enrolled in continuous surveillance",
+        "met": true,
+        "detail": ""
+      },
+      {
+        "level": 5,
+        "id": "supplier-tree",
+        "requirement": "Every supplier certified at level 4 or above",
+        "met": true,
+        "detail": "0 supplier(s)"
+      }
+    ],
+    "level_met": 4,
+    "gaps": [],
+    "baseline_critical": [
+      "b79d21a931ff"
+    ]
+  },
+  "signature": {
+    "alg": "ML-DSA-65",
+    "role": "assessor",
+    "key_id": "mldsa65:63e6666e957ba114",
+    "public_key": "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",
+    "value": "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"
+  }
+}

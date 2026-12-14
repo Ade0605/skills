@@ -5,6 +5,14 @@
     qr apply-review DIR sheet.csv --out NEWDIR
     qr verify DIR [--pubkey FILE]
     qr keygen [--key FILE]
+
+QRbD certification (see certify.py):
+    qr assess APPLICATION.json --bundle DIR [--bundle DIR ...] --assessor NAME [--resample DIR=SOURCE] --out A.json
+    qr certify A.json --assessor-pub FILE --panel NAME --decision approve|refuse --out CERT.json
+    qr register publish CERT.json --register REGDIR
+    qr register status CERT_ID --register REGDIR
+    qr register verify --register REGDIR [--issuer-pub FILE]
+    qr surveil CERT_ID --bundle DIR [...] --register REGDIR
 """
 
 from __future__ import annotations
@@ -17,7 +25,7 @@ from collections import Counter
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import __version__, cbom, evidence, probe, report, review, risk
+from . import __version__, cbom, certify, evidence, probe, report, review, risk
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, AssetProfile, Finding
 from .scanners import code, config, deps, pki
 
@@ -171,6 +179,106 @@ def _cmd_verify(args) -> int:
     return 0
 
 
+def _day(value: str | None) -> date:
+    return date.fromisoformat(value) if value else date.today()
+
+
+def _key(path: str, role: str):
+    key, created = evidence.load_or_create_key(Path(path))
+    if created:
+        print(f"Created a new {role} key {evidence.key_id(evidence.public_raw(key))} at {path}")
+    return key
+
+
+def _cmd_assess(args) -> int:
+    on = _day(args.as_of)
+    app = certify.load_json(Path(args.application))
+    trusted = Path(args.collector_pub).read_bytes() if args.collector_pub else None
+    bundles = [certify.Bundle(Path(b), trusted) for b in args.bundle]
+    samples = []
+    for spec in args.resample or []:
+        bdir, sep, src = spec.partition("=")
+        match = [b for b in bundles if b.path == Path(bdir)]
+        if not sep or not match:
+            raise ValueError(f"--resample {spec!r}: use BUNDLE_DIR=SOURCE_DIR with a bundle given by --bundle")
+        samples.append(certify.resample(match[0], Path(src)))
+    suppliers = certify.all_status(Path(args.register), on) if args.register else None
+    payload = certify.assess(app, bundles, args.assessor, on, samples, suppliers)
+    doc = certify.sign_doc(payload, _key(args.key, "assessor"), "assessor")
+    certify.write_json(Path(args.out), doc)
+    sought = app["level_sought"]
+    print(f"Assessed {app['applicant']} for level {sought} ({certify.LEVELS[sought]}): "
+          f"evidence supports level {payload['level_met']}"
+          + (f" ({certify.LEVELS[payload['level_met']]})" if payload["level_met"] else ""))
+    for c in payload["checks"]:
+        if c["level"] <= max(sought, payload["level_met"] + 1):
+            print(f"  L{c['level']} {'ok  ' if c['met'] else 'GAP '} {c['requirement']}"
+                  + (f": {c['detail']}" if c["detail"] else ""))
+    print(f"Signed assessment written to {args.out}. A panel member (not {args.assessor}) decides with qr certify.")
+    return 0
+
+
+def _cmd_certify(args) -> int:
+    on = _day(args.as_of)
+    doc = certify.load_json(Path(args.assessment))
+    payload = certify.decide(doc, Path(args.assessor_pub).read_bytes(), args.panel, args.decision, on, args.level)
+    signed = certify.sign_doc(payload, _key(args.key, "issuer"), "issuer")
+    certify.write_json(Path(args.out), signed)
+    if payload["type"] == "qrbd-refusal":
+        print(f"Refused. {len(payload['gaps'])} gap(s) listed in {args.out}:")
+        for g in payload["gaps"]:
+            print(f"  L{g['level']} {g['requirement']}" + (f": {g['detail']}" if g["detail"] else ""))
+    else:
+        print(f"Issued {payload['certificate_id']}: {payload['applicant']}, level {payload['level']} "
+              f"({payload['level_name']}), valid to {payload['expires']}. Publish it with qr register publish.")
+    return 0
+
+
+def _cmd_register(args) -> int:
+    reg = Path(args.register)
+    if args.action == "publish":
+        entry = certify.publish(reg, certify.load_json(Path(args.target)), _key(args.key, "issuer"))
+        print(f"Published {entry['payload']['certificate_id']} as register entry {entry['payload']['seq']}; "
+              f"index at {reg / 'index.html'}")
+        return 0
+    if args.action == "verify":
+        problems = certify.verify_register(reg, Path(args.issuer_pub).read_bytes() if args.issuer_pub else None)
+        for p in problems:
+            print(f"FAIL: {p}")
+        if not problems:
+            n = len(certify.read_register(reg))
+            print(f"OK: {n} entries, every signature and the hash chain verify"
+                  + ("" if args.issuer_pub else " (against the register's own issuer.pub; pass --issuer-pub to pin it)"))
+        return 1 if problems else 0
+    if not args.target:
+        raise ValueError("give a certificate ID")
+    st = certify.status(reg, args.target, _day(args.as_of))
+    if st is None:
+        print(f"{args.target}: not on the register")
+        return 1
+    print(f"{st['certificate_id']}: {st['status'].upper()}" + (f" (fix by {st['fix_by']})" if st["fix_by"] else ""))
+    print(f"  {st['applicant']}; scope {', '.join(st['scope'])}; level {st['level']} {st['level_name']}; "
+          f"issued {st['issued']}, expires {st['expires']}")
+    for h in st["history"]:
+        print(f"  {h}")
+    return 0 if st["status"] in ("active", "fix-window") else 1
+
+
+def _cmd_surveil(args) -> int:
+    on = _day(args.as_of)
+    trusted = Path(args.collector_pub).read_bytes() if args.collector_pub else None
+    bundles = [certify.Bundle(Path(b), trusted) for b in args.bundle]
+    entry = certify.surveil(Path(args.register), args.certificate, bundles, _key(args.key, "issuer"), on)
+    st = certify.status(Path(args.register), args.certificate, on)
+    if entry is None:
+        print(f"{args.certificate}: no change ({st['status']})")
+    else:
+        p = entry["payload"]
+        print(f"{args.certificate}: {p['event']}" + (f", fix by {p['fix_by']}" if p.get("fix_by") else "")
+              + (f"; {len(p['findings'])} critical finding(s)" if p["findings"] else ""))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="qr", description="Q-Ready prototype: quantum-vulnerable crypto scanner.")
     ap.add_argument("--version", action="version", version=f"qready {__version__}")
@@ -215,6 +323,51 @@ def build_parser() -> argparse.ArgumentParser:
     vf.add_argument("dir")
     vf.add_argument("--pubkey", help="trusted collector public key file (raw ML-DSA-65)")
     vf.set_defaults(func=_cmd_verify)
+
+    issuer_key = str(evidence.DEFAULT_KEY.with_name("issuer_mldsa65.key"))
+    assessor_key = str(evidence.DEFAULT_KEY.with_name("assessor_mldsa65.key"))
+
+    asx = sub.add_parser("assess", help="QRbD: assess an application against signed evidence (assessor)")
+    asx.add_argument("application", help="application JSON (see examples/qrbd)")
+    asx.add_argument("--bundle", action="append", required=True, help="signed scan bundle, one per product in scope")
+    asx.add_argument("--assessor", required=True, help="assessor's name (checked against the applicant's advisers)")
+    asx.add_argument("--resample", action="append", metavar="BUNDLE=SOURCE",
+                     help="re-run discovery on SOURCE and check BUNDLE holds everything found")
+    asx.add_argument("--register", help="register folder, to check supplier certificates")
+    asx.add_argument("--collector-pub", help="trusted collector public key for the bundles")
+    asx.add_argument("--as-of", help="assessment date, YYYY-MM-DD (default today)")
+    asx.add_argument("--key", default=assessor_key, help="assessor's signing key")
+    asx.add_argument("--out", required=True)
+    asx.set_defaults(func=_cmd_assess)
+
+    ce = sub.add_parser("certify", help="QRbD: panel decision on a signed assessment; issues a certificate")
+    ce.add_argument("assessment")
+    ce.add_argument("--assessor-pub", required=True, help="the assessor's trusted public key")
+    ce.add_argument("--panel", required=True, help="panel member's name (never the assessor)")
+    ce.add_argument("--decision", required=True, choices=("approve", "refuse"))
+    ce.add_argument("--level", type=int, choices=tuple(certify.LEVELS), help="level to award (default: highest supported)")
+    ce.add_argument("--as-of", help="decision date, YYYY-MM-DD (default today)")
+    ce.add_argument("--key", default=issuer_key, help="certification body's issuer key")
+    ce.add_argument("--out", required=True)
+    ce.set_defaults(func=_cmd_certify)
+
+    rg = sub.add_parser("register", help="QRbD public register: publish, status, verify")
+    rg.add_argument("action", choices=("publish", "status", "verify"))
+    rg.add_argument("target", nargs="?", help="certificate file (publish) or certificate ID (status)")
+    rg.add_argument("--register", required=True, help="register folder (register.jsonl, issuer.pub, index.html)")
+    rg.add_argument("--issuer-pub", help="trusted issuer public key (verify)")
+    rg.add_argument("--as-of", help="status as of this date (default today)")
+    rg.add_argument("--key", default=issuer_key, help="issuer key (publish)")
+    rg.set_defaults(func=_cmd_register)
+
+    sv = sub.add_parser("surveil", help="QRbD: re-check a certificate against fresh evidence")
+    sv.add_argument("certificate", help="certificate ID")
+    sv.add_argument("--bundle", action="append", required=True, help="fresh signed bundle, one per product in scope")
+    sv.add_argument("--register", required=True)
+    sv.add_argument("--collector-pub", help="trusted collector public key for the bundles")
+    sv.add_argument("--as-of", help="date, YYYY-MM-DD (default today)")
+    sv.add_argument("--key", default=issuer_key, help="issuer key")
+    sv.set_defaults(func=_cmd_surveil)
     return ap
 
 

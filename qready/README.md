@@ -71,6 +71,54 @@ Finding IDs come from the rule, the file and the text of the matching line, not 
 
 Malformed sheets are refused with the row number: an unknown decision or exposure, or a finding listed twice. `apply-review` also refuses rows that name findings not in the scan.
 
+## QRbD certification
+
+Q-Ready's scans are the evidence. This part is the independent proof: a named assessor checks the evidence against the five QRbD levels, a separate panel decides, and the certificate goes on a public register that buyers can check and that surveillance keeps current. It follows "How a certificate is issued" in the business plan.
+
+```bash
+# 1. Applicant: one signed, reviewed bundle per product in scope, plus an application (see examples/qrbd/application.json)
+qr scan examples/qrbd/fieldlink --asset FieldLink --impact 4 --secrecy-years 15 --exposure external --out fl-scan
+qr review-sheet fl-scan --out sheet.csv     # review every finding, then:
+qr apply-review fl-scan sheet.csv --out fl-reviewed
+
+# 2. Assessor: verify the evidence, check each level, rescan a sample; signs with the assessor key
+qr assess examples/qrbd/application.json --bundle fl-reviewed --assessor "R. Okafor" \
+   --resample fl-reviewed=examples/qrbd/fieldlink --out assessment.json
+
+# 3. Panel (never the assessor): approve or refuse; an approval is signed with the issuer key
+qr certify assessment.json --assessor-pub ~/.qready/assessor_mldsa65.pub --panel "M. Hughes" \
+   --decision approve --out certificate.json
+
+# 4. Publish, check, verify
+qr register publish certificate.json --register register/
+qr register status QRBD-2026-18A911337F --register register/
+qr register verify --register register/ --issuer-pub ~/.qready/issuer_mldsa65.pub
+
+# 5. Surveillance: compare a fresh scan with the certified baseline
+qr surveil QRBD-2026-18A911337F --bundle fl-rescan --register register/
+```
+
+What each level needs from the evidence (the business plan's draft, checked automatically):
+
+| Level | Checks |
+|---|---|
+| 1 Aware | Named owner; policy reference; signed evidence for every product in scope; evidence no more than 90 days old |
+| 2 Inventoried | Every finding reviewed, with the reviewer named; data classes with a secrecy life; risk scored with the longest of them; the assessor's sample rescan finds nothing the evidence missed |
+| 3 Agile | Crypto abstraction evidenced; an algorithm swap tested in the last 12 months; hybrid or PQC key exchange on every external interface |
+| 4 Migrated | No Critical or High use left on quantum-broken or unknown crypto, unless a legacy exception names it and ends by 2031 |
+| 5 Quantum-native | No broken or unknown crypto at all; enrolled in surveillance; every supplier certified at level 4+ on the register |
+
+Rules the tool enforces:
+- **Conflict of interest.** Anyone listed as an adviser to the applicant in the previous 24 months cannot assess or sit on the panel, and the panel member cannot be the assessor.
+- **No level inflation.** The panel cannot award a level above what the signed assessment found. Edit the assessment and its signature fails.
+- **Refusals list the gaps** and are never published.
+- **Surveillance.** A new Critical, quantum-broken finding not in the certified baseline opens a 90-day fix window. If it is still there after the window, the next surveillance run suspends the certificate. A clean rescan closes the window or reinstates the certificate. Status shows `overdue` once the window has passed, even before that run.
+- **Tamper-evident register.** `register.jsonl` is append-only. Each entry is signed with ML-DSA-65 and holds the hash of the one before it. Changing, reordering or removing an entry breaks `register verify`, and only the register's own issuer key can add to it. `index.html` is the public view: holder, scope, level, dates and status.
+
+Certificates are valid for two years. Assessments, certificates and register entries are JSON. Each carries its signer's role, key ID and public key, and is checked against a key you pin.
+
+The example applicant in `examples/qrbd` is fictional. Its FieldLink product uses hybrid ML-KEM key exchange and ML-DSA signing, with one RSA export under a legacy exception to 2029. It reaches level 4.
+
 ## What it produces
 
 | File | Contents |
@@ -184,6 +232,7 @@ A classical key exchange in the same file as ML-KEM is treated as half of a hybr
 - Binary scanning is not built yet (engineering spec v0.1).
 - Dependency findings name the library, not the code path that reaches it: whether the project calls the classical functions of a transitive library is not checked.
 - Review decisions are single-assessor: there is no second sign-off or approval workflow yet, and the reviewer name is free text, not an authenticated identity.
+- QRbD certification is a prototype of the business plan's scheme, not an accredited one. The level requirements have not been through a steering group. One issuer key signs both certificates and register entries, and it is a file, not held in an HSM. Names of assessors and panel members are free text. Requirements the tool cannot see, such as the abstraction layer and the swap test, are checked only as declared references for the assessor to examine.
 - Findings in test code are labelled and ranked below production code at the same score, but they are not excluded.
 
 ## Tests
@@ -205,6 +254,7 @@ The tests cover:
 - certificate parsing;
 - SSH and TLS configuration files;
 - hybrid detection;
+- QRbD certification end to end: assessment, approval, publication, a fix window, suspension, reinstatement and expiry. Also conflict-of-interest and panel rules, level inflation, tampered assessments and registers, a foreign issuer key, evidence the scan missed, stale evidence, understated secrecy life, legacy exception end dates, and the supplier tree;
 - an end-to-end scan, including a check that tampering with the output is caught.
 
 ## Layout
@@ -224,6 +274,8 @@ qready/
     cbom.py           CycloneDX 1.6 CBOM
     evidence.py       manifest, ML-DSA-65 signing and verification
     report.py         PDF report
+    certify.py        QRbD assessment, certificate, register, surveillance
     cli.py            the qr command
+  examples/qrbd/      a fictional applicant and product for the certification flow
   tests/
 ```
