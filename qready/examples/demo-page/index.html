@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q-Ready demo</title>
+<meta name="claude:search" content="A step-by-step demo of the Q-Ready prototype, from scanning a product's code for quantum-vulnerable cryptography to issuing a QRbD certificate, publishing it on a tamper-evident register, surveillance, and a prime's supply-chain view. Each step shows the real command, its real terminal output and the report it produced. Click through the steps like a guided product walkthrough.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e8ebf5);--mute:light-dark(#4a5060,#9aa3b8);--zone:light-dark(#eef2ff,#121933);--line:light-dark(#d6ddf5,#26305a);--cob:#1240e0;--term:#0b0f1c;--tink:#dfe5f5;--ok:#3ccf7a;--bad:#ff6b6b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--cob);color:#fff}
+header h1{font-size:clamp(32px,5vw,50px)}
+header p{margin:12px 0 0;max-width:68ch;color:#dbe3ff;font-size:17px}
+nav{background:var(--zone);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+nav .in{display:flex;gap:8px;align-items:center}
+.tabs{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 0;flex:1}
+.tabs button{flex:none;scroll-snap-align:start;font:600 14px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 14px;height:40px;cursor:pointer}
+.tabs button[aria-current=true]{background:var(--cob);border-color:var(--cob);color:#fff}
+.arrow{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;cursor:pointer}
+button:focus-visible{outline:3px solid #ff9f1c;outline-offset:2px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start}
+.stage.wide{grid-template-columns:minmax(0,1fr)}
+.num{font:600 15px "Space Grotesk",sans-serif;color:var(--cob)}
+:root[data-theme=dark] .num{color:#8aa4ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .num{color:#8aa4ff}}
+h2{font-size:clamp(28px,3.6vw,40px);margin:6px 0 14px}
+.why{max-width:62ch;margin:0 0 18px}
+.why b{font-weight:600}
+.term{background:var(--term);color:var(--tink);border-radius:10px;padding:14px 16px;font:13.5px/1.5 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto;margin:0 0 12px}
+.term .c{color:#9fb6ff;display:block;white-space:pre}.term .c::before{content:"$ ";color:#6b7899}
+.term .o{white-space:pre;display:block;margin-top:6px}
+.term .bad{color:var(--bad)}.term .good{color:var(--ok)}
+.tag{display:inline-block;font:600 13px Inter,sans-serif;border-radius:6px;padding:2px 8px;margin-bottom:8px}
+.tag.blocked{background:#ffe4e4;color:#a1131a}.tag.pass{background:#dcf7e7;color:#0b6b35}
+figure{margin:0;background:var(--zone);border:1px solid var(--line);border-radius:12px;padding:12px}
+figure img{display:block;width:100%;height:auto;border-radius:6px;background:#fff}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:22px}
+.pager button{font:600 15px Inter,sans-serif;height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--zone);color:var(--ink);cursor:pointer}
+.pager button.next{background:var(--cob);color:#fff;border-color:var(--cob)}
+.pager button:disabled{opacity:.4;cursor:default}
+.run{background:var(--zone);border-top:1px solid var(--line)}
+.run h3{font-size:24px;margin-bottom:10px}
+.run .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.run p{margin:0 0 10px;color:var(--mute);max-width:70ch}
+.copy{font:600 14px Inter,sans-serif;height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+small{display:block;color:var(--mute);font-size:13px;margin-top:14px}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head><body>
+<header class="band"><div class="in">
+<h1>Q-Ready demo</h1>
+<p>From a product's source code to a certificate a prime can check, in eight steps. Every command, output and report below is real. The prototype produced them against fictional companies.</p>
+</div></header>
+<nav><div class="in"><button class="arrow" id="prev" aria-label="Previous step">‹</button><div class="tabs" id="tabs" role="tablist"></div><button class="arrow" id="next" aria-label="Next step">›</button></div></nav>
+<main class="band"><div class="in" id="step"></div></main>
+<section class="band run"><div class="in">
+<h3>Run it yourself</h3>
+<p>From the <code>qready</code> folder of the repository, on branch <code>claude/dreamy-mayer-glin38</code>. You need Python 3.12+ and the packages in its README.</p>
+<div class="grid">
+<div><pre class="term" id="cmd1"><span class="o">python3 examples/qrbd/supply_chain_demo.py /tmp/qr-demo</span></pre><button class="copy" data-for="cmd1">Copy</button><p style="margin-top:10px">Builds seven suppliers through every step and writes the prime's view to <code>/tmp/qr-demo/view</code>.</p></div>
+<div><pre class="term" id="cmd2"><span class="o">python3 -m pytest -q</span></pre><button class="copy" data-for="cmd2">Copy</button><p style="margin-top:10px">117 tests, including every rule this demo shows being enforced.</p></div>
+</div>
+<small>Prototype. The QRbD scheme is not accredited, and its level requirements are still a draft that no steering group has reviewed. Every company and product named here is fictional.</small>
+</div></section>
+<script>
+{
+const OUT = [{"cmd": "qr scan examples/qrbd/fieldlink --asset FieldLink --impact 4 --secrecy-years 15 --exposure external --out fl-scan", "out": "Created a new collector key at keys/collector_mldsa65.key\nScanned fieldlink -> 5 findings (Critical 1, High 0, Medium 0, Low 4)\nWrote report.pdf, cbom.json, findings.jsonl to fl-scan; signed manifest 1f92a31c-52b7-4bc1-83c7-31d02638fe5b with mldsa65:82fa8f7cd1b9235b", "rc": 0}, {"cmd": "qr review-sheet fl-scan --out sheet.csv", "out": "Wrote a review sheet for 5 findings to sheet.csv. Fill in decision (confirm / false-positive / accept-risk), exposure, note and reviewer, then run qr apply-review.", "rc": 0}, {"cmd": "qr apply-review fl-scan sheet.csv --out fl-reviewed", "out": "Applied 5 decisions and 0 exposure overrides to 5 findings\nScanned fieldlink -> 5 findings (Critical 1, High 0, Medium 0, Low 4)\nWrote report.pdf, cbom.json, findings.jsonl to fl-reviewed; signed manifest a3649660-8509-4b06-aae3-21f274d9cfea with mldsa65:82fa8f7cd1b9235b", "rc": 0}, {"cmd": "qr assess examples/qrbd/application.json --bundle fl-reviewed --assessor \"S. Patel\" --out assessment.json", "out": "error: conflict of interest: S. Patel advised Example Avionics Ltd (fictional) until 2026-03-01 (within 24 months)", "rc": 2}, {"cmd": "qr assess examples/qrbd/application.json --bundle fl-reviewed --assessor \"R. Okafor\" --resample fl-reviewed=examples/qrbd/fieldlink --out assessment.json", "out": "Created a new assessor key mldsa65:80dd4fb867234a0d at keys/assessor_mldsa65.key\nAssessed Example Avionics Ltd (fictional) for level 4 (Migrated): evidence supports level 4 (Migrated)\n  L1 ok   A named owner for cryptographic migration: Head of Product Security\n  L1 ok   A cryptographic migration policy: POL-CRYPTO-007 v2\n  L1 ok   Every product in scope has signed Q-Ready evidence: 1 bundle(s)\n  L1 ok   Evidence scanned within 90 days of the assessment\n  L2 ok   Complete CBOM: every finding reviewed, with the reviewer named\n  L2 ok   Data classes with a stated secrecy life: Mission telemetry (15y), Maintenance logs (3y)\n  L2 ok   Risk scored with the longest declared secrecy life (15 years)\n  L2 ok   Assessor's sample rescan finds nothing the evidence missed: 1 sample(s) match\n  L3 ok   Crypto abstraction layer in the products: All key exchange and signing goes through fieldlink.crypto (design note DN-114)\n  L3 ok   An algorithm swap tested in the last 12 months: TR-2026-41: ML-KEM-768 swapped for ML-KEM-1024 by configuration 2026-11-12\n  L3 ok   Hybrid or PQC key exchange on every external interface\n  L4 ok   All Critical and High uses on PQC, or a legacy exception ending by 2031\n  L5 GAP  No quantum-broken or unknown cryptography left: 1 left\n  L5 ok   Enrolled in continuous surveillance\n  L5 ok   Every supplier certified at level 4 or above: 0 supplier(s)\nSigned assessment written to assessment.json. A panel member (not R. Okafor) decides with qr certify.", "rc": 0}, {"cmd": "qr certify assessment.json --assessor-pub assessor.pub --panel \"R. Okafor\" --decision approve --out certificate.json", "out": "error: the panel member may not be the assessor", "rc": 2}, {"cmd": "qr certify assessment.json --assessor-pub assessor.pub --panel \"M. Hughes\" --decision approve --out certificate.json", "out": "Created a new issuer key mldsa65:1f7eb4c0591afb42 at keys/issuer_mldsa65.key\nIssued QRBD-2026-61D8BFFBA4: Example Avionics Ltd (fictional), level 4 (Migrated), valid to 2028-12-12. Publish it with qr register publish.", "rc": 0}, {"cmd": "qr register publish certificate.json --register register/", "out": "Published QRBD-2026-61D8BFFBA4 as register entry 0; index at register/index.html", "rc": 0}, {"cmd": "qr scan fieldlink-v2 --asset FieldLink --impact 4 --secrecy-years 15 --exposure external --out fl-rescan", "out": "Scanned fieldlink-v2 -> 6 findings (Critical 2, High 0, Medium 0, Low 4)\nWrote report.pdf, cbom.json, findings.jsonl to fl-rescan; signed manifest 2ce1d168-f4fd-4e53-9e8f-da1a7342ed90 with mldsa65:82fa8f7cd1b9235b", "rc": 0}, {"cmd": "qr surveil QRBD-2026-61D8BFFBA4 --bundle fl-rescan --register register/", "out": "QRBD-2026-61D8BFFBA4: fix-window-opened, fix by 2027-05-31; 1 critical finding(s)", "rc": 0}, {"cmd": "qr register status QRBD-2026-61D8BFFBA4 --register register/", "out": "QRBD-2026-61D8BFFBA4: FIX-WINDOW (fix by 2027-05-31)\n  Example Avionics Ltd (fictional); scope FieldLink; level 4 Migrated; issued 2026-12-12, expires 2028-12-12\n  2026-12-12 issued\n  2027-03-02 fix-window-opened", "rc": 0}, {"cmd": "qr register verify --register register/ --issuer-pub issuer.pub", "out": "OK: 2 entries, every signature and the hash chain verify", "rc": 0}, {"cmd": "# someone edits the register to claim level 5\nqr register verify --register register/ --issuer-pub issuer.pub", "out": "FAIL: entry 0: signature does not verify\nFAIL: entry 0: certificate signature does not verify\nFAIL: entry 1: chain broken (prev hash does not match)", "rc": 1}, {"cmd": "python3 examples/qrbd/supply_chain_demo.py sc   # seven suppliers, then the prime's view", "out": "Project KESTREL (fictional): 4/6 suppliers meet the next requirement (82% weighted by criticality); 1 exempt, 4 meets, 2 non-compliant\n  Brightwater Software: Certificate scope does not cover MissionPlanner: ask for the scope to be extended.\n  Old Mill Engineering: Claimed certificate is not on the register: require a level 2 assessment by 2027-12-31.\n  Example Avionics: Held to level 2 by sub-supplier Northgate Crypto Modules: ask Example Avionics to manage it.\n  Kestrel Comms: Fixing a new critical weakness by 2027-03-15: follow up before then.\n  Harbour Radar Systems: Certificate expires 2027-02-03: schedule re-certification.\nWrote supply-chain.pdf, supply-chain.json and suppliers.csv to sc/view", "rc": 0}];
+const STEPS = [
+ {t:"Scan", h:"Find the cryptography a quantum computer would break",
+  why:"Q-Ready reads the product's code, configuration, certificates and dependencies. It scores each use against three Q-Day dates and signs everything it finds, so an assessor can check it later. <b>FieldLink</b> already uses hybrid ML-KEM and ML-DSA. One RSA export to an old ground station is the only critical finding.",
+  runs:[0], img:"report-1.jpg", cap:"Page 1 of the signed PDF report for FieldLink."},
+ {t:"Review", h:"A person confirms every finding",
+  why:"A spreadsheet goes to a reviewer, who marks each finding as confirm, false positive or accept-risk, with a name and a note. Applying the sheet writes a <b>new</b> signed bundle. The original scan is never changed.",
+  runs:[1,2]},
+ {t:"Assess", h:"An independent assessor checks the evidence against the five levels",
+  why:"First, a former adviser to the company tries to assess it and is refused: anyone who advised the applicant in the last 24 months is barred. The real assessor then verifies every signature, checks each level's requirements and rescans the source to prove nothing was left out. The evidence supports <b>level 4, Migrated</b>, with the RSA export under a legacy exception that ends in 2029.",
+  runs:[3,4]},
+ {t:"Panel", h:"A separate panel decides",
+  why:"The assessor can't approve their own work, so the tool refuses. A panel member then issues the certificate. The panel can't award more than the assessment found, and editing the assessment breaks its signature.",
+  runs:[5,6]},
+ {t:"Publish", h:"The certificate goes on a public register",
+  why:"Buyers check a certificate's scope, level, expiry and current status on the register, not from a PDF the supplier sends them.",
+  runs:[7], img:"register.jpg", cap:"The register's public page, after step 6 opened a fix window."},
+ {t:"Surveil", h:"A new weakness opens a 90-day fix window",
+  why:"Three months later a developer adds an RSA fallback. The next scan finds it, and surveillance opens a fix window on the register. Unfixed after 90 days, the certificate is suspended; a clean rescan reinstates it.",
+  runs:[8,9,10]},
+ {t:"Tamper", h:"Nobody can quietly upgrade a certificate",
+  why:"Every register entry is signed with ML-DSA-65 and linked by hash to the one before it. Change one character, here level 4 to level 5, and verification fails at exactly that entry.",
+  runs:[11,12]},
+ {t:"Supply chain", h:"The prime sees its whole supply chain at once",
+  why:"Project KESTREL has seven suppliers, each certified through the steps above. The prime's view shows who meets the next requirement and who is held back by a sub-supplier. It also flags a certificate that doesn't cover what the supplier delivers and one that isn't on the register at all. Readiness is <b>82%</b> when weighted by how critical each supplier is.",
+  runs:[13], img:"supply-1.jpg", cap:"Page 1 of the prime's supply-chain report."}
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const paint = line => {
+  const e = esc(line);
+  if (/^(error|FAIL)/.test(line)) return `<span class="bad">${e}</span>`;
+  if (/^OK:|\bGAP\b/.test(line)) return /GAP/.test(line) ? e : `<span class="good">${e}</span>`;
+  return e;
+};
+const term = i => {
+  const r = OUT[i];
+  const blocked = r.rc !== 0;
+  const tag = blocked ? '<span class="tag blocked">Refused, as designed</span>' : "";
+  const cmd = r.cmd.split("\n").map(l => l.startsWith("#") ? `<span class="o" style="color:#6b7899;margin:0">${esc(l)}</span>` : `<span class="c">${esc(l)}</span>`).join("");
+  return `${tag}<div class="term">${cmd}<span class="o">${r.out.split("\n").map(paint).join("\n")}</span></div>`;
+};
+const tabs = document.getElementById("tabs"), stage = document.getElementById("step");
+tabs.innerHTML = STEPS.map((s, i) => `<button role="tab" id="tab${i}" data-i="${i}">${i + 1}. ${esc(s.t)}</button>`).join("");
+let cur = 0;
+function show(i, push) {
+  cur = Math.max(0, Math.min(STEPS.length - 1, i));
+  const s = STEPS[cur];
+  const text = `<div><div class="num">Step ${cur + 1} of ${STEPS.length}</div><h2>${esc(s.h)}</h2><p class="why">${s.why}</p>${s.runs.map(term).join("")}
+    <div class="pager"><button id="pb" ${cur === 0 ? "disabled" : ""}>Back</button><button id="nb" class="next" ${cur === STEPS.length - 1 ? "disabled" : ""}>Next: ${cur < STEPS.length - 1 ? esc(STEPS[cur + 1].t) : "done"}</button></div></div>`;
+  const pic = s.img ? `<figure><img src="${s.img}" alt="${esc(s.cap)}"><figcaption>${esc(s.cap)}</figcaption></figure>` : "";
+  stage.innerHTML = `<div class="stage ${s.img ? "" : "wide"}">${text}${pic}</div>`;
+  for (const b of tabs.children) b.setAttribute("aria-current", b.dataset.i == cur);
+  tabs.children[cur].scrollIntoView({block: "nearest", inline: "nearest"});
+  document.getElementById("pb").onclick = () => show(cur - 1, true);
+  document.getElementById("nb").onclick = () => show(cur + 1, true);
+  if (push) { location.hash = "step-" + (cur + 1); window.scrollTo({top: 0}); }
+}
+tabs.addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(+b.dataset.i, true); });
+document.getElementById("prev").onclick = () => show(cur - 1, true);
+document.getElementById("next").onclick = () => show(cur + 1, true);
+document.addEventListener("keydown", e => { if (e.key === "ArrowRight") show(cur + 1, true); if (e.key === "ArrowLeft") show(cur - 1, true); });
+const fromHash = () => { const m = /^#step-(\d+)$/.exec(location.hash); return m ? +m[1] - 1 : 0; };
+window.addEventListener("hashchange", () => { if (fromHash() !== cur) show(fromHash()); });
+for (const b of document.querySelectorAll(".copy")) b.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(document.getElementById(b.dataset.for).textContent.trim()); b.textContent = "Copied"; }
+  catch { b.textContent = "Select and copy"; }
+  setTimeout(() => b.textContent = "Copy", 1800);
+});
+show(fromHash());
+}
+</script>
+</body></html>
