@@ -13,6 +13,7 @@ QRbD certification (see certify.py):
     qr register status CERT_ID --register REGDIR
     qr register verify --register REGDIR [--issuer-pub FILE]
     qr surveil CERT_ID --bundle DIR [...] --register REGDIR
+    qr supply-chain PROGRAMME.json --register REGDIR [--bundle SUPPLIER_ID=DIR ...] --out DIR
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ from collections import Counter
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import __version__, cbom, certify, evidence, probe, report, review, risk
+from . import __version__, cbom, certify, evidence, probe, report, review, risk, supply
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, AssetProfile, Finding
 from .scanners import code, config, deps, pki
 
@@ -279,6 +280,45 @@ def _cmd_surveil(args) -> int:
     return 0
 
 
+def _cmd_supply_chain(args) -> int:
+    on = _day(args.as_of)
+    reg = Path(args.register)
+    problems = certify.verify_register(reg, Path(args.issuer_pub).read_bytes() if args.issuer_pub else None)
+    if problems:
+        raise ValueError("register does not verify: " + "; ".join(problems))
+    prog = supply.load_programme(Path(args.programme))
+    supplies = {s["id"]: s.get("supplies", []) for s in prog["suppliers"]}
+    trusted = Path(args.collector_pub).read_bytes() if args.collector_pub else None
+    bundles = {}
+    for spec in args.bundle or []:
+        sid, sep, bdir = spec.partition("=")
+        if not sep or sid not in supplies:
+            raise ValueError(f"--bundle {spec!r}: use SUPPLIER_ID=BUNDLE_DIR with an id from the programme")
+        b = certify.Bundle(Path(bdir), trusted)
+        if b.asset not in supplies[sid]:
+            raise ValueError(f"bundle {bdir} is for {b.asset!r}, which supplier {sid} does not supply")
+        if sid in bundles:
+            raise ValueError(f"supplier {sid}: one bundle each in this prototype")
+        bundles[sid] = b
+    view = supply.build_view(prog, reg, on, bundles)
+    out = Path(args.out)
+    if out.exists() and any(out.iterdir()):
+        print(f"error: output folder {out} is not empty", file=sys.stderr)
+        return 2
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "supply-chain.json").write_text(supply.write_json(view), encoding="utf-8")
+    (out / "suppliers.csv").write_text(supply.write_csv(view), encoding="utf-8")
+    supply.build_pdf(out / "supply-chain.pdf", view)
+    s = view["summary"]
+    print(f"{view['programme']}: {s['meets_next']}/{s['suppliers']} suppliers meet the next requirement "
+          f"({round(s['weighted_readiness'] * 100)}% weighted by criticality); "
+          + ", ".join(f"{n} {k}" for k, n in sorted(s["standing"].items())))
+    for a in view["actions"][:5]:
+        print(f"  {a['supplier']}: {a['action']}")
+    print(f"Wrote supply-chain.pdf, supply-chain.json and suppliers.csv to {out}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="qr", description="Q-Ready prototype: quantum-vulnerable crypto scanner.")
     ap.add_argument("--version", action="version", version=f"qready {__version__}")
@@ -368,6 +408,17 @@ def build_parser() -> argparse.ArgumentParser:
     sv.add_argument("--as-of", help="date, YYYY-MM-DD (default today)")
     sv.add_argument("--key", default=issuer_key, help="issuer key")
     sv.set_defaults(func=_cmd_surveil)
+
+    scv = sub.add_parser("supply-chain", help="QRbD: a prime's view of its suppliers' certificates on a programme")
+    scv.add_argument("programme", help="programme JSON: requirements and supplier tree (see examples/qrbd)")
+    scv.add_argument("--register", required=True, help="QRbD register folder")
+    scv.add_argument("--issuer-pub", help="trusted issuer public key for the register")
+    scv.add_argument("--bundle", action="append", metavar="SUPPLIER_ID=DIR",
+                     help="a signed Q-Ready bundle a supplier shared (repeatable)")
+    scv.add_argument("--collector-pub", help="trusted collector public key for the bundles")
+    scv.add_argument("--as-of", help="date, YYYY-MM-DD (default today)")
+    scv.add_argument("--out", required=True, help="empty output folder")
+    scv.set_defaults(func=_cmd_supply_chain)
     return ap
 
 

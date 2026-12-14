@@ -119,6 +119,26 @@ Certificates are valid for two years. Assessments, certificates and register ent
 
 The example applicant in `examples/qrbd` is fictional. Its FieldLink product uses hybrid ML-KEM key exchange and ML-DSA signing, with one RSA export under a legacy exception to 2029. It reaches level 4.
 
+### Supply-chain view for primes
+
+A prime running a QRbD programme sees all its suppliers at once. The programme file (see `examples/qrbd/sample/supply-chain/programme.json`) holds the dated level requirements and the supplier tree. For each supplier it gives what they supply, how critical that is (1 to 5) and the certificate they claim.
+
+```bash
+qr supply-chain programme.json --register register/ --issuer-pub issuer.pub \
+   --bundle S1=fieldlink-reviewed --out kestrel-view
+```
+
+It verifies the register first and refuses one that fails. It then writes `supply-chain.pdf`, `supply-chain.json` and `suppliers.csv`:
+- **Each supplier's standing.** Its certificate status on the register, and whether the certificate's scope covers what it supplies. A certificate counts only while active or in a fix window.
+- **Effective level.** A supplier's own level, capped by the weakest supplier beneath it (QRbD principle 6), naming the sub-supplier that holds it back.
+- **Standing against the requirement in force and the next one.** Each supplier is non-compliant, at risk (next deadline within 12 months), behind plan, or meets the requirement. The view also gives a readiness figure for the whole programme, weighted by criticality.
+- **One line of actions per supplier, most urgent first.** This covers suspended or overdue certificates, missing or unregistered certificates, scope gaps, levels below target, sub-supplier limits, open fix windows, and expiry within 180 days or before the next deadline.
+- **Shared cryptography.** From bundles suppliers chose to share: which quantum-broken algorithms recur across suppliers, so one migration pattern can be agreed for the programme.
+
+The view names the register head it was built from, and the same inputs always give the same view.
+
+`python3 examples/qrbd/supply_chain_demo.py OUT` builds a whole demo. Seven fictional suppliers are each scanned, reviewed, assessed, approved and published through the real commands. One then regresses into a fix window, and the demo ends with the prime's view. The output is in `examples/qrbd/sample/supply-chain/`.
+
 ## What it produces
 
 | File | Contents |
@@ -254,6 +274,7 @@ The tests cover:
 - certificate parsing;
 - SSH and TLS configuration files;
 - hybrid detection;
+- the supply-chain view: inheritance through the tree, scope gaps, unregistered claims, fix windows, expiry, shared cryptography, determinism, refusal of a tampered register, and programme validation including cycles;
 - QRbD certification end to end: assessment, approval, publication, a fix window, suspension, reinstatement and expiry. Also conflict-of-interest and panel rules, level inflation, tampered assessments and registers, a foreign issuer key, evidence the scan missed, stale evidence, understated secrecy life, legacy exception end dates, and the supplier tree;
 - an end-to-end scan, including a check that tampering with the output is caught.
 
@@ -275,6 +296,7 @@ qready/
     evidence.py       manifest, ML-DSA-65 signing and verification
     report.py         PDF report
     certify.py        QRbD assessment, certificate, register, surveillance
+    supply.py         a prime's supply-chain view over the register
     cli.py            the qr command
   examples/qrbd/      a fictional applicant and product for the certification flow
   tests/

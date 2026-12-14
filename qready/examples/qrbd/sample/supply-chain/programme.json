@@ -1,0 +1,95 @@
+{
+  "prime": "Example Primes plc (fictional)",
+  "programme": "Project KESTREL (fictional)",
+  "requirements": [
+    {
+      "level": 1,
+      "by": "2026-06-30"
+    },
+    {
+      "level": 2,
+      "by": "2027-12-31"
+    },
+    {
+      "level": 3,
+      "by": "2028-12-31"
+    },
+    {
+      "level": 4,
+      "by": "2031-12-31"
+    }
+  ],
+  "suppliers": [
+    {
+      "id": "S1",
+      "name": "Example Avionics",
+      "tier": 1,
+      "supplies": [
+        "FieldLink"
+      ],
+      "criticality": 5,
+      "certificate": "QRBD-2026-9B9661551E"
+    },
+    {
+      "id": "S1a",
+      "name": "Northgate Crypto Modules",
+      "tier": 2,
+      "parent": "S1",
+      "supplies": [
+        "HSM firmware"
+      ],
+      "criticality": 4,
+      "certificate": "QRBD-2026-6127FB12FC"
+    },
+    {
+      "id": "S2",
+      "name": "Harbour Radar Systems",
+      "tier": 1,
+      "supplies": [
+        "SeaWatch"
+      ],
+      "criticality": 4,
+      "certificate": "QRBD-2025-777C74F5E6"
+    },
+    {
+      "id": "S3",
+      "name": "Brightwater Software",
+      "tier": 1,
+      "supplies": [
+        "MissionPlanner"
+      ],
+      "criticality": 3,
+      "certificate": "QRBD-2026-1CD26DD41B"
+    },
+    {
+      "id": "S4",
+      "name": "Kestrel Comms",
+      "tier": 1,
+      "supplies": [
+        "LinkBox"
+      ],
+      "criticality": 5,
+      "certificate": "QRBD-2026-725161DEDD"
+    },
+    {
+      "id": "S4a",
+      "name": "Tor Logistics",
+      "tier": 2,
+      "parent": "S4",
+      "supplies": [
+        "Spares tracking"
+      ],
+      "criticality": 2
+    },
+    {
+      "id": "S5",
+      "name": "Old Mill Engineering",
+      "tier": 1,
+      "supplies": [
+        "Harness kits"
+      ],
+      "criticality": 1,
+      "certificate": "QRBD-2026-0000000000"
+    }
+  ]
+}

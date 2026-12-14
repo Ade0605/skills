@@ -1,0 +1,273 @@
+{
+  "type": "qrbd-supply-chain-view",
+  "prime": "Example Primes plc (fictional)",
+  "programme": "Project KESTREL (fictional)",
+  "as_of": "2026-12-20",
+  "requirement_now": {
+    "level": 1,
+    "by": "2026-06-30"
+  },
+  "requirement_next": {
+    "level": 2,
+    "by": "2027-12-31"
+  },
+  "register": {
+    "entries": 6,
+    "head_sha384": "0a7f6b117e2e3510bd8bbf57532bef607200dc21aaa524dfba7e39d7e9e137914fcf7b95c44a280c53b1709648cbdef7",
+    "issuer_key": "mldsa65:8fd0d38ac4b166ce"
+  },
+  "summary": {
+    "suppliers": 7,
+    "meets_next": 3,
+    "weighted_readiness": 0.542,
+    "standing": {
+      "meets": 3,
+      "non-compliant": 4
+    },
+    "status": {
+      "active": 4,
+      "fix-window": 1,
+      "uncertified": 1,
+      "not on register": 1
+    },
+    "expiring": 1,
+    "limited_by_subsupplier": 2
+  },
+  "suppliers": [
+    {
+      "id": "S1",
+      "name": "Example Avionics",
+      "tier": 1,
+      "parent": null,
+      "supplies": [
+        "FieldLink"
+      ],
+      "criticality": 5,
+      "certificate": "QRBD-2026-9B9661551E",
+      "status": "active",
+      "certified_level": 4,
+      "expires": "2028-12-12",
+      "fix_by": null,
+      "uncovered": [],
+      "notes": [],
+      "own_level": 4,
+      "effective_level": 2,
+      "limited_by": "S1a",
+      "depth": 0,
+      "standing": "meets",
+      "expiring": false,
+      "action": "Held to level 2 by sub-supplier Northgate Crypto Modules: ask Example Avionics to manage it.",
+      "urgency": 0.5
+    },
+    {
+      "id": "S1a",
+      "name": "Northgate Crypto Modules",
+      "tier": 2,
+      "parent": "S1",
+      "supplies": [
+        "HSM firmware"
+      ],
+      "criticality": 4,
+      "certificate": "QRBD-2026-6127FB12FC",
+      "status": "active",
+      "certified_level": 2,
+      "expires": "2028-10-09",
+      "fix_by": null,
+      "uncovered": [],
+      "notes": [],
+      "own_level": 2,
+      "effective_level": 2,
+      "limited_by": null,
+      "depth": 1,
+      "standing": "meets",
+      "expiring": false,
+      "action": "No action.",
+      "urgency": 0
+    },
+    {
+      "id": "S4",
+      "name": "Kestrel Comms",
+      "tier": 1,
+      "parent": null,
+      "supplies": [
+        "LinkBox"
+      ],
+      "criticality": 5,
+      "certificate": "QRBD-2026-725161DEDD",
+      "status": "fix-window",
+      "certified_level": 3,
+      "expires": "2028-08-16",
+      "fix_by": "2027-03-15",
+      "uncovered": [],
+      "notes": [],
+      "own_level": 3,
+      "effective_level": 0,
+      "limited_by": "S4a",
+      "depth": 0,
+      "standing": "non-compliant",
+      "expiring": false,
+      "action": "Held to level 0 by sub-supplier Tor Logistics: ask Kestrel Comms to manage it. Fixing a new critical weakness by 2027-03-15: follow up before then.",
+      "urgency": 3.5
+    },
+    {
+      "id": "S4a",
+      "name": "Tor Logistics",
+      "tier": 2,
+      "parent": "S4",
+      "supplies": [
+        "Spares tracking"
+      ],
+      "criticality": 2,
+      "certificate": null,
+      "status": "uncertified",
+      "certified_level": 0,
+      "expires": null,
+      "fix_by": null,
+      "uncovered": [],
+      "notes": [],
+      "own_level": 0,
+      "effective_level": 0,
+      "limited_by": null,
+      "depth": 1,
+      "standing": "non-compliant",
+      "expiring": false,
+      "action": "No QRbD certificate: require a level 2 assessment by 2027-12-31.",
+      "urgency": 3
+    },
+    {
+      "id": "S2",
+      "name": "Harbour Radar Systems",
+      "tier": 1,
+      "parent": null,
+      "supplies": [
+        "SeaWatch"
+      ],
+      "criticality": 4,
+      "certificate": "QRBD-2025-777C74F5E6",
+      "status": "active",
+      "certified_level": 3,
+      "expires": "2027-02-03",
+      "fix_by": null,
+      "uncovered": [],
+      "notes": [],
+      "own_level": 3,
+      "effective_level": 3,
+      "limited_by": null,
+      "depth": 0,
+      "standing": "meets",
+      "expiring": true,
+      "action": "Certificate expires 2027-02-03: schedule re-certification.",
+      "urgency": 0.5
+    },
+    {
+      "id": "S3",
+      "name": "Brightwater Software",
+      "tier": 1,
+      "parent": null,
+      "supplies": [
+        "MissionPlanner"
+      ],
+      "criticality": 3,
+      "certificate": "QRBD-2026-1CD26DD41B",
+      "status": "active",
+      "certified_level": 3,
+      "expires": "2028-09-22",
+      "fix_by": null,
+      "uncovered": [
+        "MissionPlanner"
+      ],
+      "notes": [],
+      "own_level": 0,
+      "effective_level": 0,
+      "limited_by": null,
+      "depth": 0,
+      "standing": "non-compliant",
+      "expiring": false,
+      "action": "Certificate scope does not cover MissionPlanner: ask for the scope to be extended.",
+      "urgency": 3
+    },
+    {
+      "id": "S5",
+      "name": "Old Mill Engineering",
+      "tier": 1,
+      "parent": null,
+      "supplies": [
+        "Harness kits"
+      ],
+      "criticality": 1,
+      "certificate": "QRBD-2026-0000000000",
+      "status": "not on register",
+      "certified_level": 0,
+      "expires": null,
+      "fix_by": null,
+      "uncovered": [],
+      "notes": [],
+      "own_level": 0,
+      "effective_level": 0,
+      "limited_by": null,
+      "depth": 0,
+      "standing": "non-compliant",
+      "expiring": false,
+      "action": "Claimed certificate is not on the register: require a level 2 assessment by 2027-12-31.",
+      "urgency": 3
+    }
+  ],
+  "actions": [
+    {
+      "supplier": "Kestrel Comms",
+      "id": "S4",
+      "criticality": 5,
+      "action": "Held to level 0 by sub-supplier Tor Logistics: ask Kestrel Comms to manage it. Fixing a new critical weakness by 2027-03-15: follow up before then."
+    },
+    {
+      "supplier": "Brightwater Software",
+      "id": "S3",
+      "criticality": 3,
+      "action": "Certificate scope does not cover MissionPlanner: ask for the scope to be extended."
+    },
+    {
+      "supplier": "Tor Logistics",
+      "id": "S4a",
+      "criticality": 2,
+      "action": "No QRbD certificate: require a level 2 assessment by 2027-12-31."
+    },
+    {
+      "supplier": "Old Mill Engineering",
+      "id": "S5",
+      "criticality": 1,
+      "action": "Claimed certificate is not on the register: require a level 2 assessment by 2027-12-31."
+    },
+    {
+      "supplier": "Example Avionics",
+      "id": "S1",
+      "criticality": 5,
+      "action": "Held to level 2 by sub-supplier Northgate Crypto Modules: ask Example Avionics to manage it."
+    },
+    {
+      "supplier": "Harbour Radar Systems",
+      "id": "S2",
+      "criticality": 4,
+      "action": "Certificate expires 2027-02-03: schedule re-certification."
+    }
+  ],
+  "shared_crypto": [
+    {
+      "algorithm": "RSA",
+      "suppliers": [
+        "Example Avionics",
+        "Harbour Radar Systems",
+        "Northgate Crypto Modules"
+      ],
+      "uses": 3,
+      "critical": 2
+    },
+    {
+      "algorithm": "ECC",
+      "suppliers": [
+        "Northgate Crypto Modules"
+      ],
+      "uses": 1,
+      "critical": 1
+    }
+  ]
+}
