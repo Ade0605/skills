@@ -162,7 +162,7 @@ A classical key exchange in the same file as ML-KEM is treated as half of a hybr
 - Pattern matching cannot see algorithms chosen at runtime or hidden inside in-house wrappers. A key size passed in as a function argument is reported as unknown.
 - The configuration scanner reads files only: it cannot see installed versions, `Include` chains or settings passed on the command line.
 - An endpoint probe records one reply at scan time, seen from where the scan ran: a proxy or load balancer in the path can change it.
-- Binaries, lockfiles and transitive dependencies, are not built yet (engineering spec v0.1).
+- Binary scanning, lockfiles and transitive dependencies are not built yet (engineering spec v0.1).
 - Review decisions are single-assessor: there is no second sign-off or approval workflow yet, and the reviewer name is free text, not an authenticated identity.
 - Findings in test code are labelled and ranked below production code at the same score, but they are not excluded.
 
