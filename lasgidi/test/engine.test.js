@@ -4084,3 +4084,17 @@ test('rules 67: the daily twist rotates by date, beating the target pays once a 
   assert.ok(L.verifyLedger(s));
   const rp = L.replayLife(JSON.parse(JSON.stringify(s.replay))); assert.deepEqual(rp.twists, s.twists); assert.equal(rp.cash + rp.bank, s.cash + s.bank);
 });
+
+test('rules 68: Friday Quiz Night pays the podium once a game week; needs two players; replays', () => {
+  const mk = (rules) => { const s = L.newGame({ seed: 6801, origin: 'mid', goal: 'freestyle', rules }); while (s.pending.length) L.resolveChoice(s, 0); return s; };
+  assert.ok(!L.quizNight(mk(67), 8, 1, 5).ok, 'not in older lives');
+  const s = mk(); const m = () => s.cash + s.bank;
+  assert.ok(!L.quizNight(s, 11, 1, 5).ok); assert.ok(!L.quizNight(s, 5, 6, 5).ok); assert.ok(!L.quizNight(s, 5, 1, 0).ok); assert.ok(!L.quizNight(s, -1, 1, 2).ok);
+  const t0 = s.t, m0 = m(); assert.ok(L.quizNight(s, 9, 1, 1).ok); assert.equal(s.t - t0, 30); assert.equal(m(), m0, 'a solo night pays nothing');
+  assert.ok(L.quizNight(s, 7, 2, 6).ok); assert.equal(m() - m0, L.price(s, L.QN_PRIZES[1]), 'second place pays');
+  const m1 = m(); assert.ok(L.quizNight(s, 10, 1, 6).ok); assert.equal(m(), m1, 'once a game week');
+  assert.ok(L.quizNight(s, 2, 5, 6).ok);
+  assert.deepEqual([s.quizNights.played, s.quizNights.wins, s.quizNights.podiums, s.quizNights.best], [4, 1, 2, 10]);
+  assert.ok(L.verifyLedger(s));
+  const rp = L.replayLife(JSON.parse(JSON.stringify(s.replay))); assert.deepEqual(rp.quizNights, s.quizNights); assert.equal(rp.cash + rp.bank, s.cash + s.bank);
+});

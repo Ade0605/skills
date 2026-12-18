@@ -1845,3 +1845,8 @@ body:has(#street-view) .fab-dock { left: auto; right: 112px; transform: none; bo
 .tw-board li { display: grid; grid-template-columns: 2.2em 1fr auto; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 10px; font-variant-numeric: tabular-nums; }
 .tw-board li:nth-child(odd) { background: color-mix(in srgb, var(--ink, #111) 5%, transparent); }
 .tw-board li.me { outline: 2px solid var(--gold, #e8b23a); }
+/* Friday Quiz Night (rules 68) */
+.qn-sheet { display: grid; gap: 12px; }
+.qn-board h4 { margin: 4px 0 0; font-size: 14px; }
+.qz-opt.picked { border-color: #f2b600; background: rgba(242,182,0,.25); }
+.qn-card.live { outline: 2px solid #d0453a; }
