@@ -950,13 +950,11 @@
     });
     window.claude.use('db').then(function (db) {
       if (!db) return;
-      try { db.collection('daily').limit(500).onSnapshot(function (snap) { // rules 67: today's twist board (rows from other days are ignored)
-        online.daily = snap.docs.map(function (d) { var r = d.data() || {}; return { id: d.id, day: typeof r.day === 'string' ? r.day.slice(0, 10) : '', tw: typeof r.tw === 'string' ? r.tw.slice(0, 12) : '', sc: typeof r.sc === 'number' && r.sc >= 0 && r.sc <= 12000 ? Math.floor(r.sc) : -1, at: typeof r.at === 'number' ? r.at : 0 }; }).filter(function (r) { return r.sc >= 0 && r.day; });
-        var ids = online.daily.map(function (r) { return r.id; }).filter(function (i) { return !online.names[i]; });
-        if (online.user && ids.length) online.user.profiles(ids).then(function (ps) { Object.keys(ps).forEach(function (k) { online.names[k] = ps[k]; }); scheduleRender(); }).catch(function () {});
-        scheduleRender();
-      }, function () { online.daily = []; }); } catch (e) { online.daily = []; }
-      db.collection('huntfin').limit(500).onSnapshot(function (snap) { online.huntfin = snap.docs.map(function (d) { var r = d.data() || {}; return { id: d.id, hunt: typeof r.hunt === 'string' ? r.hunt : '', week: typeof r.week === 'number' ? r.week : -1, at: typeof r.at === 'number' ? r.at : 0 }; }); scheduleRender(); }, function () { online.huntfin = []; });
+      db.collection('huntfin').limit(500).onSnapshot(function (snap) { online.huntfin = snap.docs.map(function (d) { var r = d.data() || {}; return { id: d.id, hunt: typeof r.hunt === 'string' ? r.hunt : '', week: typeof r.week === 'number' ? r.week : -1, at: typeof r.at === 'number' ? r.at : 0, tw: r.tw && typeof r.tw === 'object' ? r.tw : null }; });
+        // Rules 67: each player's row also carries their best daily-twist run ({ day, tw, sc, at }), so today's board needs no new collection.
+        online.daily = online.huntfin.map(function (h) { var r = h.tw; return r ? { id: h.id, day: typeof r.day === 'string' ? r.day.slice(0, 10) : '', tw: typeof r.tw === 'string' ? r.tw.slice(0, 12) : '', sc: typeof r.sc === 'number' && r.sc >= 0 && r.sc <= 12000 ? Math.floor(r.sc) : -1, at: typeof r.at === 'number' ? r.at : 0 } : null; }).filter(function (r) { return r && r.sc >= 0 && r.day; });
+        var twIds = online.daily.map(function (r) { return r.id; }).filter(function (i) { return !online.names[i]; });
+        if (online.user && twIds.length) online.user.profiles(twIds).then(function (ps) { Object.keys(ps).forEach(function (k) { online.names[k] = ps[k]; }); scheduleRender(); }).catch(function () {}); scheduleRender(); }, function () { online.huntfin = []; });
       db.collection('residents').limit(500).onSnapshot(function (snap) {
         online.residents = snap.docs.map(function (d) { var r = d.data(), v = r && r.visits; return { id: d.id, home: r && typeof r.home === 'string' ? r.home : null, links: cleanLinks(r && r.links), visits: v && typeof v.total === 'number' ? { total: Math.max(0, Math.min(1e6, v.total | 0)), day: typeof v.day === 'string' ? v.day : '', today: Math.max(0, Math.min(1e4, v.today | 0)) } : null }; }); online.statsAt = Date.now();
         online.bgDocs = snap.docs.map(function (d) { var r = d.data(); return { id: d.id, raw: r && r.bg && typeof r.bg === 'object' ? r.bg : null }; }).filter(function (d) { return d.raw; }); if (online.me && !online.bgMine) { var mine0 = online.bgDocs.filter(function (d) { return d.id === online.me; })[0]; if (mine0) online.bgMine = mine0.raw; } bgRefresh();
@@ -2005,7 +2003,7 @@
     var h = huntNow(), st = huntState(), k = st.found.length, pc = h.pieces[k];
     if (!pc || pc.place !== pl.id) return;
     if (S.loc !== pl.district) { ui.toasts.push({ msg: 'Ride to ' + pl.name + ' first, then catch the letter.', ok: false }); renderToasts(); return; }
-    st.found.push(k); st.started = st.started || st.since; st.since = Date.now(); if (st.found.length >= huntNow().pieces.length) { st.doneAt = Date.now(); if (online.db && online.me) online.db.doc('huntfin/' + online.me).set({ hunt: huntNow().id, week: huntWeek(), at: st.doneAt }).catch(function () {}); }
+    st.found.push(k); st.started = st.started || st.since; st.since = Date.now(); if (st.found.length >= huntNow().pieces.length) { st.doneAt = Date.now(); if (online.db && online.me) online.db.doc('huntfin/' + online.me).set(huntRow({ hunt: huntNow().id, week: huntWeek(), at: st.doneAt })).catch(function () {}); }
     var done = st.found.length >= h.pieces.length;
     if (done && st.badges.indexOf(h.id) < 0) st.badges.push(h.id);
     writeJSON(HUNT_KEY, st); play('good');
@@ -4485,6 +4483,13 @@
   function twistScore(k, r) { return k === 'quiz' ? r.correct : k === 'danfo' ? Math.max(0, Math.min(12000, Math.round(r.fares - r.fines))) : r.hits; }
   function twistFmt(k, v) { return k === 'danfo' ? N(v) : k === 'quiz' ? v + '/10' : v + ' beats'; }
   function twistParText(t) { return t.k === 'dance' ? Math.round(t.par * 100) + '% of the beats' : twistFmt(t.k, t.par); }
+  // My huntfin row holds two things: the weekly gem hunt (hunt, week, at) and today's twist (tw). Writing one keeps the other.
+  function huntRow(hunt, tw) {
+    var mine = (online.huntfin || []).filter(function (h) { return h.id === online.me; })[0] || {}, o = {};
+    var h = hunt || (mine.hunt ? { hunt: mine.hunt, week: mine.week, at: mine.at } : null); if (h) { o.hunt = h.hunt; o.week = h.week; o.at = h.at; }
+    var t = tw || mine.tw; if (t) o.tw = t;
+    return o;
+  }
   function twistBoard(tid) {
     var d = lagosDay(), seen = {};
     return (online.daily || []).filter(function (r) { return r.day === d && r.tw === tid && !online.muted[r.id] && !seen[r.id] && (seen[r.id] = 1); })
@@ -4501,7 +4506,7 @@
     var m = mini; if (!m || !m.twist) return; var T = m.twist, k = T.t.k, sc = twistScore(k, r), tot = k === 'dance' ? r.total : k === 'quiz' ? 10 : 12000;
     m.twistScore = { sc: sc, tot: tot };
     var my = twistMine(), better = my.best == null || sc > my.best; if (better) { my.best = sc; my.tot = tot; writeJSON(TWIST_KEY, my); }
-    if (better && online.db && online.me && T.day === lagosDay()) online.db.doc('daily/' + online.me).set({ day: T.day, tw: T.t.id, sc: sc, tot: tot, at: Date.now() }).catch(function () {});
+    if (better && online.db && online.me && T.day === lagosDay()) online.db.doc('huntfin/' + online.me).set(huntRow(null, { day: T.day, tw: T.t.id, sc: sc, tot: tot, at: Date.now() })).catch(function () {});
     var par = L.twistPar(T.t, tot), mine = { id: online.me, sc: my.best, at: 0 }, rows = twistBoard(T.t.id).filter(function (x) { return x.id !== online.me; }).concat(online.me ? [mine] : []).sort(function (a, b) { return b.sc - a.sc || a.at - b.at; }),
       rank = online.me ? rows.indexOf(mine) + 1 : 0;
     var text = 'You scored ' + twistFmt(k, sc) + (sc >= par ? ', beating the target 🎯' : ' (target ' + twistFmt(k, par) + ')') + '. Best today: ' + twistFmt(k, my.best) + (rank ? ', #' + rank + ' of ' + rows.length + ' on today\'s board' : '') + '. ' + Math.max(0, TWIST_TRIES - my.tries) + ' tries left.';
