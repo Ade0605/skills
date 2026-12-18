@@ -4048,3 +4048,21 @@ test('rules 65: solar is delivered, then installed by a technician; it cannot be
   const t0 = s.t, r = L.installPower(s, i); assert.ok(r.ok, r.msg); assert.ok(s.t - t0 >= 120); assert.ok(L.furniturePower(s) > p0);
   const v = L.powerInfo(s).items.find(x => x.i === i).sell; assert.ok(v > 0);
 });
+
+test('rules 66: a live challenge records wins, losses and draws; only the first win of a game day pays; replays', () => {
+  const mk = (rules) => { const s = L.newGame({ seed: 6601, origin: 'mid', goal: 'freestyle', rules }); while (s.pending.length) L.resolveChoice(s, 0); return s; };
+  assert.ok(!L.duelResult(mk(65), 'quiz', 7, 3).ok, 'no challenges in older lives');
+  const s = mk(); const m = () => s.cash + s.bank;
+  assert.ok(!L.duelResult(s, 'dance', 5, 3).ok, 'only quiz and danfo');
+  assert.ok(!L.duelResult(s, 'quiz', 11, 3).ok, 'quiz scores stop at 10');
+  assert.ok(!L.duelResult(s, 'danfo', 12001, 3).ok, 'danfo takings stop at the cap');
+  const t0 = s.t, m0 = m(); const w = L.duelResult(s, 'quiz', 7, 3); assert.ok(w.ok, w.msg);
+  assert.equal(s.t - t0, 15); assert.equal(m() - m0, L.price(s, L.DUEL_PRIZE), 'the first win of the day pays'); assert.ok(L.price(s, L.DUEL_PRIZE) <= 3000 || L.DUEL_PRIZE <= 3000);
+  const m1 = m(); assert.ok(L.duelResult(s, 'danfo', 9000, 4000).ok); assert.equal(m(), m1, 'a second win the same day is for the record');
+  assert.ok(L.duelResult(s, 'quiz', 2, 8).ok); assert.ok(L.duelResult(s, 'quiz', 5, 5).ok);
+  assert.deepEqual([s.duels.w, s.duels.l, s.duels.d], [2, 1, 1]);
+  L.wait(s, 1440); while (s.pending.length) L.resolveChoice(s, 0);
+  const m2 = m(); assert.ok(L.duelResult(s, 'quiz', 9, 1).ok); assert.equal(m() - m2, L.price(s, L.DUEL_PRIZE), 'a new day, a new prize');
+  assert.ok(L.verifyLedger(s));
+  const rp = L.replayLife(JSON.parse(JSON.stringify(s.replay))); assert.deepEqual(rp.duels, s.duels); assert.equal(rp.cash + rp.bank, s.cash + s.bank);
+});

@@ -1819,3 +1819,16 @@ body:has(#street-view) .fab-dock { left: auto; right: 112px; transform: none; bo
 .svc-card .news-h .link-btn { min-width: 36px; min-height: 36px; font-size: 18px; color: var(--muted); }
 .svc-line { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
 .svc-line > span { font-size: 22px; } .svc-line > div { flex: 1; } .svc-line b { display: block; font-size: 14px; } .svc-line small { display: block; color: var(--muted); font-size: 12px; }
+
+/* Rules 66: live 1-v-1 challenges */
+.pc-duel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; padding: 10px 12px; border-radius: 16px; background: color-mix(in srgb, var(--gold, #e8b23a) 14%, transparent); }
+.pc-duel > b { width: 100%; }
+.pc-duel small { width: 100%; color: var(--muted, #666); }
+.duel-bar { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 9000; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: min(560px, calc(100vw - 32px)); padding: 10px 14px; border-radius: 16px; background: var(--card, #fff); color: var(--ink, #111); box-shadow: 0 8px 28px rgba(0,0,0,.28); border: 2px solid var(--gold, #e8b23a); animation: duelIn .25s ease-out; }
+.duel-bar span { flex: 1 1 220px; }
+@keyframes duelIn { from { transform: translate(-50%, 20px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .duel-bar { animation: none; } }
+.duel-vs { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; padding: 8px 12px; border-radius: 12px; background: #111; color: #fff; font-variant-numeric: tabular-nums; }
+.duel-vs .dv-x { font-weight: 800; color: #f5c542; letter-spacing: .1em; }
+.duel-vs .dv-them { text-align: right; }
+.duel-end { font-weight: 700; margin: 6px 0; }
