@@ -1832,3 +1832,16 @@ body:has(#street-view) .fab-dock { left: auto; right: 112px; transform: none; bo
 .duel-vs .dv-x { font-weight: 800; color: #f5c542; letter-spacing: .1em; }
 .duel-vs .dv-them { text-align: right; }
 .duel-end { font-weight: 700; margin: 6px 0; }
+
+/* Rules 67: the daily twist */
+.twist-card { margin: 0 0 12px; padding: 14px; border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--gold, #e8b23a) 26%, var(--card, #fff)), var(--card, #fff)); border: 1px solid color-mix(in srgb, var(--gold, #e8b23a) 55%, transparent); }
+.twist-card .tw-h { display: flex; gap: 10px; align-items: center; }
+.twist-card .tw-ic { font-size: 30px; line-height: 1; }
+.twist-card h3 { margin: 2px 0 0; }
+.twist-card p { margin: 8px 0; }
+.twist-card .tw-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; font-size: 13px; }
+.twist-card .tw-meta span { padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ink, #111) 7%, transparent); }
+.tw-board { list-style: none; margin: 10px 0 0; padding: 0; }
+.tw-board li { display: grid; grid-template-columns: 2.2em 1fr auto; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 10px; font-variant-numeric: tabular-nums; }
+.tw-board li:nth-child(odd) { background: color-mix(in srgb, var(--ink, #111) 5%, transparent); }
+.tw-board li.me { outline: 2px solid var(--gold, #e8b23a); }

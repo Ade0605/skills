@@ -4066,3 +4066,21 @@ test('rules 66: a live challenge records wins, losses and draws; only the first 
   assert.ok(L.verifyLedger(s));
   const rp = L.replayLife(JSON.parse(JSON.stringify(s.replay))); assert.deepEqual(rp.duels, s.duels); assert.equal(rp.cash + rp.bank, s.cash + s.bank);
 });
+
+test('rules 67: the daily twist rotates by date, beating the target pays once a game day; replays', () => {
+  const ids = []; for (let d = 1; d <= 5; d++) ids.push(L.twistOf('2027-01-0' + d).id);
+  assert.equal(new Set(ids).size, L.TWISTS.length, 'five days, five different twists');
+  assert.equal(L.twistOf('2027-01-01').id, L.twistOf('2027-01-01').id); assert.equal(L.twistSeed('2027-01-01'), L.twistSeed('2027-01-01'));
+  assert.notEqual(L.twistSeed('2027-01-01'), L.twistSeed('2027-01-02'));
+  const mk = (rules) => { const s = L.newGame({ seed: 6701, origin: 'mid', goal: 'freestyle', rules }); while (s.pending.length) L.resolveChoice(s, 0); return s; };
+  assert.ok(!L.twistRun(mk(66), 'rush', 9000, 12000).ok, 'not in older lives');
+  const s = mk(); const m = () => s.cash + s.bank;
+  assert.ok(!L.twistRun(s, 'nope', 1, 1).ok); assert.ok(!L.twistRun(s, 'lightning', 11, 10).ok); assert.ok(!L.twistRun(s, 'fast', 50, 40).ok, 'no more hits than beats');
+  const t0 = s.t, m0 = m(); assert.ok(L.twistRun(s, 'lightning', 3, 10).ok); assert.equal(s.t - t0, 15); assert.equal(m(), m0, 'under the target pays nothing');
+  assert.ok(L.twistRun(s, 'lightning', 8, 10).ok); assert.equal(m() - m0, L.price(s, L.TWIST_PRIZE), 'beating the target pays');
+  const m1 = m(); assert.ok(L.twistRun(s, 'fast', 40, 60).ok); assert.equal(m(), m1, 'once a game day');
+  assert.deepEqual([s.twists.runs, s.twists.beat], [3, 2]);
+  assert.equal(L.twistPar(L.TWISTS.find(t => t.id === 'fast'), 60), 36);
+  assert.ok(L.verifyLedger(s));
+  const rp = L.replayLife(JSON.parse(JSON.stringify(s.replay))); assert.deepEqual(rp.twists, s.twists); assert.equal(rp.cash + rp.bank, s.cash + s.bank);
+});

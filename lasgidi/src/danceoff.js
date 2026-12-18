@@ -17,7 +17,7 @@
     var ctx = canvas.getContext('2d'), W = 360, H = 520, dpr = 1, seed = (opts && opts.seed) || 7, view = opts && opts.view;
     if (view) view.mount(canvas, wrap); // a 3D dance floor under the HUD canvas
     function rnd() { seed = (seed + 0x6D2B79F5) | 0; var t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
-    var st, raf = 0, last = 0, beat = 60 / BPM, fall = 1.6; // seconds a note takes to reach the line
+    var tw = opts && opts.twist, st, raf = 0, last = 0, beat = 60 / (tw === 'fast' ? 140 : BPM), fall = tw === 'fast' ? 1.25 : 1.6; // a daily twist can speed the DJ up // seconds a note takes to reach the line
     var reduce = !!(opts && opts.reduce) || !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     function reset() {

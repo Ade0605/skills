@@ -130,7 +130,9 @@
   // need installing, a bigger soundproof gen and a small solar kit, and the Power app (tap the light chip).
   // 66 adds live 1-v-1 challenges against another online player (Naija Quiz and Danfo Run on the same seed):
   // the result is recorded (wins, losses, draws) and the first win of each game day pays a small prize.
-  var RULES = 66;
+  // 67 adds the daily twist: one mini-game a real day with a changed rule, the same course for everyone, a shared
+  // top-10 board; a run that beats the target score pays a small prize once a game day.
+  var RULES = 67;
 
   var LOANS = {
     lapo: { name: 'Microfinance loan', rate: 0.04, weeks: 8, max: 50000 },
@@ -5624,6 +5626,32 @@
   }
 
 
+  // Rules 67: the daily twist. Which twist a day gets is picked from the real (Lagos) date, so every player gets the same one.
+  var TWISTS = [
+    { id: 'rush', k: 'danfo', icon: '🚦', name: 'Rush hour', text: 'Twice the traffic on the road, and fares are up by half.', par: 7000 },
+    { id: 'lightning', k: 'quiz', icon: '⚡', name: 'Lightning round', text: 'Only 7 seconds to answer each question.', par: 6 },
+    { id: 'fast', k: 'dance', icon: '🥁', name: 'The DJ speeds up', text: 'A faster beat, and the notes fall quicker.', par: 0.6 },
+    { id: 'haze', k: 'danfo', icon: '🌫️', name: 'Harmattan haze', text: 'Dust hides the far road: you only see what is close.', par: 4000 },
+    { id: 'sudden', k: 'quiz', icon: '💀', name: 'Sudden death', text: 'One wrong answer ends the show.', par: 4 }
+  ];
+  function twistOf(date) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date)), n = m ? Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 864e5) : 0; return TWISTS[((n % TWISTS.length) + TWISTS.length) % TWISTS.length]; } // in turn, one a day
+  function twistSeed(date) { return (parseInt(fnv('twistseed:' + String(date)), 16) % 2147483646) + 1; }
+  var TWIST_PRIZE = 1500;
+  function twistPar(tw, total) { return tw.k === 'dance' ? Math.ceil(tw.par * total) : tw.par; }
+  function twistRun(s, id, score, total) {
+    if (!(s.rules >= 67)) return fail('The daily twist is not part of this life.');
+    var tw = TWISTS.filter(function (t) { return t.id === id; })[0]; if (!tw) return fail('No such twist.');
+    if (s.pending.length) return fail('Decide on the open event first.');
+    score = Math.floor(+score); total = Math.floor(+total);
+    var max = tw.k === 'quiz' ? 10 : tw.k === 'danfo' ? 12000 : total;
+    if (!(tw.k === 'dance' ? total >= 1 && total <= 300 : true) || !(score >= 0 && score <= max)) return fail('That score does not add up.');
+    s.alerts = []; advance(s, 15);
+    var T = s.twists = s.twists || { runs: 0, beat: 0, day: -1 }, par = twistPar(tw, total), prize = 0;
+    T.runs++; applyFx(s, { fun: 5, stress: -2 });
+    if (score >= par) { T.beat++; if (T.day !== day(s)) { T.day = day(s); prize = earn(s, price(s, TWIST_PRIZE), 'Daily twist prize'); } }
+    return finish(s, ok(tw.icon + ' ' + tw.name + ': ' + score + (score >= par ? ' beats the target of ' + par + '.' + (prize ? ' Prize: ' + naira(prize) + '.' : ' (One prize a day.)') : '. The target is ' + par + '. Try again!')));
+  }
+
   // Rules 66: a live challenge against another player. Both play the same seed; each side reports its own score.
   // Played for pride: 15 minutes pass, the record is kept, and only the first win of a game day pays DUEL_PRIZE.
   var DUEL_PRIZE = 2500, DUEL_MAX = { quiz: 10, danfo: 12000 };
@@ -6160,7 +6188,7 @@
     adoptBaby: recorded('ab', adoptBaby), shortState: shortState, placeBet: recorded('bt', placeBet), highLow: recorded('hz', highLow), betInfo: betInfo, BET_LEAGUES: BET_LEAGUES, changeGoal: recorded('cg', changeGoal), giftOut: recorded('go', giftOut), giftMax: giftMax, giftOutAny: recorded('gq', giftOutAny), giftInAny: recorded('gj', giftInAny), startCashFor: startCashFor, originText: originText, drivenVehicle: drivenVehicle, papersInfo: papersInfo, renewPapers: recorded('rp', renewPapers), moodlets: moodlets, wishesToday: wishesToday, redeemPerk: recorded('pk', redeemPerk), buyGroceries: recorded('gr', buyGroceries), cookRecipe: recorded('ck', cookRecipe), canCook: canCook, groceryShop: groceryShop, groceryPrice: groceryPrice, setDecor: recorded('dc', setDecor), decorPrice: decorPrice, life57Info: life57Info, perkOn: perkOn, giftIn: recorded('gi', giftIn), GIFT_MAX: GIFT_MAX, GIFT_DAY: GIFT_DAY, playerSocial: recorded('pz', playerSocial), PLAYER_SOCIAL: PLAYER_SOCIAL, adoptInfo: adoptInfo, nyscRegister: recorded('ny', nyscRegister), nyscCamp: recorded('nc', nyscCamp), nyscWork: recorded('np', nyscWork), nyscCDS: recorded('nd', nyscCDS), nyscInfo: nyscInfo, nyscPosting: nyscPosting, nyscRetain: recorded('nr', nyscRetain), treatMalaria: recorded('ml', treatMalaria), sickInfo: sickInfo, malariaOdds: malariaOdds, helpHomework: recorded('kh', helpHomework), kidOuting: recorded('ko', kidOuting), kidsInfo: kidsInfo, kidName: kidName, shootSkit: recorded('kt', shootSkit), goLive: recorded('gl', goLive), creatorInfo: creatorInfo, trendingTheme: trendingTheme, lagosLabels: lagosLabels, kidLabel: kidLabel,
     buildStage: recorded('bh', buildStage), buildInfo: buildInfo, interviewJob: recorded('iv', interviewJob), interviewQuestions: interviewQuestions, interviewBlock: interviewBlock, needsInterview: needsInterview,
     decRates: decRates, luxuryCar: luxuryCar, lodgingOptions: lodgingOptions, railLine: railLine, heirOffer: heirOffer, heirOffers: heirOffers, serviceCars: recorded('sv', serviceCars), serviceBlock: serviceBlock, serviceCost: serviceCost, wearInfo: wearInfo, breakdownOdds: breakdownOdds, sleepAway: recorded('ht', sleepAway),
-    startMinigame: recorded('mg', startMinigame), duelResult: recorded('du', duelResult), DUEL_PRIZE: DUEL_PRIZE, stageShow: recorded('st', stageShow), miniStarts: miniStarts, quizShow: recorded('qz', quizShow), boleShift: recorded('bg', boleShift), hawkShift: recorded('hk', hawkShift), danceOff: recorded('df', danceOff), danfoShift: recorded('dr', danfoShift), setDanfoDriver: recorded('dd', setDanfoDriver), ownsDanfo: ownsDanfo,
+    startMinigame: recorded('mg', startMinigame), duelResult: recorded('du', duelResult), DUEL_PRIZE: DUEL_PRIZE, twistRun: recorded('tw', twistRun), TWISTS: TWISTS, twistOf: twistOf, twistSeed: twistSeed, twistPar: twistPar, TWIST_PRIZE: TWIST_PRIZE, stageShow: recorded('st', stageShow), miniStarts: miniStarts, quizShow: recorded('qz', quizShow), boleShift: recorded('bg', boleShift), hawkShift: recorded('hk', hawkShift), danceOff: recorded('df', danceOff), danfoShift: recorded('dr', danfoShift), setDanfoDriver: recorded('dd', setDanfoDriver), ownsDanfo: ownsDanfo,
     joinParty: recorded('pj', joinParty),
     hostParty: recorded('hp', hostParty), partyBlock: partyBlock,
     claimStreak: recorded('ds', claimStreak), streakInfo: streakInfo,
