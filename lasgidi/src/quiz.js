@@ -30,13 +30,13 @@
     ['In Lasgidi, rainy season mostly runs…', ['April to October', 'November to March', 'All year', 'Only December'], 0],
     ['Balogun market is in…', ['Lagos Island', 'Abuja', 'Port Harcourt', 'Ibadan'], 0]
   ];
-  var N = 10, PER = 12;
+  var N = 10, PER0 = 12;
   function create(opts) {
     var wrap = document.createElement('div'); wrap.className = 'quiz-game';
     var seed = (opts && opts.seed) || 5, view = opts && opts.view, body = wrap;
     if (view) { body = document.createElement('div'); view.mount(null, wrap); wrap.appendChild(body); } // a 3D studio above the answer card
     function rnd() { seed = (seed + 0x6D2B79F5) | 0; var t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
-    var st, timer = 0;
+    var st, timer = 0, TW = opts && opts.twist, PER = TW === 'lightning' ? 7 : PER0; // daily twists: a 7-second lightning round, or sudden death
     function pickQs() {
       var pool = BANK.slice(), out = [];
       while (out.length < N && pool.length) {
@@ -62,13 +62,13 @@
     function fx(n, a) { if (opts && opts.sfx) { try { opts.sfx(n, a); } catch (e) {} } } // sound only; never touches the game
     function answer(k) {
       if (!st || st.over || st.chosen != null) return;
-      st.chosen = k; if (k === st.qs[st.i].ans) { st.correct++; fx('correct'); } else fx('buzz');
+      st.chosen = k; if (k === st.qs[st.i].ans) { st.correct++; fx('correct'); } else { fx('buzz'); if (TW === 'sudden') st.dead = true; } // sudden death: a wrong answer ends the show
       render();
       setTimeout(next, 900);
     }
     function next() {
       st.i++; st.chosen = null; st.left = PER;
-      if (st.i >= N) { st.over = true; stopTimer(); fx(st.correct >= 5 ? 'cheer' : 'buzz'); render(); if (opts && opts.onDone) opts.onDone({ correct: st.correct, total: N }); return; }
+      if (st.i >= N || st.dead) { st.over = true; stopTimer(); fx(st.correct >= 5 ? 'cheer' : 'buzz'); render(); if (opts && opts.onDone) opts.onDone({ correct: st.correct, total: N }); return; }
       render();
     }
     function stopTimer() { if (timer) clearInterval(timer); timer = 0; }
@@ -81,7 +81,7 @@
         st = { qs: pickQs(), i: 0, correct: 0, chosen: null, left: PER, over: false };
         fx('sting');
         render(); stopTimer();
-        timer = setInterval(function () { if (!wrap.isConnected) { stopTimer(); return; } if (st.chosen != null || st.over) return; st.left -= 0.25; if (st.left <= 0) { st.chosen = -1; fx('buzz'); render(); setTimeout(next, 700); } else if (Math.abs(st.left - Math.round(st.left)) < 0.01) render(); }, 250);
+        timer = setInterval(function () { if (!wrap.isConnected) { stopTimer(); return; } if (st.chosen != null || st.over) return; st.left -= 0.25; if (st.left <= 0) { st.chosen = -1; fx('buzz'); if (TW === 'sudden') st.dead = true; render(); setTimeout(next, 700); } else if (Math.abs(st.left - Math.round(st.left)) < 0.01) render(); }, 250);
       },
       state: function () { return st; },
       stop: function () { stopTimer(); root.removeEventListener('keydown', onKey); if (view) view.dispose(); },

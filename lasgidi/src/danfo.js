@@ -18,7 +18,7 @@
     var ctx = canvas.getContext('2d'), W = 360, H = 560, dpr = 1, view = opts && opts.view;
     if (view) view.mount(canvas, wrap); // a 3D stage draws the road; this canvas keeps the HUD on top
     var reduce = !!(opts && opts.reduce) || !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    var seed = (opts && opts.seed) || 1;
+    var seed = (opts && opts.seed) || 1, TW = opts && opts.twist; // daily twists: 'rush' (more traffic, fares up) or 'haze' (Harmattan dust hides the far road)
     function rnd() { seed = (seed + 0x6D2B79F5) | 0; var t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
 
     var st = null, raf = 0, last = 0, keys = { brake: false };
@@ -50,7 +50,7 @@
         if (r < 0.35) st.things.push({ k: 'hole', y: -30, lane: lane });
         else if (r < 0.65) st.things.push({ k: 'okada', y: -40, lane: lane, fx: laneX(lane), dir: rnd() < 0.5 ? -1 : 1 });
         else st.things.push({ k: 'car', y: -70, lane: lane, v: 0.45 + rnd() * 0.3, col: ['#c9ccd2', '#2f6fa0', '#7b2d26', '#1c1d20', '#f4f3ec'][Math.floor(rnd() * 5)] });
-        st.nextThing = st.dist + 70 + rnd() * 90;
+        st.nextThing = st.dist + (70 + rnd() * 90) * (TW === 'rush' ? 0.6 : 1);
       }
     }
     function say(m) { st.msg = m; st.msgT = 2.4; }
@@ -83,7 +83,7 @@
             var paid = drop.reduce(function (a, p) { return a + p.fare; }, 0);
             st.fares += paid; st.served += drop.length; if (paid) fx('fare'); fx('cry', STOPS[(o.idx + 1) % STOPS.length]);
             var room = SEATS - st.pax.length, load = Math.min(room, o.wait);
-            for (var i = 0; i < load; i++) st.pax.push({ to: o.idx + 1 + Math.floor(rnd() * 3), fare: 200 + Math.floor(rnd() * 4) * 100 });
+            for (var i = 0; i < load; i++) st.pax.push({ to: o.idx + 1 + Math.floor(rnd() * 3), fare: (200 + Math.floor(rnd() * 4) * 100) * (TW === 'rush' ? 1.5 : 1) });
             say((drop.length ? drop.length + ' down, ₦' + paid.toLocaleString('en') + '. ' : '') + (load ? load + ' in. ' : 'Bus full! ') + cry(STOPS[(o.idx + 1) % STOPS.length]));
           }
         }
@@ -157,6 +157,7 @@
       ctx.fillStyle = 'rgba(20,30,40,.8)'; ctx.fillRect(bx - 16, by2 - 38, 32, 14);
       if (keys.brake) { ctx.fillStyle = '#ff3b30'; ctx.fillRect(bx - 20, by2 + 40, 9, 4); ctx.fillRect(bx + 11, by2 + 40, 9, 4); }
       }
+      if (TW === 'haze') { var hz = ctx.createLinearGradient(0, 0, 0, H * 0.62); hz.addColorStop(0, 'rgba(214,190,140,.97)'); hz.addColorStop(0.7, 'rgba(214,190,140,.75)'); hz.addColorStop(1, 'rgba(214,190,140,0)'); ctx.fillStyle = hz; ctx.fillRect(-10, 0, W + 20, H * 0.62); } // Harmattan dust over the far road (2D and 3D)
       ctx.restore();
       // HUD
       ctx.fillStyle = 'rgba(23,24,26,.82)'; rr(8, 8, W - 16, 44, 10); ctx.fill();
