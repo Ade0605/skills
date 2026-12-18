@@ -128,7 +128,9 @@
   // 64 adds railway work: a career at the Ebute-Metta station and snack-trolley and ticket-desk gigs at both ends of the line.
   // 65 adds power at home: generators wear out and need a technician's service (or they break), solar and inverters
   // need installing, a bigger soundproof gen and a small solar kit, and the Power app (tap the light chip).
-  var RULES = 65;
+  // 66 adds live 1-v-1 challenges against another online player (Naija Quiz and Danfo Run on the same seed):
+  // the result is recorded (wins, losses, draws) and the first win of each game day pays a small prize.
+  var RULES = 66;
 
   var LOANS = {
     lapo: { name: 'Microfinance loan', rate: 0.04, weeks: 8, max: 50000 },
@@ -5622,6 +5624,24 @@
   }
 
 
+  // Rules 66: a live challenge against another player. Both play the same seed; each side reports its own score.
+  // Played for pride: 15 minutes pass, the record is kept, and only the first win of a game day pays DUEL_PRIZE.
+  var DUEL_PRIZE = 2500, DUEL_MAX = { quiz: 10, danfo: 12000 };
+  function duelResult(s, kind, mine, theirs) {
+    if (!(s.rules >= 66)) return fail('Challenges are not part of this life.');
+    if (!own(DUEL_MAX, kind)) return fail('That game cannot be played as a challenge.');
+    if (s.pending.length) return fail('Decide on the open event first.');
+    mine = Math.floor(+mine); theirs = Math.floor(+theirs);
+    if (!(mine >= 0 && mine <= DUEL_MAX[kind] && theirs >= 0 && theirs <= DUEL_MAX[kind])) return fail('That score does not add up.');
+    s.alerts = []; advance(s, 15);
+    var d = s.duels = s.duels || { w: 0, l: 0, d: 0, day: -1 }, out = mine > theirs ? 'w' : mine < theirs ? 'l' : 'd', prize = 0;
+    d[out]++;
+    if (out === 'w' && d.day !== day(s)) { d.day = day(s); prize = earn(s, price(s, DUEL_PRIZE), 'Challenge win'); applyFx(s, { fun: 6, social: 2 }); }
+    else applyFx(s, out === 'l' ? { stress: 2, fun: 2, social: 1 } : { fun: 4, social: 1 });
+    return finish(s, ok(out === 'w' ? '🏆 You won the challenge ' + mine + '–' + theirs + '.' + (prize ? ' Prize: ' + naira(prize) + '.' : ' (One prize a day: this one is for the record.)')
+      : out === 'l' ? '😤 You lost the challenge ' + mine + '–' + theirs + '. Rematch?' : '🤝 A draw, ' + mine + '–' + theirs + '.'));
+  }
+
   /* ---------- NYSC: the service year after a degree ---------- */
   // Register (call-up letter), three camp days at Kubwa, then 12 weeks of service:
   // days at your PPA pay its small stipend, CDS is on Thursdays, and the federal
@@ -6140,7 +6160,7 @@
     adoptBaby: recorded('ab', adoptBaby), shortState: shortState, placeBet: recorded('bt', placeBet), highLow: recorded('hz', highLow), betInfo: betInfo, BET_LEAGUES: BET_LEAGUES, changeGoal: recorded('cg', changeGoal), giftOut: recorded('go', giftOut), giftMax: giftMax, giftOutAny: recorded('gq', giftOutAny), giftInAny: recorded('gj', giftInAny), startCashFor: startCashFor, originText: originText, drivenVehicle: drivenVehicle, papersInfo: papersInfo, renewPapers: recorded('rp', renewPapers), moodlets: moodlets, wishesToday: wishesToday, redeemPerk: recorded('pk', redeemPerk), buyGroceries: recorded('gr', buyGroceries), cookRecipe: recorded('ck', cookRecipe), canCook: canCook, groceryShop: groceryShop, groceryPrice: groceryPrice, setDecor: recorded('dc', setDecor), decorPrice: decorPrice, life57Info: life57Info, perkOn: perkOn, giftIn: recorded('gi', giftIn), GIFT_MAX: GIFT_MAX, GIFT_DAY: GIFT_DAY, playerSocial: recorded('pz', playerSocial), PLAYER_SOCIAL: PLAYER_SOCIAL, adoptInfo: adoptInfo, nyscRegister: recorded('ny', nyscRegister), nyscCamp: recorded('nc', nyscCamp), nyscWork: recorded('np', nyscWork), nyscCDS: recorded('nd', nyscCDS), nyscInfo: nyscInfo, nyscPosting: nyscPosting, nyscRetain: recorded('nr', nyscRetain), treatMalaria: recorded('ml', treatMalaria), sickInfo: sickInfo, malariaOdds: malariaOdds, helpHomework: recorded('kh', helpHomework), kidOuting: recorded('ko', kidOuting), kidsInfo: kidsInfo, kidName: kidName, shootSkit: recorded('kt', shootSkit), goLive: recorded('gl', goLive), creatorInfo: creatorInfo, trendingTheme: trendingTheme, lagosLabels: lagosLabels, kidLabel: kidLabel,
     buildStage: recorded('bh', buildStage), buildInfo: buildInfo, interviewJob: recorded('iv', interviewJob), interviewQuestions: interviewQuestions, interviewBlock: interviewBlock, needsInterview: needsInterview,
     decRates: decRates, luxuryCar: luxuryCar, lodgingOptions: lodgingOptions, railLine: railLine, heirOffer: heirOffer, heirOffers: heirOffers, serviceCars: recorded('sv', serviceCars), serviceBlock: serviceBlock, serviceCost: serviceCost, wearInfo: wearInfo, breakdownOdds: breakdownOdds, sleepAway: recorded('ht', sleepAway),
-    startMinigame: recorded('mg', startMinigame), stageShow: recorded('st', stageShow), miniStarts: miniStarts, quizShow: recorded('qz', quizShow), boleShift: recorded('bg', boleShift), hawkShift: recorded('hk', hawkShift), danceOff: recorded('df', danceOff), danfoShift: recorded('dr', danfoShift), setDanfoDriver: recorded('dd', setDanfoDriver), ownsDanfo: ownsDanfo,
+    startMinigame: recorded('mg', startMinigame), duelResult: recorded('du', duelResult), DUEL_PRIZE: DUEL_PRIZE, stageShow: recorded('st', stageShow), miniStarts: miniStarts, quizShow: recorded('qz', quizShow), boleShift: recorded('bg', boleShift), hawkShift: recorded('hk', hawkShift), danceOff: recorded('df', danceOff), danfoShift: recorded('dr', danfoShift), setDanfoDriver: recorded('dd', setDanfoDriver), ownsDanfo: ownsDanfo,
     joinParty: recorded('pj', joinParty),
     hostParty: recorded('hp', hostParty), partyBlock: partyBlock,
     claimStreak: recorded('ds', claimStreak), streakInfo: streakInfo,

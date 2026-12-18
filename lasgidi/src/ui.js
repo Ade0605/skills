@@ -1001,6 +1001,7 @@
       try {
         room.on('wave', function (msg) {
           if (!msg || !msg.by || !msg.data || msg.data.to !== online.me) return;
+          if (msg.data.duel) { duelMsg(msg.by, msg.data.duel); return; } // rules 66: a live challenge
           var nm = (online.names[msg.by] && online.names[msg.by].name) || 'A Lagosian';
           if (msg.data.invite || (msg.data.money && typeof msg.data.ref === 'string')) {
             var lg2 = online.chats[msg.by] = online.chats[msg.by] || [];
@@ -1243,7 +1244,7 @@
         return '<div class="duo-pay"><input id="pay-amt" type="number" min="100" max="' + cap + '" step="100" placeholder="Amount (₦100 – ' + N(cap) + ')"><button type="button" class="btn sm go" data-paysend="' + esc(by) + '">Send</button><small>' + (cap < L.giftMax(S) ? esc(nameOf(by)) + ' can take up to ' + N(cap) + ' per gift. ' : '') + 'No daily limit.' + ' Lives that take gifts stay off the Hall of Fame.</small></div>'; })() : '') +
       '<div class="pc-badges">' + (p.lv ? '<span class="pc-lv">Lv ' + p.lv + ' · ' + (p.lv >= 10 ? 'Gold' : p.lv >= 5 ? 'Silver' : 'Bronze') + '</span>' : '') + (p.st ? '<span class="pc-st">🔥 ' + p.st + '</span>' : '') + (theirLinks(by).bae.length && !familyOn() ? '<span>💞 ' + theirLinks(by).bae.length + ' bae' + (theirLinks(by).bae.length === 1 ? '' : 's') + '</span>' : '') + '</div>' +
       '<div class="inline pc-links">' + linkButtons(by) + '</div>' +
-      (S.rules >= 47 ? '<div class="pc-social">' + [['hello', '👋', 'Say hello', '+Social'], ['gist', '💬', 'Gist', '+Fun · +Social'], ['joke', '😂', 'Crack a joke', '44% · +Fun · +Social'], ['shade', '😏', 'Throw shade', '+Fun · +Social']].map(function (x) { return '<button type="button" class="pc-soc" id="psoc-' + x[0] + '" data-psoc="' + x[0] + ':' + esc(by) + '"><span>' + x[1] + '</span><b>' + x[2] + '</b><small>' + x[3] + '</small><i>›</i></button>'; }).join('') + '</div>' : '') +
+      (S.rules >= 47 ? '<div class="pc-social">' + [['hello', '👋', 'Say hello', '+Social'], ['gist', '💬', 'Gist', '+Fun · +Social'], ['joke', '😂', 'Crack a joke', '44% · +Fun · +Social'], ['shade', '😏', 'Throw shade', '+Fun · +Social']].map(function (x) { return '<button type="button" class="pc-soc" id="psoc-' + x[0] + '" data-psoc="' + x[0] + ':' + esc(by) + '"><span>' + x[1] + '</span><b>' + x[2] + '</b><small>' + x[3] + '</small><i>›</i></button>'; }).join('') + '</div>' : '') + duelButtons(by) +
         (ui.cvFor === by && online.cvs && checkCv(online.cvs[by]) ? cvHtml(checkCv(online.cvs[by]), by) : '') +
       '<div class="chat-log" id="chat-log" aria-live="polite">' + (msgs.length ? msgs.slice(-30).map(function (m) { var tm = new Date(m.at || Date.now()), hm = String(tm.getHours()).padStart(2, '0') + ':' + String(tm.getMinutes()).padStart(2, '0');
         if (m.sys === 'invited') return '<div class="chat-sys">' + (m.me ? 'You invited them over 🏠' : esc(nameOf(by)) + ' invited you over 🏠') + ' · ' + hm + (!m.me && home ? ' <button type="button" class="link-btn" data-visit2="' + esc(by) + '">Visit now</button>' : '') + '</div>';
@@ -1307,7 +1308,7 @@
     return roomsHtml + '<div class="section"><h3>👥 People online <span class="muted">· ' + list.length + '</span></h3>' + (list.length ? '<div class="list">' + list.slice(0, 60).map(function (p) {
       var city = D.CITIES[L.districtCity(p.d)].name, act = p.act ? ACTIVITIES[p.act] : '', rid = p.at && p.at.indexOf('room:') === 0 ? p.at.split(':')[1] : null, where = deckPeers().indexOf(p) >= 0 ? 'on the Lagoon Boat Cruise' : rid && D.ROOMS[rid] && roomPeers(rid).indexOf(p) >= 0 ? 'at ' + D.ROOMS[rid].name : act;
       return '<div class="item person">' + (photoImg(p.by) || '<span class="pc-photo pc-ph" style="width:40px;height:40px;font-size:20px">🙂</span>') + '<div><h3>' + esc(nameOf(p.by)) + ' <span class="pc-handle">' + esc(handleOf(p.by)) + '</span></h3><div class="meta"><span>📍 ' + esc(D.DISTRICTS[p.d].name) + ', ' + esc(city) + '</span>' + (where ? '<span>' + esc(where) + '</span>' : '') + '</div></div>' +
-        '<div class="inline"><button class="btn sm" id="ppl-chat-' + esc(p.by) + '" data-chatopen="' + esc(p.by) + '">💬 Chat' + (online.unread[p.by] ? ' · ' + online.unread[p.by] : '') + '</button>' + linkButtons(p.by) + '</div></div>';
+        '<div class="inline"><button class="btn sm" id="ppl-chat-' + esc(p.by) + '" data-chatopen="' + esc(p.by) + '">💬 Chat' + (online.unread[p.by] ? ' · ' + online.unread[p.by] : '') + '</button>' + duelChip(p.by, 'ppl-') + linkButtons(p.by) + '</div></div>';
     }).join('') + '</div>' : '<p class="note">Nobody else is online right now.</p>') + (blocked ? '<p class="note">' + blocked + ' blocked player' + (blocked === 1 ? '' : 's') + ' hidden. Unblock from their player card.</p>' : '') + '</div>';
   }
   // The chat filter for what you send. Refused messages are counted, and three in ten minutes pause your chat.
@@ -1942,7 +1943,7 @@
       var home = checkHome(online.homes[p.by]), waved = online.waved[p.by] && Date.now() - online.waved[p.by] < 30000;
       return '<div class="item person">' + photoImg(p.by) + '<div><h3>' + esc(nameOf(p.by)) + ' <span class="pc-handle">' + esc(handleOf(p.by)) + '</span></h3>' + (home ? '<div class="meta"><span>Lives in ' + esc(home.h.name) + '</span></div>' : '') + '</div><div class="inline">' +
         '<button class="btn sm ghost" id="wave-' + esc(p.by) + '" data-wave="' + esc(p.by) + '"' + (waved ? ' disabled' : '') + '>👋 ' + (waved ? 'Waved' : 'Wave') + '</button>' +
-        '<button class="btn sm ghost" id="chat-' + esc(p.by) + '" data-chatopen="' + esc(p.by) + '">💬 Chat' + (online.unread[p.by] ? ' · ' + online.unread[p.by] : '') + '</button>' +
+        '<button class="btn sm ghost" id="chat-' + esc(p.by) + '" data-chatopen="' + esc(p.by) + '">💬 Chat' + (online.unread[p.by] ? ' · ' + online.unread[p.by] : '') + '</button>' + duelChip(p.by, '') +
         (home ? '<button class="btn sm ghost" id="visit-' + esc(p.by) + '" data-visit2="' + esc(p.by) + '">🏠 Visit</button>' : '') +
         '<select id="giftsel-' + esc(p.by) + '" aria-label="Gift">' + gifts.map(function (g) { return '<option value="' + g + '">' + D.GIFTS[g].icon + ' ' + esc(D.GIFTS[g].name) + ' · ' + N(L.price(S, D.GIFTS[g].price)) + '</option>'; }).join('') + '</select>' +
         '<button class="btn sm" id="gift-' + esc(p.by) + '" data-gift="' + esc(p.by) + '">🎁 Send</button></div></div>';
@@ -4401,28 +4402,29 @@
   function miniFocusables(ov) { return Array.prototype.filter.call(ov.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'), function (el) { return el.offsetParent !== null; }); }
   // Rules 33: where the stage game is played (the theatre open stage, or the fest's opening slot).
   function stageAt() { var a = L.availableActions(S).filter(function (x) { return x.minigame === 'stage'; })[0]; return (S.mini && S.mini.kind === 'stage' && S.mini.at) || (a && a.stageAt) || 'theatre'; }
-  function openMinigame(kind) {
+  function openMinigame(kind, dl) {
     var g = MINIGAMES[kind];
     if (!g || !window[g.lib] || document.getElementById('danfo-overlay')) return;
     // Load three.js first (once) so the game opens in 3D; it falls back to 2D if that fails.
-    if (prefs.mini3d !== false && window.LasgidiGames3D && threeState !== 'ready' && threeState !== 'failed') { loadThree(function () { openMinigame(kind); }); return; }
+    if (prefs.mini3d !== false && window.LasgidiGames3D && threeState !== 'ready' && threeState !== 'failed') { loadThree(function () { openMinigame(kind, dl); }); return; }
     var paid = false;
-    if (L.miniStarts(S)) {
+    if (!dl && L.miniStarts(S)) {
       var started = null;
       run(function () { started = L.startMinigame(S, kind); return started; });
       if (!started || !started.ok || S.over) return;
       paid = true;
     }
     var ov = document.createElement('div'); ov.id = 'danfo-overlay'; ov.className = 'scrim danfo-scrim'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', g.label);
-    ov.innerHTML = '<div class="sheet danfo-sheet" tabindex="-1"><div class="inline" style="justify-content:space-between"><b>' + (typeof g.title === 'function' ? g.title() : g.title) + '</b><button class="btn sm ghost" id="danfo-quit">Quit</button></div><div class="danfo-slot"></div>' +
-      '<p class="note">' + g.note() + (paid && kind !== 'stage' ? ' <b>Paid up front: quitting forfeits this run.</b>' : paid ? ' <b>Quitting ends this performance.</b>' : '') + ' Esc quits.</p><p class="sr-only" id="mini-live" aria-live="polite"></p><div class="danfo-end"></div></div>';
+    ov.innerHTML = '<div class="sheet danfo-sheet" tabindex="-1"><div class="inline" style="justify-content:space-between"><b>' + (dl ? '⚔️ Challenge · ' + DUEL_KINDS[kind].label : typeof g.title === 'function' ? g.title() : g.title) + '</b><button class="btn sm ghost" id="danfo-quit">Quit</button></div>' + (dl ? '<div class="duel-vs" id="duel-vs" aria-live="polite"></div>' : '') + '<div class="danfo-slot"></div>' +
+      '<p class="note">' + (dl ? DUEL_KINDS[kind].note() : g.note()) + (paid && kind !== 'stage' ? ' <b>Paid up front: quitting forfeits this run.</b>' : paid ? ' <b>Quitting ends this performance.</b>' : '') + ' Esc quits.</p><p class="sr-only" id="mini-live" aria-live="polite"></p><div class="danfo-end"></div></div>';
     document.body.appendChild(ov);
-    var m = mini = { kind: kind, ov: ov, result: null, timer: 0 };
+    var m = mini = { kind: kind, ov: ov, result: null, timer: 0, duel: dl || null };
     var reduce = document.documentElement.classList.contains('lite');
     // The 3D stage only changes the picture: the game's own state, seed and result are the same as in 2D.
     var view3d = prefs.mini3d !== false && threeState === 'ready' && window.LasgidiGames3D ? window.LasgidiGames3D.view(kind, { look: S.look, outfit: S.outfit, lite: reduce, reduce: reduce, at: kind === 'stage' ? stageAt() : null }) : null;
-    m.game = window[g.lib].create({ seed: (S.seed ^ S.t ^ g.salt) | 0, reduce: reduce, view: view3d, sfx: miniSfx, hype: g.hype, cheer: g.cheer, ease: kind === 'stage' && S.stage ? S.stage.practice || 0 : 0, onDone: function (r) {
+    m.game = window[g.lib].create({ seed: dl ? dl.seed : (S.seed ^ S.t ^ g.salt) | 0, reduce: reduce, view: view3d, sfx: miniSfx, hype: g.hype, cheer: g.cheer, ease: kind === 'stage' && S.stage ? S.stage.practice || 0 : 0, onDone: function (r) {
       m.result = r;
+      if (dl) { duelDone(r); return; }
       ov.querySelector('#mini-live').textContent = g.done(r) + ' Press ' + g.collect + '.';
       ov.querySelector('.danfo-end').innerHTML = '<div class="inline"><button class="btn go" id="danfo-collect">' + g.collect + '</button></div>';
       var c = ov.querySelector('#danfo-collect'); if (c) c.focus();
@@ -4439,7 +4441,7 @@
       if (mini !== m) return;
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (!window.confirm(m.result ? 'Leave without collecting your pay?' : paid ? 'Quit this run? You have already paid for it.' : 'Quit this run? You will not be paid for it.')) return;
+        if (!window.confirm(m.duel ? 'Leave the challenge? It ends with no result.' : m.result ? 'Leave without collecting your pay?' : paid ? 'Quit this run? You have already paid for it.' : 'Quit this run? You will not be paid for it.')) return;
         closeMinigame(); return;
       }
       if (e.key === 'Tab') {
@@ -4451,17 +4453,131 @@
     };
     document.addEventListener('keydown', m.onKey, true);
     ov.addEventListener('click', function (e) {
-      if (e.target.id === 'danfo-quit') { closeMinigame(); return; }
+      if (e.target.id === 'danfo-quit') { if (m.duel && duel && duel.stage !== 'over' && !window.confirm('Leave the challenge? It ends with no result.')) return; closeMinigame(); return; }
+      if (e.target.id === 'duel-collect' && m.duel) { duelCollect(); return; }
       if (e.target.id === 'danfo-collect' && m.result) { var r = m.result; closeMinigame(); run(function () { return g.pay(r); }); refocusPlay(kind); }
     });
   }
   function closeMinigame() {
     var m = mini; mini = null;
+    if (m && m.duel && duel && duel.id === m.duel.id) { if (duel.stage !== 'over') duelSend('gone'); duelEnd(); }
     if (m) { if (m.game) m.game.stop(); clearInterval(m.timer); document.removeEventListener('keydown', m.onKey, true); m.ov.remove(); refocusPlay(m.kind); syncMusic(); }
     var ov = document.getElementById('danfo-overlay'); if (ov) ov.remove();
   }
   // Back to the Play button that opened the game (the page re-rendered behind the overlay).
   function refocusPlay(kind) { var b = document.querySelector('[data-minigame="' + kind + '"]:not([disabled])') || document.getElementById('tab-do'); if (b) b.focus(); }
+
+  /* ---------- live 1-v-1 challenges (rules 66) ---------- */
+  // Two online players play the same game on the same seed (the same ten questions, the same road), each on their
+  // own screen. Scores travel over the live room as 'wave' messages addressed to the other player; nothing here
+  // trusts more than a number in range. Only the engine's duelResult records it and pays the first win of a day.
+  var DUEL_KINDS = {
+    quiz: { label: 'Naija Quiz', icon: '🎤', max: 10, score: function (r) { return r.correct; }, live: function (st) { return st.correct; }, fmt: function (v) { return v + '/10'; },
+      note: function () { return 'Live challenge: you both get the same ten questions. Most right answers wins. Tap an answer or press A–D.'; } },
+    danfo: { label: 'Danfo Run', icon: '🚐', max: 12000, score: function (r) { return Math.max(0, Math.min(12000, Math.round(r.fares - r.fines))); }, live: function (st) { return Math.max(0, Math.min(12000, Math.round(st.fares - st.fines))); }, fmt: function (v) { return N(v); },
+      note: function () { return 'Live challenge: the same road for both of you, 90 seconds. Highest takings after fines wins. ◀ ▶ to change lanes, hold BRAKE at a 🚏 in the left lane.'; } }
+  };
+  var duel = null; // { id, by, kind, seed, me: 'host'|'guest', stage: 'wait'|'asked'|'play'|'done'|'over', mine, theirs, mineDone, theirDone, heard, timer }
+  function duelOk() { return S && S.rules >= 66 && online.room && online.me && !familyOn(); }
+  function duelLive(by) { return (online.peerList || []).some(function (p) { return p.by === by; }); }
+  function duelSend(a, extra) { if (!online.room || !duel) return; var d = { id: duel.id, a: a }; if (extra) Object.keys(extra).forEach(function (k) { d[k] = extra[k]; }); online.room.emit('wave', { to: duel.by, duel: d }).catch(function () {}); }
+  function duelEnd() { if (duel) clearInterval(duel.timer); duel = null; duelBar(); scheduleRender(); }
+  function duelAsk(by, kind) {
+    if (!duelOk() || !DUEL_KINDS[kind] || !duelLive(by) || by === online.me) { ui.toasts.push({ msg: 'They are not online right now.', ok: false }); scheduleRender(); return; }
+    if (duel || mini) { ui.toasts.push({ msg: 'Finish your current game or challenge first.', ok: false }); scheduleRender(); return; }
+    var id = ''; while (id.length < 8) id += Math.floor(Math.random() * 36).toString(36);
+    duel = { id: id, by: by, kind: kind, seed: (Math.random() * 2147483646 + 1) | 0, me: 'host', stage: 'wait', mine: 0, theirs: 0, heard: Date.now(), t0: Date.now() };
+    duelSend('ask', { k: kind, seed: duel.seed });
+    duel.timer = setInterval(duelTick, 1000); duelBar(); scheduleRender();
+  }
+  function duelMsg(by, d) {
+    if (!d || typeof d.id !== 'string' || !/^[a-z0-9]{8}$/.test(d.id) || typeof d.a !== 'string' || online.muted[by]) return;
+    if (d.a === 'ask') {
+      var busy = duel || mini || document.getElementById('danfo-overlay');
+      if (!DUEL_KINDS[d.k] || !(d.seed >= 1 && d.seed < 2147483648) || (d.seed | 0) !== d.seed) return;
+      if (!duelOk() || familyOn()) { online.room && online.room.emit('wave', { to: by, duel: { id: d.id, a: S && S.rules >= 66 ? 'busy' : 'old' } }).catch(function () {}); return; }
+      if (busy) { online.room.emit('wave', { to: by, duel: { id: d.id, a: 'busy' } }).catch(function () {}); return; }
+      duel = { id: d.id, by: by, kind: d.k, seed: d.seed, me: 'guest', stage: 'asked', mine: 0, theirs: 0, heard: Date.now(), t0: Date.now() };
+      duel.timer = setInterval(duelTick, 1000); play('ping'); duelBar(); scheduleRender(); return;
+    }
+    if (!duel || duel.id !== d.id || duel.by !== by) return;
+    duel.heard = Date.now();
+    if (d.a === 'yes' && duel.stage === 'wait') { duelStart(); return; }
+    if (d.a === 'no' || d.a === 'busy' || d.a === 'old' || d.a === 'gone') {
+      if (duel.stage === 'over') return;
+      var nm = handleOf(by), why = d.a === 'no' ? nm + ' said not now.' : d.a === 'busy' ? nm + ' is busy right now. Try again soon.' : d.a === 'old' ? nm + '\'s life started before challenges, so they cannot play one.' : nm + ' left the challenge. No result.';
+      ui.toasts.push({ msg: '⚔️ ' + why, ok: false });
+      if (mini && mini.duel && mini.duel.id === duel.id) { duel.stage = 'over'; duelShow(why); clearInterval(duel.timer); } else duelEnd();
+      scheduleRender(); return;
+    }
+    if (d.a === 'p' && (duel.stage === 'play' || duel.stage === 'done')) {
+      var v = Math.floor(+d.sc), K = DUEL_KINDS[duel.kind]; if (!(v >= 0 && v <= K.max)) return;
+      duel.theirs = v; if (d.done) duel.theirDone = true;
+      duelVs(); if (duel.mineDone && duel.theirDone) duelFinish();
+    }
+  }
+  function duelStart() { duel.stage = 'play'; duel.heard = Date.now(); duelBar(); openMinigame(duel.kind, duel); if (!mini) { duelSend('gone'); duelEnd(); return; } duelVs(); }
+  function duelTick() {
+    if (!duel) return;
+    var now = Date.now();
+    if ((duel.stage === 'wait' || duel.stage === 'asked') && now - duel.t0 > 60000) { if (duel.stage === 'asked') duelSend('no'); else ui.toasts.push({ msg: '⚔️ ' + handleOf(duel.by) + ' did not answer.', ok: false }); duelEnd(); return; }
+    if (duel.stage === 'play' && mini && mini.game && mini.game.state) { var st = mini.game.state(); if (st && !st.over) { var v = DUEL_KINDS[duel.kind].live(st); if (v !== duel.mine || now - (duel.sent || 0) > 5000) { duel.mine = v; duel.sent = now; duelSend('p', { sc: v }); } duelVs(); } }
+    if (duel.stage === 'done' && duel.mineDone) duelSend('p', { sc: duel.mine, done: 1 }); // keep saying it until they have it
+    if ((duel.stage === 'play' || duel.stage === 'done') && now - duel.heard > 30000) { duel.stage = 'over'; clearInterval(duel.timer); duelShow('Lost touch with ' + handleOf(duel.by) + '. No result.'); }
+  }
+  function duelDone(r) {
+    if (!duel) return; var K = DUEL_KINDS[duel.kind];
+    duel.mine = K.score(r); duel.mineDone = true; duel.stage = 'done'; duelSend('p', { sc: duel.mine, done: 1 });
+    if (duel.theirDone) duelFinish(); else { duelVs(); duelShow('Your score: ' + K.fmt(duel.mine) + '. Waiting for ' + handleOf(duel.by) + ' to finish…'); }
+  }
+  function duelFinish() {
+    if (!duel || duel.stage === 'over') return; duel.stage = 'over'; clearInterval(duel.timer);
+    var K = DUEL_KINDS[duel.kind], w = duel.mine > duel.theirs ? 'You win!' : duel.mine < duel.theirs ? handleOf(duel.by) + ' wins.' : 'A draw!';
+    duel.final = true; duelVs();
+    duelShow((duel.mine > duel.theirs ? '🏆 ' : duel.mine < duel.theirs ? '😤 ' : '🤝 ') + w + ' ' + K.fmt(duel.mine) + ' – ' + K.fmt(duel.theirs) + '.', true);
+    miniSfx(duel.mine >= duel.theirs ? 'cheer' : 'buzz');
+  }
+  function duelShow(text, collect) {
+    var ov = mini && mini.ov; if (!ov) return;
+    var end = ov.querySelector('.danfo-end'), live = ov.querySelector('#mini-live');
+    if (live) live.textContent = text;
+    if (end) end.innerHTML = '<p class="duel-end">' + esc(text) + '</p><div class="inline">' + (collect ? '<button class="btn go" id="duel-collect">Record the result</button>' : duel && duel.stage === 'over' ? '<button class="btn" id="danfo-quit">Close</button>' : '') + '</div>';
+    var c = end && end.querySelector('button'); if (c) c.focus();
+  }
+  function duelCollect() {
+    if (!duel || !duel.final) return; var k = duel.kind, a = duel.mine, b = duel.theirs, by = duel.by;
+    duel.stage = 'over'; closeMinigame(); run(function () { return L.duelResult(S, k, a, b); });
+    ui.duelLast = { by: by, kind: k }; scheduleRender();
+  }
+  function duelVs() {
+    var el = document.getElementById('duel-vs'); if (!el || !duel) return; var K = DUEL_KINDS[duel.kind];
+    el.innerHTML = '<span class="dv-me"><b>You</b> ' + K.fmt(duel.mine) + (duel.mineDone ? ' ✓' : '') + '</span><span class="dv-x">VS</span><span class="dv-them"><b>' + esc(handleOf(duel.by)) + '</b> ' + K.fmt(duel.theirs) + (duel.theirDone ? ' ✓' : '') + '</span>';
+  }
+  // The bar for a challenge that has not started yet: incoming (accept / not now) or outgoing (cancel).
+  function duelBar() {
+    var bar = document.getElementById('duel-bar');
+    if (!duel || (duel.stage !== 'wait' && duel.stage !== 'asked')) { if (bar) bar.remove(); return; }
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'duel-bar'; bar.className = 'duel-bar'; bar.setAttribute('role', 'alertdialog'); document.body.appendChild(bar);
+      bar.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-duel]'); if (!b || !duel) return; var a = b.getAttribute('data-duel');
+        if (a === 'yes' && duel.stage === 'asked') { duelSend('yes'); duelStart(); }
+        else if (a === 'no') { duelSend(duel.stage === 'asked' ? 'no' : 'gone'); duelEnd(); }
+      });
+    }
+    var K = DUEL_KINDS[duel.kind], nm = esc(handleOf(duel.by));
+    bar.innerHTML = duel.stage === 'asked'
+      ? '<span>⚔️ <b>' + nm + '</b> challenges you to ' + K.icon + ' ' + K.label + '!</span><button type="button" class="btn sm go" data-duel="yes">Accept</button><button type="button" class="btn sm ghost" data-duel="no">Not now</button>'
+      : '<span>⚔️ Waiting for <b>' + nm + '</b> to accept ' + K.icon + ' ' + K.label + '…</span><button type="button" class="btn sm ghost" data-duel="no">Cancel</button>';
+  }
+  // A ⚔️ chip in the live player lists: opens their card, where the challenge row is.
+  function duelChip(by, pre) { return S && S.rules >= 66 && online.room && !familyOn() ? '<button class="btn sm ghost" id="' + pre + 'duelchip-' + esc(by) + '" data-chatopen="' + esc(by) + '" title="Challenge to a live game">⚔️ Challenge</button>' : ''; }
+  function duelButtons(by) {
+    if (!S || !(S.rules >= 66) || !online.room || familyOn() || !duelLive(by)) return '';
+    var r = S.duels || { w: 0, l: 0, d: 0 };
+    return '<div class="pc-duel"><b>⚔️ Challenge</b>' + Object.keys(DUEL_KINDS).map(function (k) { var K = DUEL_KINDS[k]; return '<button type="button" class="btn sm" id="duel-' + k + '" data-duelask="' + k + ':' + esc(by) + '"' + (duel ? ' disabled' : '') + '>' + K.icon + ' ' + K.label + '</button>'; }).join('') +
+      '<small>Same game, live, head to head. First win of the day pays ' + N(L.price(S, L.DUEL_PRIZE)) + '. Your record: ' + r.w + 'W ' + r.l + 'L ' + r.d + 'D</small></div>';
+  }
 
   /* ---------- Do tab ---------- */
   // A friendly emoji for each action row, read off its label (display only).
@@ -6184,7 +6300,7 @@
     b.click();
   }, true);
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-need],[data-yfprog],[data-festprog],[data-theatrein],[data-racerun],[data-racevote],[data-huntfound],[data-welcomego],[data-signout],[data-venue],[data-venueclose],[data-venuefold],[data-venuetab],[data-venuesend],[data-tab],[data-go],[data-travel],[data-clear-sel],[data-act],[data-wait],[data-apply],[data-quit],[data-bank],[data-arrears],[data-move],[data-ajo],[data-loan],[data-repay],[data-buyb],[data-sellb],[data-visit],[data-buyp],[data-car],[data-choice],[data-copy],[data-new],[data-roll],[data-start],[data-import],[data-wonok],[data-repok],[data-copyshare],[data-sound],[data-postfame],[data-wed],[data-placecat],[data-place],[data-closeplace],[data-closeboard],[data-tripto],[data-ademoji],[data-adcolor],[data-adpost],[data-boardsel],[data-wplay],[data-wlife],[data-wclose],[data-wpost],[data-wrestart],[data-wresult],[data-homesel],[data-plotsel],[data-closepick],[data-buyplot],[data-irot],[data-istore],[data-isell],[data-idone],[data-iplace],[data-buyitem],[data-shopcat],[data-vehkind],[data-buyveh],[data-sellveh],[data-lookskin],[data-lookshape],[data-wear],[data-takeoff],[data-clothslot],[data-buycloth],[data-dealertab],[data-drive],[data-bondamt],[data-banktab],[data-buybond],[data-topup],[data-upb],[data-hmb],[data-fmb],[data-adplan],[data-adunsub],[data-picpay],[data-picsubmit],[data-picsponsor],[data-rvok],[data-rvno],[data-gem],[data-fly],[data-app],[data-wave],[data-visit2],[data-gift],[data-opengift],[data-tour],[data-quest],[data-famecity],[data-stock],[data-stockbuy],[data-stocksell],[data-streak],[data-party],[data-hirestaff],[data-firestaff],[data-buypet],[data-rehome],[data-hmo],[data-hmooff],[data-shopopen],[data-shoprestock],[data-shopads],[data-shopclose],[data-buyphone],[data-title],[data-partyplan],[data-joinparty],[data-partyact],[data-bell],[data-minigame],[data-danfodriver],[data-haggle],[data-hagoffer],[data-japa],[data-japaseen],[data-seaclose],[data-seaopen],[data-seago],[data-seapickfree],[data-seasize],[data-seabuy],[data-searelease],[data-srok],[data-srno],[data-setpref],[data-vote],[data-nysc],[data-lodge],[data-kid],[data-treat],[data-heir],[data-service],[data-interview],[data-ivsubmit],[data-build],[data-skit],[data-golive],[data-photooff],[data-phok],[data-phno],[data-govvote],[data-govmotto],[data-govrun],[data-govtab],[data-govplank],[data-govjoin],[data-govmate],[data-govprimary],[data-govcamp],[data-govconfirm],[data-ridemode],[data-shareplace],[data-deptab],[data-depcity],[data-depcabin],[data-flyclass],[data-flyjet],[data-chopper],[data-chopcity],[data-chatq],[data-chatopen],[data-chatsend],[data-chatmute],[data-closechat],[data-reportopen],[data-reportsend],[data-cvshare],[data-cvfor],[data-cvopen],[data-joinclub],[data-clubact],[data-hpbuild],[data-roomenter],[data-roomopen],[data-roomspot],[data-roomleave],[data-roomnight],[data-roomhang],[data-copytext],[data-shopbuy],[data-shopequip],[data-shopadult],[data-mappop],[data-mappopclose],[data-roomclose],[data-roomsend],[data-roomfold],[data-layer],[data-airportopen],[data-airportclose],[data-airportgo],[data-fidstab],[data-fishrod],[data-fishcast],[data-fishsell],[data-fishcook],[data-photo],[data-photoclose],[data-photosave],[data-photoretake],[data-cruisefold],[data-cruiseboard],[data-cruiseopen],[data-cruisespot],[data-cruiseleave],[data-cruiseclose],[data-decksend],[data-onb],[data-onbskin],[data-onbhair],[data-onbshape],[data-onbtrait],[data-onbgoal],[data-onbhome],[data-onbcity],[data-storysave],[data-newsread],[data-spsend],[data-spok],[data-spno],[data-spend],[data-spopen],[data-sfx],[data-ajocnew],[data-ajocjoin],[data-ajocleave],[data-pxsubmit],[data-gradok],[data-ideakind],[data-ideasend],[data-lagoon],[data-storyshare],[data-onbcloth],[data-wwset],[data-wwextra],[data-wwbook],[data-wwhold],[data-wwopen],[data-huntrow],[data-huntlisten],[data-citymenu],[data-moremenu],[data-metab],[data-musicplay],[data-radiostyle],[data-radion],[data-radiobook],[data-searent],[data-celebok],[data-nightmode],[data-course],[data-arcade],[data-btq],[data-btqtab],[data-btqclose],[data-btqclear],[data-btqbuy],[data-flix],[data-adsboard],[data-adopt],[data-bae],[data-unbae],[data-relok],[data-spacetab],[data-spaceform],[data-spacego],[data-spacejoin],[data-spaceleave],[data-spaceend],[data-spacesend],[data-chipsdd],[data-psoc],[data-talk],[data-talkopen],[data-talksend],[data-peace],[data-seg],[data-fullscreen],[data-tourreplay],[data-newconfirm],[data-pinvite],[data-paybox],[data-paysend],[data-giftok],[data-propclose],[data-stepout],[data-callmum],[data-crewpick],[data-crewadd],[data-crewdel],[data-goalset],[data-bettab],[data-betleague],[data-betpick],[data-betplace],[data-hilo],[data-scopen],[data-phoneopen],[data-phoneclose],[data-workok],[data-pinok],[data-pincancel],[data-pinset],[data-pinoff],[data-pinsetup],[data-shtask],[data-shskip],[data-shleave],[data-roompeer],[data-roomhome],[data-talkto],[data-voiceplay],[data-flyvia],[data-actgrp],[data-wkeep],[data-recapok],[data-notifyask],[data-bgpick],[data-bgcpu],[data-bglevel],[data-bghost],[data-bgjoin],[data-bgstart],[data-bgleave],[data-bgroll],[data-bgpass],[data-bgagain],[data-lnshare],[data-cook],[data-newsx],[data-svcx],[data-pwinstall],[data-pwservice],[data-pwsell],[data-groc],[data-decor],[data-perk],[data-gendismiss],[data-fm],[data-papers]');
+    var t = e.target.closest('[data-need],[data-yfprog],[data-festprog],[data-theatrein],[data-racerun],[data-racevote],[data-huntfound],[data-welcomego],[data-signout],[data-venue],[data-venueclose],[data-venuefold],[data-venuetab],[data-venuesend],[data-tab],[data-go],[data-travel],[data-clear-sel],[data-act],[data-wait],[data-apply],[data-quit],[data-bank],[data-arrears],[data-move],[data-ajo],[data-loan],[data-repay],[data-buyb],[data-sellb],[data-visit],[data-buyp],[data-car],[data-choice],[data-copy],[data-new],[data-roll],[data-start],[data-import],[data-wonok],[data-repok],[data-copyshare],[data-sound],[data-postfame],[data-wed],[data-placecat],[data-place],[data-closeplace],[data-closeboard],[data-tripto],[data-ademoji],[data-adcolor],[data-adpost],[data-boardsel],[data-wplay],[data-wlife],[data-wclose],[data-wpost],[data-wrestart],[data-wresult],[data-homesel],[data-plotsel],[data-closepick],[data-buyplot],[data-irot],[data-istore],[data-isell],[data-idone],[data-iplace],[data-buyitem],[data-shopcat],[data-vehkind],[data-buyveh],[data-sellveh],[data-lookskin],[data-lookshape],[data-wear],[data-takeoff],[data-clothslot],[data-buycloth],[data-dealertab],[data-drive],[data-bondamt],[data-banktab],[data-buybond],[data-topup],[data-upb],[data-hmb],[data-fmb],[data-adplan],[data-adunsub],[data-picpay],[data-picsubmit],[data-picsponsor],[data-rvok],[data-rvno],[data-gem],[data-fly],[data-app],[data-wave],[data-visit2],[data-gift],[data-opengift],[data-tour],[data-quest],[data-famecity],[data-stock],[data-stockbuy],[data-stocksell],[data-streak],[data-party],[data-hirestaff],[data-firestaff],[data-buypet],[data-rehome],[data-hmo],[data-hmooff],[data-shopopen],[data-shoprestock],[data-shopads],[data-shopclose],[data-buyphone],[data-title],[data-partyplan],[data-joinparty],[data-partyact],[data-bell],[data-minigame],[data-danfodriver],[data-haggle],[data-hagoffer],[data-japa],[data-japaseen],[data-seaclose],[data-seaopen],[data-seago],[data-seapickfree],[data-seasize],[data-seabuy],[data-searelease],[data-srok],[data-srno],[data-setpref],[data-vote],[data-nysc],[data-lodge],[data-kid],[data-treat],[data-heir],[data-service],[data-interview],[data-ivsubmit],[data-build],[data-skit],[data-golive],[data-photooff],[data-phok],[data-phno],[data-govvote],[data-govmotto],[data-govrun],[data-govtab],[data-govplank],[data-govjoin],[data-govmate],[data-govprimary],[data-govcamp],[data-govconfirm],[data-ridemode],[data-shareplace],[data-deptab],[data-depcity],[data-depcabin],[data-flyclass],[data-flyjet],[data-chopper],[data-chopcity],[data-chatq],[data-chatopen],[data-chatsend],[data-chatmute],[data-closechat],[data-reportopen],[data-reportsend],[data-cvshare],[data-cvfor],[data-cvopen],[data-joinclub],[data-clubact],[data-hpbuild],[data-roomenter],[data-roomopen],[data-roomspot],[data-roomleave],[data-roomnight],[data-roomhang],[data-copytext],[data-shopbuy],[data-shopequip],[data-shopadult],[data-mappop],[data-mappopclose],[data-roomclose],[data-roomsend],[data-roomfold],[data-layer],[data-airportopen],[data-airportclose],[data-airportgo],[data-fidstab],[data-fishrod],[data-fishcast],[data-fishsell],[data-fishcook],[data-photo],[data-photoclose],[data-photosave],[data-photoretake],[data-cruisefold],[data-cruiseboard],[data-cruiseopen],[data-cruisespot],[data-cruiseleave],[data-cruiseclose],[data-decksend],[data-onb],[data-onbskin],[data-onbhair],[data-onbshape],[data-onbtrait],[data-onbgoal],[data-onbhome],[data-onbcity],[data-storysave],[data-newsread],[data-spsend],[data-spok],[data-spno],[data-spend],[data-spopen],[data-sfx],[data-ajocnew],[data-ajocjoin],[data-ajocleave],[data-pxsubmit],[data-gradok],[data-ideakind],[data-ideasend],[data-lagoon],[data-storyshare],[data-onbcloth],[data-wwset],[data-wwextra],[data-wwbook],[data-wwhold],[data-wwopen],[data-huntrow],[data-huntlisten],[data-citymenu],[data-moremenu],[data-metab],[data-musicplay],[data-radiostyle],[data-radion],[data-radiobook],[data-searent],[data-celebok],[data-nightmode],[data-course],[data-arcade],[data-btq],[data-btqtab],[data-btqclose],[data-btqclear],[data-btqbuy],[data-flix],[data-adsboard],[data-adopt],[data-bae],[data-unbae],[data-relok],[data-spacetab],[data-spaceform],[data-spacego],[data-spacejoin],[data-spaceleave],[data-spaceend],[data-spacesend],[data-chipsdd],[data-psoc],[data-talk],[data-talkopen],[data-talksend],[data-peace],[data-seg],[data-fullscreen],[data-tourreplay],[data-newconfirm],[data-pinvite],[data-paybox],[data-paysend],[data-giftok],[data-propclose],[data-stepout],[data-callmum],[data-crewpick],[data-crewadd],[data-crewdel],[data-goalset],[data-bettab],[data-betleague],[data-betpick],[data-betplace],[data-hilo],[data-scopen],[data-phoneopen],[data-phoneclose],[data-workok],[data-pinok],[data-pincancel],[data-pinset],[data-pinoff],[data-pinsetup],[data-shtask],[data-shskip],[data-shleave],[data-roompeer],[data-roomhome],[data-talkto],[data-voiceplay],[data-flyvia],[data-actgrp],[data-wkeep],[data-recapok],[data-notifyask],[data-bgpick],[data-bgcpu],[data-bglevel],[data-bghost],[data-bgjoin],[data-bgstart],[data-bgleave],[data-bgroll],[data-bgpass],[data-bgagain],[data-lnshare],[data-cook],[data-newsx],[data-svcx],[data-pwinstall],[data-pwservice],[data-pwsell],[data-groc],[data-decor],[data-perk],[data-gendismiss],[data-fm],[data-papers],[data-duelask]');
     if (!t || t.disabled) return;
     var ds = t.dataset;
     // Transaction PIN: money-out buttons ask for it first (then it stays unlocked for 5 minutes).
@@ -6466,6 +6582,7 @@
       var wt = CH.canSend(online.sentTimes, Date.now(), online.blocked); if (wt) { ui.spaceWhy = wt; render(); return; } ui.spaceWhy = ''; online.sentTimes = online.sentTimes.concat([Date.now()]).slice(-12);
       online.spaceChat = (online.spaceChat || []).concat([{ space: ui.inSpace, by: online.me || 'me', text: cr.text, at: Date.now() }]).slice(-40);
       if (online.room) online.room.emit('deck', { space: ui.inSpace, text: cr.text }).catch(function () {}); render(); return; }
+    if (ds.duelask) { var dk = ds.duelask.split(':'); duelAsk(dk.slice(1).join(':'), dk[0]); return; }
     if (ds.psoc) { var pk = ds.psoc.split(':'), pkind = pk[0], pby = pk.slice(1).join(':'); run(function () { return L.playerSocial(S, pkind); }); if (online.room) online.room.emit('wave', { to: pby, kind: pkind }).catch(function () {}); return; }
     if (ds.talk) { startTalk(); return; }
     if (ds.actgrp) { e.preventDefault(); var dg = t.closest('details'); ui.actGrp = ui.actGrp || {}; ui.actGrp[ds.actgrp] = !(dg && dg.open); render(); return; }
