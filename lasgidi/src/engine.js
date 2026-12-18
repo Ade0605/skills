@@ -132,7 +132,9 @@
   // the result is recorded (wins, losses, draws) and the first win of each game day pays a small prize.
   // 67 adds the daily twist: one mini-game a real day with a changed rule, the same course for everyone, a shared
   // top-10 board; a run that beats the target score pays a small prize once a game day.
-  var RULES = 67;
+  // 68 adds Friday Quiz Night: a live quiz everyone online plays in sync at 8 PM Lagos time. Places 1–3 (with at least
+  // two players) win a prize, once a game week; playing at all is a night out (fun and social).
+  var RULES = 68;
 
   var LOANS = {
     lapo: { name: 'Microfinance loan', rate: 0.04, weeks: 8, max: 50000 },
@@ -5626,6 +5628,23 @@
   }
 
 
+  // Rules 68: Friday Quiz Night. The rank comes from the live board on the player's screen; prizes are small and
+  // paid once a game week, so a made-up rank cannot earn much.
+  var QN_PRIZES = [3000, 2000, 1000];
+  function quizNight(s, correct, rank, players) {
+    if (!(s.rules >= 68)) return fail('Quiz Night is not part of this life.');
+    if (s.pending.length) return fail('Decide on the open event first.');
+    correct = Math.floor(+correct); rank = Math.floor(+rank); players = Math.floor(+players);
+    if (!(correct >= 0 && correct <= 10 && players >= 1 && players <= 1000 && rank >= 1 && rank <= players)) return fail('That result does not add up.');
+    s.alerts = []; advance(s, 30); applyFx(s, { fun: 10, social: 6, stress: -3 });
+    var Q = s.quizNights = s.quizNights || { played: 0, wins: 0, podiums: 0, best: 0, week: -1 }, wk = Math.floor(day(s) / 7), prize = 0;
+    Q.played++; Q.best = Math.max(Q.best, correct);
+    var podium = players >= 2 && rank <= 3; if (podium) { Q.podiums++; if (rank === 1) Q.wins++; }
+    if (podium && Q.week !== wk) { Q.week = wk; prize = earn(s, price(s, QN_PRIZES[rank - 1]), 'Quiz Night prize'); }
+    var place = ['1st', '2nd', '3rd'][rank - 1] || rank + 'th';
+    return finish(s, ok('🎤 Quiz Night: ' + correct + '/10, ' + place + ' of ' + players + '.' + (prize ? ' Prize: ' + naira(prize) + '!' : podium ? ' On the podium (one prize a week).' : ' A good night out.')));
+  }
+
   // Rules 67: the daily twist. Which twist a day gets is picked from the real (Lagos) date, so every player gets the same one.
   var TWISTS = [
     { id: 'rush', k: 'danfo', icon: '🚦', name: 'Rush hour', text: 'Twice the traffic on the road, and fares are up by half.', par: 7000 },
@@ -6188,7 +6207,7 @@
     adoptBaby: recorded('ab', adoptBaby), shortState: shortState, placeBet: recorded('bt', placeBet), highLow: recorded('hz', highLow), betInfo: betInfo, BET_LEAGUES: BET_LEAGUES, changeGoal: recorded('cg', changeGoal), giftOut: recorded('go', giftOut), giftMax: giftMax, giftOutAny: recorded('gq', giftOutAny), giftInAny: recorded('gj', giftInAny), startCashFor: startCashFor, originText: originText, drivenVehicle: drivenVehicle, papersInfo: papersInfo, renewPapers: recorded('rp', renewPapers), moodlets: moodlets, wishesToday: wishesToday, redeemPerk: recorded('pk', redeemPerk), buyGroceries: recorded('gr', buyGroceries), cookRecipe: recorded('ck', cookRecipe), canCook: canCook, groceryShop: groceryShop, groceryPrice: groceryPrice, setDecor: recorded('dc', setDecor), decorPrice: decorPrice, life57Info: life57Info, perkOn: perkOn, giftIn: recorded('gi', giftIn), GIFT_MAX: GIFT_MAX, GIFT_DAY: GIFT_DAY, playerSocial: recorded('pz', playerSocial), PLAYER_SOCIAL: PLAYER_SOCIAL, adoptInfo: adoptInfo, nyscRegister: recorded('ny', nyscRegister), nyscCamp: recorded('nc', nyscCamp), nyscWork: recorded('np', nyscWork), nyscCDS: recorded('nd', nyscCDS), nyscInfo: nyscInfo, nyscPosting: nyscPosting, nyscRetain: recorded('nr', nyscRetain), treatMalaria: recorded('ml', treatMalaria), sickInfo: sickInfo, malariaOdds: malariaOdds, helpHomework: recorded('kh', helpHomework), kidOuting: recorded('ko', kidOuting), kidsInfo: kidsInfo, kidName: kidName, shootSkit: recorded('kt', shootSkit), goLive: recorded('gl', goLive), creatorInfo: creatorInfo, trendingTheme: trendingTheme, lagosLabels: lagosLabels, kidLabel: kidLabel,
     buildStage: recorded('bh', buildStage), buildInfo: buildInfo, interviewJob: recorded('iv', interviewJob), interviewQuestions: interviewQuestions, interviewBlock: interviewBlock, needsInterview: needsInterview,
     decRates: decRates, luxuryCar: luxuryCar, lodgingOptions: lodgingOptions, railLine: railLine, heirOffer: heirOffer, heirOffers: heirOffers, serviceCars: recorded('sv', serviceCars), serviceBlock: serviceBlock, serviceCost: serviceCost, wearInfo: wearInfo, breakdownOdds: breakdownOdds, sleepAway: recorded('ht', sleepAway),
-    startMinigame: recorded('mg', startMinigame), duelResult: recorded('du', duelResult), DUEL_PRIZE: DUEL_PRIZE, twistRun: recorded('tw', twistRun), TWISTS: TWISTS, twistOf: twistOf, twistSeed: twistSeed, twistPar: twistPar, TWIST_PRIZE: TWIST_PRIZE, stageShow: recorded('st', stageShow), miniStarts: miniStarts, quizShow: recorded('qz', quizShow), boleShift: recorded('bg', boleShift), hawkShift: recorded('hk', hawkShift), danceOff: recorded('df', danceOff), danfoShift: recorded('dr', danfoShift), setDanfoDriver: recorded('dd', setDanfoDriver), ownsDanfo: ownsDanfo,
+    startMinigame: recorded('mg', startMinigame), duelResult: recorded('du', duelResult), DUEL_PRIZE: DUEL_PRIZE, twistRun: recorded('tw', twistRun), quizNight: recorded('qn', quizNight), QN_PRIZES: QN_PRIZES, TWISTS: TWISTS, twistOf: twistOf, twistSeed: twistSeed, twistPar: twistPar, TWIST_PRIZE: TWIST_PRIZE, stageShow: recorded('st', stageShow), miniStarts: miniStarts, quizShow: recorded('qz', quizShow), boleShift: recorded('bg', boleShift), hawkShift: recorded('hk', hawkShift), danceOff: recorded('df', danceOff), danfoShift: recorded('dr', danfoShift), setDanfoDriver: recorded('dd', setDanfoDriver), ownsDanfo: ownsDanfo,
     joinParty: recorded('pj', joinParty),
     hostParty: recorded('hp', hostParty), partyBlock: partyBlock,
     claimStreak: recorded('ds', claimStreak), streakInfo: streakInfo,

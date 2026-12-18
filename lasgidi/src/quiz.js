@@ -30,6 +30,39 @@
     ['In Lasgidi, rainy season mostly runs…', ['April to October', 'November to March', 'All year', 'Only December'], 0],
     ['Balogun market is in…', ['Lagos Island', 'Abuja', 'Port Harcourt', 'Ibadan'], 0]
   ];
+  // Quiz Night's own bank (Friday nights, played live), so the night feels fresh next to the daily show.
+  var NIGHT = [
+    ['What is the highest mountain in Nigeria?', ['Chappal Waddi', 'Zuma Rock', 'Olumo Rock', 'Idanre Hill'], 0],
+    ['Which is the longest river in Nigeria?', ['Niger', 'Benue', 'Ogun', 'Cross River'], 0],
+    ['How many states does Nigeria have?', ['36', '30', '24', '40'], 0],
+    ['Which city is nicknamed the Coal City?', ['Enugu', 'Jos', 'Kaduna', 'Owerri'], 0],
+    ['Which state is nicknamed the Centre of Excellence?', ['Lagos', 'Oyo', 'Kano', 'Rivers'], 0],
+    ['Nigeria\'s men\'s football team is called the…', ['Super Eagles', 'Black Stars', 'Super Falcons', 'Golden Eaglets only'], 0],
+    ['Nigeria\'s women\'s football team is called the…', ['Super Falcons', 'Super Eagles', 'Lionesses', 'Flying Eagles'], 0],
+    ['Who wrote the novel Things Fall Apart?', ['Chinua Achebe', 'Wole Soyinka', 'Buchi Emecheta', 'Cyprian Ekwensi'], 0],
+    ['Which Nigerian won the Nobel Prize in Literature in 1986?', ['Wole Soyinka', 'Chinua Achebe', 'Ben Okri', 'Chimamanda Adichie'], 0],
+    ['What are the colours of the Nigerian flag?', ['Green and white', 'Green and yellow', 'Red and white', 'Green, white and red'], 0],
+    ['Which animals stand on either side of Nigeria\'s coat of arms?', ['Horses', 'Lions', 'Eagles', 'Elephants'], 0],
+    ['In what year did Abuja officially become Nigeria\'s capital?', ['1991', '1976', '1960', '1999'], 0],
+    ['The Kofar Mata dye pits are in which city?', ['Kano', 'Kaduna', 'Sokoto', 'Ilorin'], 0],
+    ['The Osun-Osogbo Sacred Grove is in which state?', ['Osun', 'Oyo', 'Ogun', 'Ondo'], 0],
+    ['The Lekki Conservation Centre is famous for its long…', ['Canopy walkway', 'Railway', 'Bridge to Badagry', 'Ski slope'], 0],
+    ['In Igbo, "Kedu?" means…', ['How are you?', 'Good night', 'Thank you', 'Come and eat'], 0],
+    ['In Hausa, "Sannu" is…', ['A greeting', 'A soup', 'A fabric', 'A dance'], 0],
+    ['In Yoruba, "Ẹ ku iṣẹ" means…', ['Well done at work', 'Happy birthday', 'Good morning', 'Safe journey'], 0],
+    ['Fried ripe plantain is called…', ['Dodo', 'Moi moi', 'Akara', 'Gizdodo only'], 0],
+    ['Which soup is made with ground melon seeds?', ['Egusi', 'Ogbono', 'Okra', 'Banga'], 0],
+    ['Zobo is a drink made from…', ['Hibiscus flowers', 'Palm sap', 'Ginger only', 'Tiger nuts'], 0],
+    ['An agbada is…', ['A flowing wide-sleeved robe', 'A cooking pot', 'A drum', 'A kind of bus'], 0],
+    ['Which is Nigeria\'s largest city by population?', ['Lagos', 'Kano', 'Ibadan', 'Abuja'], 0],
+    ['A Durbar festival is famous for…', ['Parades of horsemen', 'Boat races', 'Fishing contests', 'Wrestling only'], 0],
+    ['Ikogosi in Ekiti is famous for…', ['Warm and cold springs that meet', 'A volcano', 'A desert', 'A glacier'], 0],
+    ['The ancient Nok culture is known for…', ['Terracotta sculptures', 'Pyramids', 'Gold coins', 'Rock churches'], 0],
+    ['The old Benin Kingdom is famous for its…', ['Bronzes', 'Pyramids', 'Ships', 'Glass windows'], 0],
+    ['Yankari in Bauchi State is a…', ['Game reserve', 'Seaport', 'Oil refinery', 'University'], 0],
+    ['Before PHCN, Nigeria\'s power authority was called…', ['NEPA', 'NNPC', 'NIPOST', 'NITEL'], 0],
+    ['Which bridge links Lagos Island to the Mainland and is one of Africa\'s longest?', ['Third Mainland Bridge', 'Lekki-Ikoyi Link Bridge', 'Carter Bridge only', 'Niger Bridge'], 0]
+  ];
   var N = 10, PER0 = 12;
   function create(opts) {
     var wrap = document.createElement('div'); wrap.className = 'quiz-game';
@@ -89,5 +122,12 @@
       tick: function (_s, auto) { while (st && !st.over) { st.chosen = null; var k = auto ? st.qs[st.i].ans : (st.qs[st.i].ans + 1) % 4; if (k === st.qs[st.i].ans) st.correct++; next(); } return { correct: st.correct, total: N, over: st.over }; }
     };
   }
-  root.LasgidiQuiz = { create: create, BANK: BANK };
+  // The same ten questions (and option order) for a seed, without a game: Quiz Night plays them in sync for everyone.
+  function pick(seed, n, night) {
+    var sd = seed | 0; function rnd() { sd = (sd + 0x6D2B79F5) | 0; var t = sd; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+    var pool = (night ? NIGHT : BANK).slice(), out = [];
+    while (out.length < (n || N) && pool.length) { var q = pool.splice(Math.floor(rnd() * pool.length), 1)[0], order = [0, 1, 2, 3].sort(function () { return rnd() - 0.5; }); out.push({ q: q[0], opts: order.map(function (i) { return q[1][i]; }), ans: order.indexOf(q[2]) }); }
+    return out;
+  }
+  root.LasgidiQuiz = { create: create, BANK: BANK, NIGHT: NIGHT, pick: pick };
 })(typeof window !== 'undefined' ? window : this);

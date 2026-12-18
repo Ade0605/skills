@@ -996,6 +996,7 @@
         ch.peers.forEach(function (p) { if (p.isMe || p.kind !== 'viewer' || !p.by || seenSp[p.by] || online.muted[p.by]) return; seenSp[p.by] = 1; var sp = p.presence && p.presence.sp; if (!sp || typeof sp.id !== 'string' || !/^[a-z0-9]{8}$/.test(sp.id) || typeof sp.t !== 'string') return; var tc = CH.clean(sp.t.slice(0, 60)); if (!tc.ok) return; spaces[sp.id] = { id: sp.id, t: tc.text, host: p.by, d: own(D.DISTRICTS, p.presence.d) ? p.presence.d : null, at: typeof sp.at === 'number' ? sp.at : 0, who: [] }; });
         ch.peers.forEach(function (p) { var si = p.presence && p.presence.sin; if (!p.isMe && p.by && typeof si === 'string' && spaces[si] && spaces[si].who.indexOf(p.by) < 0) spaces[si].who.push(p.by); });
         online.spaces = Object.keys(spaces).map(function (k) { return spaces[k]; });
+        var qid = qnNow().id, qseen = {}; online.qnHere = ch.peers.filter(function (p) { return !p.isMe && p.kind === 'viewer' && p.by && p.presence && p.presence.qn === qid && !online.muted[p.by] && !qseen[p.by] && (qseen[p.by] = 1); }).map(function (p) { return p.by; });
         online.myListeners = ui.mySpace ? ch.peers.filter(function (p) { return !p.isMe && p.by && p.presence && p.presence.sin === ui.mySpace.id; }).map(function (p) { return p.by; }).filter(function (b, i, a) { return a.indexOf(b) === i; }) : [];
         if (ui.inSpace && !(ui.mySpace && ui.mySpace.id === ui.inSpace) && !spaces[ui.inSpace]) { ui.inSpace = null; ui.toasts.push({ msg: 'That Space has ended.', ok: true }); }
         var ids = online.peerList.map(function (p) { return p.by; });
@@ -1017,6 +1018,7 @@
           ui.toasts.push({ msg: msg.data.bell ? '🔔 ' + nm + ' rang your bell. They are at your party!' : typeof msg.data.kind === 'string' && KN[msg.data.kind] ? KN[msg.data.kind] : '👋 ' + nm + ' waved at you.', ok: true }); scheduleRender();
         });
         room.on('deck', function (msg) {
+          if (msg && msg.by && msg.data && typeof msg.data.qn === 'string') { qnMsg(msg.by, msg.data); return; } // Quiz Night scores (no text)
           if (familyOn()) return; // Family mode: no player chat
           if (msg && msg.data && typeof msg.data.venue === 'string') { // a walk-in scene's chat: only from players in that place's district
             var vp = D.PLACES.filter(function (p) { return p.id === msg.data.venue; })[0];
@@ -1119,6 +1121,7 @@
     var d = S ? S.loc : null, lk = S && S.look ? { skin: S.look.skin, hair: S.look.hair, shape: S.look.shape } : null, pt = myParty();
     var pres = { d: d, look: lk, party: pt, at: S && S.cruise && L.cruiseAboard(S) ? 'cruise:' + S.cruise.spot : S && S.room && L.roomIn(S, S.room.id) ? 'room:' + S.room.id + ':' + S.room.spot : ui.visit || null, a: S ? myActivity() : null, biz: S ? myBiz() : null, lv: S && L.lagosLevel ? L.lagosLevel(S) : null, st: S && S.streak ? S.streak.n : 0, hk: S ? huntNow().id + ':' + huntState().found.length : null };
     if (ui.mySpace && !familyOn()) pres.sp = ui.mySpace; if (ui.inSpace && !familyOn()) pres.sin = ui.inSpace;
+    if (ui.qnJoined && ui.qnJoined === qnNow().id) pres.qn = ui.qnJoined; // rules 68: in tonight's Quiz Night lobby or show
     var key = JSON.stringify(pres);
     if (key === online.sentLoc) return;
     online.sentLoc = key;
@@ -4473,6 +4476,109 @@
   // Back to the Play button that opened the game (the page re-rendered behind the overlay).
   function refocusPlay(kind) { var b = document.querySelector('[data-minigame="' + kind + '"]:not([disabled])') || document.getElementById('tab-do'); if (b) b.focus(); }
 
+  /* ---------- Friday Quiz Night (rules 68) ---------- */
+  // Every Friday at 8 PM Lagos time (19:00 UTC) everyone online plays the same ten questions in sync: each question is
+  // shown for 12 seconds, then the answer for 3. The schedule comes from the clock, so nobody hosts it. Scores travel as
+  // numbers on the 'deck' topic; the board is everyone you heard from. The lobby opens 15 minutes before.
+  var QN = { per: 12000, gap: 3000, n: 10, lobby: 15 * 60000, after: 6 * 60000 };
+  function qnStartAt(now) {
+    if (navigator.webdriver && typeof window.__lsgQnAt === 'number') return window.__lsgQnAt; // tests only
+    var d = new Date(now), st = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + ((5 - d.getUTCDay() + 7) % 7), 19, 0, 0);
+    if (now >= st + QN.after) st += 7 * 864e5; return st;
+  }
+  function qnNow() {
+    var now = Date.now(), st = qnStartAt(now), t = now - st, slot = QN.per + QN.gap, q = Math.floor(t / slot);
+    var id = new Date(st + 3600000).toISOString().slice(0, 10);
+    return { id: id, start: st, now: now, phase: t < -QN.lobby ? 'soon' : t < 0 ? 'lobby' : q < QN.n ? 'live' : 'results', q: q, inQ: t - q * slot, seed: L.twistSeed('qn:' + id) };
+  }
+  var qn = null; // { id, qs, picks: {i: k}, sc, board: {by: {sc, i, at}}, done, timer, ov }
+  function qnMsg(by, d) {
+    var T = qnNow(); if (d.qn !== T.id || by === online.me || online.muted[by]) return;
+    var sc = Math.floor(+d.sc), i = Math.floor(+d.i); if (!(sc >= 0 && sc <= 10 && i >= 0 && i <= 10)) return;
+    var B = online.qnBoard = online.qnBoard && online.qnBoard.id === T.id ? online.qnBoard : { id: T.id, rows: {} };
+    var old = B.rows[by]; if (!old || i >= old.i) B.rows[by] = { sc: sc, i: i, at: Date.now() };
+    if (qn) qnDraw();
+  }
+  function qnSend() { if (!online.room || !qn || !online.me) return; online.room.emit('deck', { qn: qn.id, sc: qn.sc, i: Object.keys(qn.picks).length }).catch(function () {}); }
+  function qnRows() {
+    var B = online.qnBoard && qn && online.qnBoard.id === qn.id ? online.qnBoard.rows : {}, rows = Object.keys(B).filter(function (by) { return !online.muted[by]; }).map(function (by) { return { by: by, sc: B[by].sc }; });
+    (online.qnHere || []).forEach(function (by) { if (!B[by] && !online.muted[by]) rows.push({ by: by, sc: 0 }); }); // in the lobby, no answer yet
+    if (qn) rows.push({ by: online.me || 'me', sc: qn.sc, me: true });
+    return rows.sort(function (a, b) { return b.sc - a.sc || (a.me ? -1 : b.me ? 1 : 0); });
+  }
+  function qnRank() { var rows = qnRows(), me = qn ? qn.sc : 0; return { rank: 1 + rows.filter(function (r) { return !r.me && r.sc > me; }).length, players: rows.length }; }
+  function qnJoin() {
+    var T = qnNow(); if (!S || !(S.rules >= 68) || T.phase === 'soon') return;
+    ui.qnJoined = T.id; syncPresence();
+    if (T.phase === 'lobby') { ui.toasts.push({ msg: '🎤 You are in the Quiz Night lobby. It starts at 8:00 PM; the game opens itself.', ok: true }); scheduleRender(); return; }
+    qnOpen();
+  }
+  function qnOpen() {
+    var T = qnNow(); if (qn || mini || document.getElementById('qn-overlay') || T.phase === 'soon' || T.phase === 'lobby') return;
+    var sv = ui.qnSave && ui.qnSave.id === T.id ? ui.qnSave : null; if (T.phase === 'results' && !sv) return; // nothing to show if you did not play
+    qn = { id: T.id, qs: window.LasgidiQuiz.pick(T.seed, QN.n, true), picks: sv ? sv.picks : {}, sc: sv ? sv.sc : 0, recorded: sv ? sv.recorded : false, done: false, lastQ: -1 };
+    var ov = qn.ov = document.createElement('div'); ov.id = 'qn-overlay'; ov.className = 'scrim danfo-scrim'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Friday Quiz Night');
+    ov.innerHTML = '<div class="sheet danfo-sheet qn-sheet" tabindex="-1"><div class="inline" style="justify-content:space-between"><b>🎤 Friday Quiz Night</b><button class="btn sm ghost" id="qn-close">Leave</button></div><div class="qn-body"></div><div class="qn-board" aria-live="polite"></div></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-qnpick]'); if (b) { qnPick(+b.getAttribute('data-qnpick')); return; }
+      if (e.target.id === 'qn-close') { if (!qn.done && qnNow().phase === 'live' && !window.confirm('Leave Quiz Night? You can come back while it is still on.')) return; qnClose(); return; }
+      if (e.target.id === 'qn-record') { qnRecord(); }
+    });
+    qn.onKey = function (e) { if (!qn) return; var k = { a: 0, b: 1, c: 2, d: 3, 1: 0, 2: 1, 3: 2, 4: 3 }[String(e.key).toLowerCase()]; if (k != null && !e.target.closest('input,textarea')) qnPick(k); };
+    document.addEventListener('keydown', qn.onKey);
+    qn.timer = setInterval(qnDraw, 250); qnDraw(); syncMusic(); ov.querySelector('.qn-sheet').focus();
+  }
+  function qnClose() { if (!qn) return; ui.qnSave = { id: qn.id, picks: qn.picks, sc: qn.sc, recorded: qn.recorded }; if (qnNow().phase === 'live') ui.qnLeft = true; clearInterval(qn.timer); document.removeEventListener('keydown', qn.onKey); qn.ov.remove(); qn = null; syncMusic(); scheduleRender(); }
+  function qnPick(k) {
+    var T = qnNow(); if (!qn || T.phase !== 'live' || T.inQ >= QN.per || qn.picks[T.q] != null || !(k >= 0 && k < 4)) return;
+    qn.picks[T.q] = k; if (k === qn.qs[T.q].ans) { qn.sc++; miniSfx('correct'); } else miniSfx('buzz');
+    qnSend(); qnDraw();
+  }
+  function qnDraw() {
+    if (!qn) return; var T = qnNow(), body = qn.ov.querySelector('.qn-body'), board = qn.ov.querySelector('.qn-board'), html = '';
+    if (T.id !== qn.id) { qnClose(); return; }
+    if (T.phase === 'live') {
+      var q = qn.qs[T.q], left = Math.max(0, Math.ceil((QN.per - T.inQ) / 1000)), open = T.inQ < QN.per, pk = qn.picks[T.q];
+      if (T.q !== qn.lastQ) { qn.lastQ = T.q; if (T.q > 0) qnSend(); }
+      html = '<div class="qz-card"><div class="qz-top"><span>Question ' + (T.q + 1) + ' of ' + QN.n + '</span><span>✅ ' + qn.sc + '</span><span class="qz-time' + (open && left <= 3 ? ' low' : '') + '">' + (open ? '⏱ ' + left + 's' : 'Next in ' + Math.max(0, Math.ceil((QN.per + QN.gap - T.inQ) / 1000)) + 's') + '</span></div>' +
+        '<h3 class="qz-q">' + esc(q.q) + '</h3><div class="qz-opts">' + q.opts.map(function (o, k) { var cls = open ? (pk === k ? ' picked' : '') : k === q.ans ? ' right' : k === pk ? ' wrong' : ''; return '<button type="button" class="qz-opt' + cls + '" data-qnpick="' + k + '"' + (!open || pk != null ? ' disabled' : '') + '><b>' + 'ABCD'[k] + '</b> ' + esc(o) + '</button>'; }).join('') + '</div>' +
+        (open && pk != null ? '<p class="note">Locked in. The answer shows when the clock runs out.</p>' : '') + '</div>';
+    } else {
+      if (!qn.done) { qn.done = true; qnSend(); setTimeout(qnSend, 1500); }
+      var R = qnRank(), place = ['🥇 1st', '🥈 2nd', '🥉 3rd'][R.rank - 1] || R.rank + 'th';
+      var settle = T.now - (T.start + QN.n * (QN.per + QN.gap)) < 5000;
+      html = '<div class="qz-card"><h3>🎤 That\'s Quiz Night!</h3><p class="qz-big">' + qn.sc + ' / 10</p><p>' + (settle ? 'Counting the scores…' : place + ' of ' + R.players + (R.players < 2 ? '. Only you played tonight: prizes need two players or more.' : '.')) + '</p>' +
+        (settle ? '' : '<div class="inline"><button class="btn go" id="qn-record"' + (qn.recorded ? ' disabled' : '') + '>' + (qn.recorded ? 'Recorded ✓' : 'Record my night') + '</button></div>') + '</div>';
+    }
+    if (body.innerHTML !== html) body.innerHTML = html;
+    var rows = qnRows().slice(0, 8), bh = '<h4>Live board · ' + qnRows().length + ' playing</h4><ol class="tw-board">' + rows.map(function (r, i) { return '<li' + (r.me ? ' class="me"' : '') + '><span>' + (['🥇', '🥈', '🥉'][i] || (i + 1) + '.') + '</span><b>' + esc(r.me ? 'You' : handleOf(r.by)) + '</b><span>' + r.sc + '</span></li>'; }).join('') + '</ol>';
+    if (board.innerHTML !== bh) board.innerHTML = bh;
+  }
+  function qnRecord() {
+    if (!qn || qn.recorded) return; var R = qnRank(), sc = qn.sc; qn.recorded = true;
+    run(function () { return L.quizNight(S, sc, R.rank, R.players); }); qnDraw();
+  }
+  function qnCard() {
+    if (!S || !(S.rules >= 68) || S.over) return '';
+    var T = qnNow(), joined = ui.qnJoined === T.id, waiting = (online.qnHere || []).length, ms = T.start - T.now;
+    var when = T.phase === 'soon' ? (ms > 864e5 ? Math.floor(ms / 864e5) + 'd ' : '') + Math.floor(ms % 864e5 / 3600000) + 'h ' + Math.floor(ms % 3600000 / 60000) + 'm' : '';
+    var Qn = S.quizNights;
+    var line = T.phase === 'soon' ? 'Every Friday at 8:00 PM Lagos time. Starts in ' + when + '. The lobby opens 15 minutes before.'
+      : T.phase === 'lobby' ? 'The lobby is open: starts in ' + Math.max(1, Math.ceil((T.start - T.now) / 60000)) + ' min. ' + (waiting ? waiting + ' other player' + (waiting > 1 ? 's' : '') + ' waiting.' : 'Be the first in.')
+      : T.phase === 'live' ? '🔴 Live now: question ' + Math.min(QN.n, T.q + 1) + ' of 10. Jump in: you can still score.' : 'Tonight\'s show has ended. Results are in.';
+    var btn = T.phase === 'soon' ? '' : T.phase === 'lobby' ? (joined ? '<button class="btn" disabled>✓ In the lobby</button>' : '<button class="btn go" id="qn-join" data-qnjoin="1">Join the lobby</button>') : T.phase === 'live' ? '<button class="btn go" id="qn-join" data-qnjoin="1">▶ Play now</button>' : (ui.qnSave && ui.qnSave.id === T.id ? '<button class="btn" id="qn-join" data-qnjoin="1">See the results</button>' : '');
+    return '<section class="twist-card qn-card' + (T.phase === 'live' ? ' live' : '') + '" aria-label="Friday Quiz Night"><div class="tw-h"><span class="tw-ic" aria-hidden="true">🎤</span><div><span class="label">Weekly live night</span><h3>Friday Quiz Night</h3></div></div><p>' + line + ' Ten questions for everyone at once, a live board, and prizes for the top three: ' + L.QN_PRIZES.map(function (v) { return N(L.price(S, v)); }).join(', ') + ' (once a week).</p>' +
+      (Qn && Qn.played ? '<div class="tw-meta"><span>🎤 Nights ' + Qn.played + '</span><span>🏆 Wins ' + Qn.wins + '</span><span>🥉 Podiums ' + Qn.podiums + '</span><span>⭐ Best ' + Qn.best + '/10</span></div>' : '') + (btn ? '<div class="inline">' + btn + '</div>' : '') + '</section>';
+  }
+  // The show opens by itself at 8 PM for anyone in the lobby, and a toast tells online players when the lobby opens.
+  setInterval(function () {
+    if (!S || !(S.rules >= 68)) return; var T = qnNow();
+    if (T.phase === 'lobby' && ui.qnToast !== T.id && online.room) { ui.qnToast = T.id; ui.toasts.push({ msg: '🎤 Friday Quiz Night starts at 8:00 PM. The lobby is open on the Do tab.', ok: true }); scheduleRender(); }
+    if (T.phase === 'live' && ui.qnJoined === T.id && !qn && !ui.qnLeft) qnOpen();
+    if ((T.phase === 'lobby' || T.phase === 'live') && ui.tab === 'do') scheduleRender();
+  }, 1000);
+
   /* ---------- the daily twist (rules 67) ---------- */
   // One mini-game a real day gets a changed rule (L.twistOf picks it from the Lagos date), on a seed everyone shares.
   // Three tries a day on this device; your best goes on a shared board (daily/{you}) that only counts today's rows.
@@ -4812,7 +4918,7 @@
     var home = acts.filter(function (a) { return a.atHome; });
     var place = acts.filter(function (a) { return !a.atHome; });
     var d = D.DISTRICTS[S.loc];
-    var html = '<div class="panel-h"><h2>In ' + esc(d.name) + '</h2><span class="muted">Sorted: open now first</span></div><div class="panel-b">' + keepCard() + tourCard() + serviceCard() + newsCard() + streakCard() + twistCard() + partyInvites() + visitView() + adviceView() + gemHere() + giftInbox();
+    var html = '<div class="panel-h"><h2>In ' + esc(d.name) + '</h2><span class="muted">Sorted: open now first</span></div><div class="panel-b">' + keepCard() + tourCard() + serviceCard() + newsCard() + streakCard() + qnCard() + twistCard() + partyInvites() + visitView() + adviceView() + gemHere() + giftInbox();
     var sortOpen = function (a, b) { return (a.disabled ? 1 : 0) - (b.disabled ? 1 : 0); };
     html += sickCard() + festCard('home') + yearFestCards('home') + dettyCard() + goalsCard();
     html += groupedActs(place, 'do');
@@ -6363,7 +6469,7 @@
     b.click();
   }, true);
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-need],[data-yfprog],[data-festprog],[data-theatrein],[data-racerun],[data-racevote],[data-huntfound],[data-welcomego],[data-signout],[data-venue],[data-venueclose],[data-venuefold],[data-venuetab],[data-venuesend],[data-tab],[data-go],[data-travel],[data-clear-sel],[data-act],[data-wait],[data-apply],[data-quit],[data-bank],[data-arrears],[data-move],[data-ajo],[data-loan],[data-repay],[data-buyb],[data-sellb],[data-visit],[data-buyp],[data-car],[data-choice],[data-copy],[data-new],[data-roll],[data-start],[data-import],[data-wonok],[data-repok],[data-copyshare],[data-sound],[data-postfame],[data-wed],[data-placecat],[data-place],[data-closeplace],[data-closeboard],[data-tripto],[data-ademoji],[data-adcolor],[data-adpost],[data-boardsel],[data-wplay],[data-wlife],[data-wclose],[data-wpost],[data-wrestart],[data-wresult],[data-homesel],[data-plotsel],[data-closepick],[data-buyplot],[data-irot],[data-istore],[data-isell],[data-idone],[data-iplace],[data-buyitem],[data-shopcat],[data-vehkind],[data-buyveh],[data-sellveh],[data-lookskin],[data-lookshape],[data-wear],[data-takeoff],[data-clothslot],[data-buycloth],[data-dealertab],[data-drive],[data-bondamt],[data-banktab],[data-buybond],[data-topup],[data-upb],[data-hmb],[data-fmb],[data-adplan],[data-adunsub],[data-picpay],[data-picsubmit],[data-picsponsor],[data-rvok],[data-rvno],[data-gem],[data-fly],[data-app],[data-wave],[data-visit2],[data-gift],[data-opengift],[data-tour],[data-quest],[data-famecity],[data-stock],[data-stockbuy],[data-stocksell],[data-streak],[data-party],[data-hirestaff],[data-firestaff],[data-buypet],[data-rehome],[data-hmo],[data-hmooff],[data-shopopen],[data-shoprestock],[data-shopads],[data-shopclose],[data-buyphone],[data-title],[data-partyplan],[data-joinparty],[data-partyact],[data-bell],[data-minigame],[data-danfodriver],[data-haggle],[data-hagoffer],[data-japa],[data-japaseen],[data-seaclose],[data-seaopen],[data-seago],[data-seapickfree],[data-seasize],[data-seabuy],[data-searelease],[data-srok],[data-srno],[data-setpref],[data-vote],[data-nysc],[data-lodge],[data-kid],[data-treat],[data-heir],[data-service],[data-interview],[data-ivsubmit],[data-build],[data-skit],[data-golive],[data-photooff],[data-phok],[data-phno],[data-govvote],[data-govmotto],[data-govrun],[data-govtab],[data-govplank],[data-govjoin],[data-govmate],[data-govprimary],[data-govcamp],[data-govconfirm],[data-ridemode],[data-shareplace],[data-deptab],[data-depcity],[data-depcabin],[data-flyclass],[data-flyjet],[data-chopper],[data-chopcity],[data-chatq],[data-chatopen],[data-chatsend],[data-chatmute],[data-closechat],[data-reportopen],[data-reportsend],[data-cvshare],[data-cvfor],[data-cvopen],[data-joinclub],[data-clubact],[data-hpbuild],[data-roomenter],[data-roomopen],[data-roomspot],[data-roomleave],[data-roomnight],[data-roomhang],[data-copytext],[data-shopbuy],[data-shopequip],[data-shopadult],[data-mappop],[data-mappopclose],[data-roomclose],[data-roomsend],[data-roomfold],[data-layer],[data-airportopen],[data-airportclose],[data-airportgo],[data-fidstab],[data-fishrod],[data-fishcast],[data-fishsell],[data-fishcook],[data-photo],[data-photoclose],[data-photosave],[data-photoretake],[data-cruisefold],[data-cruiseboard],[data-cruiseopen],[data-cruisespot],[data-cruiseleave],[data-cruiseclose],[data-decksend],[data-onb],[data-onbskin],[data-onbhair],[data-onbshape],[data-onbtrait],[data-onbgoal],[data-onbhome],[data-onbcity],[data-storysave],[data-newsread],[data-spsend],[data-spok],[data-spno],[data-spend],[data-spopen],[data-sfx],[data-ajocnew],[data-ajocjoin],[data-ajocleave],[data-pxsubmit],[data-gradok],[data-ideakind],[data-ideasend],[data-lagoon],[data-storyshare],[data-onbcloth],[data-wwset],[data-wwextra],[data-wwbook],[data-wwhold],[data-wwopen],[data-huntrow],[data-huntlisten],[data-citymenu],[data-moremenu],[data-metab],[data-musicplay],[data-radiostyle],[data-radion],[data-radiobook],[data-searent],[data-celebok],[data-nightmode],[data-course],[data-arcade],[data-btq],[data-btqtab],[data-btqclose],[data-btqclear],[data-btqbuy],[data-flix],[data-adsboard],[data-adopt],[data-bae],[data-unbae],[data-relok],[data-spacetab],[data-spaceform],[data-spacego],[data-spacejoin],[data-spaceleave],[data-spaceend],[data-spacesend],[data-chipsdd],[data-psoc],[data-talk],[data-talkopen],[data-talksend],[data-peace],[data-seg],[data-fullscreen],[data-tourreplay],[data-newconfirm],[data-pinvite],[data-paybox],[data-paysend],[data-giftok],[data-propclose],[data-stepout],[data-callmum],[data-crewpick],[data-crewadd],[data-crewdel],[data-goalset],[data-bettab],[data-betleague],[data-betpick],[data-betplace],[data-hilo],[data-scopen],[data-phoneopen],[data-phoneclose],[data-workok],[data-pinok],[data-pincancel],[data-pinset],[data-pinoff],[data-pinsetup],[data-shtask],[data-shskip],[data-shleave],[data-roompeer],[data-roomhome],[data-talkto],[data-voiceplay],[data-flyvia],[data-actgrp],[data-wkeep],[data-recapok],[data-notifyask],[data-bgpick],[data-bgcpu],[data-bglevel],[data-bghost],[data-bgjoin],[data-bgstart],[data-bgleave],[data-bgroll],[data-bgpass],[data-bgagain],[data-lnshare],[data-cook],[data-newsx],[data-svcx],[data-pwinstall],[data-pwservice],[data-pwsell],[data-groc],[data-decor],[data-perk],[data-gendismiss],[data-fm],[data-papers],[data-duelask],[data-twistplay],[data-twistopen]');
+    var t = e.target.closest('[data-need],[data-yfprog],[data-festprog],[data-theatrein],[data-racerun],[data-racevote],[data-huntfound],[data-welcomego],[data-signout],[data-venue],[data-venueclose],[data-venuefold],[data-venuetab],[data-venuesend],[data-tab],[data-go],[data-travel],[data-clear-sel],[data-act],[data-wait],[data-apply],[data-quit],[data-bank],[data-arrears],[data-move],[data-ajo],[data-loan],[data-repay],[data-buyb],[data-sellb],[data-visit],[data-buyp],[data-car],[data-choice],[data-copy],[data-new],[data-roll],[data-start],[data-import],[data-wonok],[data-repok],[data-copyshare],[data-sound],[data-postfame],[data-wed],[data-placecat],[data-place],[data-closeplace],[data-closeboard],[data-tripto],[data-ademoji],[data-adcolor],[data-adpost],[data-boardsel],[data-wplay],[data-wlife],[data-wclose],[data-wpost],[data-wrestart],[data-wresult],[data-homesel],[data-plotsel],[data-closepick],[data-buyplot],[data-irot],[data-istore],[data-isell],[data-idone],[data-iplace],[data-buyitem],[data-shopcat],[data-vehkind],[data-buyveh],[data-sellveh],[data-lookskin],[data-lookshape],[data-wear],[data-takeoff],[data-clothslot],[data-buycloth],[data-dealertab],[data-drive],[data-bondamt],[data-banktab],[data-buybond],[data-topup],[data-upb],[data-hmb],[data-fmb],[data-adplan],[data-adunsub],[data-picpay],[data-picsubmit],[data-picsponsor],[data-rvok],[data-rvno],[data-gem],[data-fly],[data-app],[data-wave],[data-visit2],[data-gift],[data-opengift],[data-tour],[data-quest],[data-famecity],[data-stock],[data-stockbuy],[data-stocksell],[data-streak],[data-party],[data-hirestaff],[data-firestaff],[data-buypet],[data-rehome],[data-hmo],[data-hmooff],[data-shopopen],[data-shoprestock],[data-shopads],[data-shopclose],[data-buyphone],[data-title],[data-partyplan],[data-joinparty],[data-partyact],[data-bell],[data-minigame],[data-danfodriver],[data-haggle],[data-hagoffer],[data-japa],[data-japaseen],[data-seaclose],[data-seaopen],[data-seago],[data-seapickfree],[data-seasize],[data-seabuy],[data-searelease],[data-srok],[data-srno],[data-setpref],[data-vote],[data-nysc],[data-lodge],[data-kid],[data-treat],[data-heir],[data-service],[data-interview],[data-ivsubmit],[data-build],[data-skit],[data-golive],[data-photooff],[data-phok],[data-phno],[data-govvote],[data-govmotto],[data-govrun],[data-govtab],[data-govplank],[data-govjoin],[data-govmate],[data-govprimary],[data-govcamp],[data-govconfirm],[data-ridemode],[data-shareplace],[data-deptab],[data-depcity],[data-depcabin],[data-flyclass],[data-flyjet],[data-chopper],[data-chopcity],[data-chatq],[data-chatopen],[data-chatsend],[data-chatmute],[data-closechat],[data-reportopen],[data-reportsend],[data-cvshare],[data-cvfor],[data-cvopen],[data-joinclub],[data-clubact],[data-hpbuild],[data-roomenter],[data-roomopen],[data-roomspot],[data-roomleave],[data-roomnight],[data-roomhang],[data-copytext],[data-shopbuy],[data-shopequip],[data-shopadult],[data-mappop],[data-mappopclose],[data-roomclose],[data-roomsend],[data-roomfold],[data-layer],[data-airportopen],[data-airportclose],[data-airportgo],[data-fidstab],[data-fishrod],[data-fishcast],[data-fishsell],[data-fishcook],[data-photo],[data-photoclose],[data-photosave],[data-photoretake],[data-cruisefold],[data-cruiseboard],[data-cruiseopen],[data-cruisespot],[data-cruiseleave],[data-cruiseclose],[data-decksend],[data-onb],[data-onbskin],[data-onbhair],[data-onbshape],[data-onbtrait],[data-onbgoal],[data-onbhome],[data-onbcity],[data-storysave],[data-newsread],[data-spsend],[data-spok],[data-spno],[data-spend],[data-spopen],[data-sfx],[data-ajocnew],[data-ajocjoin],[data-ajocleave],[data-pxsubmit],[data-gradok],[data-ideakind],[data-ideasend],[data-lagoon],[data-storyshare],[data-onbcloth],[data-wwset],[data-wwextra],[data-wwbook],[data-wwhold],[data-wwopen],[data-huntrow],[data-huntlisten],[data-citymenu],[data-moremenu],[data-metab],[data-musicplay],[data-radiostyle],[data-radion],[data-radiobook],[data-searent],[data-celebok],[data-nightmode],[data-course],[data-arcade],[data-btq],[data-btqtab],[data-btqclose],[data-btqclear],[data-btqbuy],[data-flix],[data-adsboard],[data-adopt],[data-bae],[data-unbae],[data-relok],[data-spacetab],[data-spaceform],[data-spacego],[data-spacejoin],[data-spaceleave],[data-spaceend],[data-spacesend],[data-chipsdd],[data-psoc],[data-talk],[data-talkopen],[data-talksend],[data-peace],[data-seg],[data-fullscreen],[data-tourreplay],[data-newconfirm],[data-pinvite],[data-paybox],[data-paysend],[data-giftok],[data-propclose],[data-stepout],[data-callmum],[data-crewpick],[data-crewadd],[data-crewdel],[data-goalset],[data-bettab],[data-betleague],[data-betpick],[data-betplace],[data-hilo],[data-scopen],[data-phoneopen],[data-phoneclose],[data-workok],[data-pinok],[data-pincancel],[data-pinset],[data-pinoff],[data-pinsetup],[data-shtask],[data-shskip],[data-shleave],[data-roompeer],[data-roomhome],[data-talkto],[data-voiceplay],[data-flyvia],[data-actgrp],[data-wkeep],[data-recapok],[data-notifyask],[data-bgpick],[data-bgcpu],[data-bglevel],[data-bghost],[data-bgjoin],[data-bgstart],[data-bgleave],[data-bgroll],[data-bgpass],[data-bgagain],[data-lnshare],[data-cook],[data-newsx],[data-svcx],[data-pwinstall],[data-pwservice],[data-pwsell],[data-groc],[data-decor],[data-perk],[data-gendismiss],[data-fm],[data-papers],[data-duelask],[data-twistplay],[data-twistopen],[data-qnjoin]');
     if (!t || t.disabled) return;
     var ds = t.dataset;
     // Transaction PIN: money-out buttons ask for it first (then it stays unlocked for 5 minutes).
@@ -6645,6 +6751,7 @@
       var wt = CH.canSend(online.sentTimes, Date.now(), online.blocked); if (wt) { ui.spaceWhy = wt; render(); return; } ui.spaceWhy = ''; online.sentTimes = online.sentTimes.concat([Date.now()]).slice(-12);
       online.spaceChat = (online.spaceChat || []).concat([{ space: ui.inSpace, by: online.me || 'me', text: cr.text, at: Date.now() }]).slice(-40);
       if (online.room) online.room.emit('deck', { space: ui.inSpace, text: cr.text }).catch(function () {}); render(); return; }
+    if (ds.qnjoin) { ui.qnLeft = false; qnJoin(); return; }
     if (ds.twistplay) { twistPlay(); return; }
     if (ds.twistopen) { ui.twistOpen = !ui.twistOpen; render(); return; }
     if (ds.duelask) { var dk = ds.duelask.split(':'); duelAsk(dk.slice(1).join(':'), dk[0]); return; }
