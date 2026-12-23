@@ -330,7 +330,7 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
             _p(f"<font face='Courier' size='6.5'>{escape(f.rule_id)}</font><br/>{f.confidence} confidence"
                + (f"<br/>{_review_note(f)}" if _review_note(f) else ""), SMALL),
         ])
-    story.append(_table(rows, [7 * mm, 15 * mm, 13 * mm, 24 * mm, 66 * mm, 49 * mm]))
+    story.append(_table(rows, [7 * mm, 15 * mm, 17 * mm, 24 * mm, 66 * mm, 45 * mm]))
     if len(findings) > TOP_N:
         story.append(_p(f"All {len(findings)} findings, with evidence, are in findings.jsonl and cbom.json.", NOTE))
 
