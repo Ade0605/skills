@@ -1,0 +1,363 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:fa985a6d-100e-462e-b716-151a7fddd8d4",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-23T13:05:47+00:00",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "qready-prototype",
+          "version": "0.0.1"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "asset",
+      "name": "RC-7 radio controller (fictional)"
+    }
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/aes",
+      "name": "AES",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "block-cipher",
+          "nistQuantumSecurityLevel": 1
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "rc7-update-4.2.zip!/rc7-4.2.img",
+            "additionalContext": "qr.bin.aes-sbox"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "weakened"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "3.20"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/ecc-p-256",
+      "name": "ECC-P-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "nistQuantumSecurityLevel": 0,
+          "parameterSetIdentifier": "P-256"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "rc7-update-4.2.zip!/rc7-4.2.img!/@0x3040",
+            "additionalContext": "qr.bin.p256"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "8.00"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/ecdh",
+      "name": "ECDH",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "rc7-update-4.2.zip!/rc7-4.2.img!/@0x3040",
+            "additionalContext": "qr.bin.sym-ecdh"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "8.00"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/ecdsa",
+      "name": "ECDSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "rc7-update-4.2.zip!/rc7-4.2.img!/@0x3040",
+            "additionalContext": "qr.bin.sym-ecdsa"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "8.00"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/ecdsa-secp256r1",
+      "name": "ECDSA-secp256r1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "nistQuantumSecurityLevel": 0,
+          "parameterSetIdentifier": "secp256r1"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "rc7-update-4.2.zip!/rc7-4.2.img!/@0x3040",
+            "additionalContext": "qr.bin.certificate"
+          },
+          {
+            "location": "rc7-update-4.2.zip!/rc7-4.2.img!/@0x3040",
+            "additionalContext": "qr.bin.private-key"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "8.00"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/rsa",
+      "name": "RSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "rc7-update-4.2.zip!/rc7-4.2.img!/@0x3040",
+            "additionalContext": "qr.bin.sym-rsa"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "8.00"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/rsa-2048",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "nistQuantumSecurityLevel": 0,
+          "parameterSetIdentifier": "2048"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "rc7-update-4.2.zip!/rc7-4.2.img",
+            "additionalContext": "qr.bin.public-key"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "8.00"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/sha-1",
+      "name": "SHA-1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "rc7-update-4.2.zip!/rc7-4.2.img!/@0x3040",
+            "additionalContext": "qr.bin.sym-sha1"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "8.00"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/sha-256",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "nistQuantumSecurityLevel": 2
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "rc7-update-4.2.zip!/rc7-4.2.img",
+            "additionalContext": "qr.bin.sha256-k"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "weakened"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "3.20"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/mbed-tls-2.28.8",
+      "name": "mbed TLS 2.28.8",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "library",
+          "nistQuantumSecurityLevel": 0,
+          "parameterSetIdentifier": "2.28.8"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "rc7-update-4.2.zip!/rc7-4.2.img!/@0x3040",
+            "additionalContext": "qr.bin.lib-mbedtls"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "unknown"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "2.24"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/unchecked-content",
+      "name": "unchecked content",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "other",
+          "nistQuantumSecurityLevel": 0
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "rc7-update-4.2.zip!/rc7-4.2.img@0x5000",
+            "additionalContext": "qr.bin.unopened"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "unknown"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "2.24"
+        }
+      ]
+    }
+  ]
+}

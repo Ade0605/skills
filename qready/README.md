@@ -34,6 +34,7 @@ Without installing, `python3 -m qready ...` works the same from inside `qready/`
 | `--endpoint` | Probe a live server: `tls://host:port` or `ssh://host:port` (repeatable; the folder is then optional) | none |
 | `--timeout` | Seconds per endpoint probe | 8 |
 | `--no-snippets` | Keep no code snippets in the evidence | off |
+| `--no-binaries` | Skip compiled code and firmware images | off (binaries are scanned) |
 | `--key` | Collector signing key (created on first use) | `~/.qready/collector_mldsa65.key` |
 | `--out` | Empty output folder | required |
 
@@ -126,7 +127,7 @@ Rules the tool enforces:
 - **Fresh evidence (v0.9 7.4).** A certificate whose latest evidence is more than 120 days old counts as `suspended` ("no fresh evidence since ..."), with no register entry needed. A clean rescan reinstates it. A rescan that shows a new critical weakness records the suspension.
 - **Withdrawal (v0.9 7.5).** `register withdraw` needs a reason and is final: a withdrawn certificate cannot be surveyed or reinstated.
 - **Disclosed exceptions (v0.9 8.3).** A certificate states how many legacy exceptions are in force and when the last one ends. An assessment records the risk-model version it used (Annex B.3).
-- **Binary components (v0.9 5.3).** The application can list `"binary_components": [{"name", "product", "evidence"}]`. A component counts as unknown cryptography, and blocks level 5, until `evidence` names a bundle in the assessment.
+- **Binary components (v0.9 5.3).** The application can list `"binary_components": [{"name", "product", "evidence", "sha384"}]`. A component counts as unknown cryptography, and blocks level 5, until `evidence` names a bundle in the assessment. If the component gives the SHA-384 of its shipped image, that bundle must have scanned exactly that file (it is listed in the bundle's signed `binaries.json`) and read all of it: an image with a partition Q-Ready could not open still counts as unknown.
 - **Tamper-evident register.** `register.jsonl` is append-only. Each entry is signed with ML-DSA-65 and holds the hash of the one before it. Changing, reordering or removing an entry breaks `register verify`, and only the register's own issuer key can add to it. `index.html` is the public view: holder, scope, level, dates and status.
 
 Certificates are valid for two years. Assessments, certificates and register entries are JSON. Each carries its signer's role, key ID and public key, and is checked against a key you pin.
@@ -180,7 +181,22 @@ P runs from 0 to 10. The bands are Critical (4 or more), High (2 to 3.99), Mediu
 
 ## What it detects
 
-There are about 75 rules covering Python, Java/Kotlin, Go, C/C++ (OpenSSL), JavaScript/TypeScript and C#, plus private keys committed to source. They cover RSA, ECC, ECDSA, ECDH, EdDSA, X25519, DH, DSA, MD5, SHA-1, SHA-256, AES, legacy TLS, and the post-quantum ML-KEM, ML-DSA and X25519MLKEM768. A certificate scanner reads PEM and DER certificates.
+There are about 75 rules covering Python, Java/Kotlin, Go, C/C++ (OpenSSL), JavaScript/TypeScript and C#, plus private keys committed to source. They cover RSA, ECC, ECDSA, ECDH, EdDSA, X25519, DH, DSA, MD5, SHA-1, SHA-256, AES, legacy TLS, and the post-quantum ML-KEM, ML-DSA and X25519MLKEM768. A certificate scanner reads PEM and DER certificates, and a binary scanner reads compiled code and firmware images (see below).
+
+### Binaries and firmware
+
+Source scanning cannot see code a supplier ships only as a binary, so `qr scan` also reads compiled files: shared libraries, executables, object files and firmware images, by extension or because the file is not text. Images, documents, fonts and certificate files are left to the other scanners. It looks for four kinds of evidence:
+
+- **Algorithm constants.** Tables an implementation cannot do without: the AES S-box, SHA-256, SHA-512 and SHA-3 round constants, the P-256, P-384, P-521, secp256k1 and Curve25519/Ed25519 parameters, and the NTT roots of ML-KEM and ML-DSA. The NTT roots are computed from their definitions in every encoding common implementations use, and the tests check them against the tables published in the reference implementations. MD5 and SHA-1 are often compiled into instructions rather than tables, so they count when most of their constants are present. Constants survive stripping, so they find cryptography in firmware with no symbol table.
+- **Library versions:** OpenSSL, LibreSSL, BoringSSL, mbed TLS, wolfSSL, GnuTLS, libgcrypt, liboqs. OpenSSL is scored against 3.5.0, the first release with ML-KEM and ML-DSA; for the others the version is reported for an assessor to check.
+- **API names** left in symbol tables and strings, for example `RSA_sign`, `mbedtls_ecdh_calc_secret`, `wc_ecc_sign_hash`, `OQS_KEM_ml_kem_768_keypair` or the `X25519MLKEM768` TLS group, and DER algorithm identifiers (OIDs) outside any key or certificate.
+- **Embedded keys and certificates.** PEM and DER certificates and public keys, and PEM private keys with a key body (a parser's bare header string is not a key). A public key in firmware often verifies updates or secure boot, so its fix hint says what a forged signature would let an attacker do. A private key in firmware is shared by every device that runs it. Of a private key only its header line is kept; the key is parsed in memory only to name its algorithm and size.
+
+It opens the containers firmware ships in: zip, tar, gzip, xz/LZMA, bzip2, U-Boot uImage, cpio, Intel HEX and Motorola S-record, and compressed streams found inside a raw flash image. A finding's location shows the path through them, for example `rc7-update-4.2.zip!/rc7-4.2.img!/@0x3040` (the gzip stream at offset 0x3040 of the image). What it cannot open (SquashFS, CramFS, UBI, or data that looks encrypted) becomes an `unchecked content` finding with unknown status, so a gap in coverage shows in the report instead of passing as clean. Each scan writes `binaries.json`, signed with the rest of the bundle, listing every binary read, its SHA-384, how many members were unpacked and whether all of it could be read.
+
+One finding is made per rule per file. A constant table or symbol shows that an algorithm is implemented in that file, not that the product calls it, so the fix hint says to find the calling code. Use `--component-kind firmware` (5 years to migrate) or `hardware` (10) so the score reflects how long a device in the field takes to change.
+
+Tested against the system's OpenSSL 3.0.13 and GnuTLS 3.8.3 libraries and the `cryptography` package's bundled OpenSSL 4.0.2 (which has ML-KEM, ML-DSA and SLH-DSA): every finding was a real use, and `/bin/ls` gave none. GnuTLS turned out to have ten private keys built in, which the scanner reported (it also skipped the bare header strings GnuTLS's PEM parser uses). `examples/firmware/build_image.py` builds a fictional update package for a fictional vendor; `examples/firmware/sample/` is its signed scan (the image itself is not kept, because it holds a generated private key).
 
 ### Dependencies
 
@@ -265,10 +281,10 @@ A classical key exchange in the same file as ML-KEM is treated as half of a hybr
 - Pattern matching cannot see algorithms chosen at runtime or hidden inside in-house wrappers. A key size passed in as a function argument is reported as unknown.
 - The configuration scanner reads files only: it cannot see installed versions, `Include` chains or settings passed on the command line.
 - An endpoint probe records one reply at scan time, seen from where the scan ran: a proxy or load balancer in the path can change it.
-- Binary scanning is not built yet (engineering spec v0.1).
+- Binary scanning finds standard tables, symbols, version strings, keys and certificates. A binary written without them (an in-house cipher, tables computed at start-up, obfuscated or encrypted code) can hide its cryptography. It does not disassemble code, so it cannot tell whether the product calls an algorithm a library implements. SquashFS, CramFS and UBI images and encrypted firmware are reported as unchecked, not opened.
 - Dependency findings name the library, not the code path that reaches it: whether the project calls the classical functions of a transitive library is not checked.
 - Review decisions are single-assessor: there is no second sign-off or approval workflow yet, and the reviewer name is free text, not an authenticated identity.
-- QRbD certification is a prototype of the QRbD v0.9 consultation draft, not an accredited scheme. The standard has not been through a steering group. One issuer key signs both certificates and register entries, and it is a file, not held in an HSM. Names of assessors and panel members are free text. Requirements the tool cannot see, such as the abstraction layer and the swap test, are checked only as declared references for the assessor to examine. Some v0.9 rules are left to people, not the tool: notifying a change of scope (7.6), appeals against a suspension (6.6 covers refusals only in the tool), assessor competence (6.5), and the default schedule's "level 3 at contract award" (10.2), which a programme file can only express as a date. The tool cannot find binary components by itself: they count only if the application declares them.
+- QRbD certification is a prototype of the QRbD v0.9 consultation draft, not an accredited scheme. The standard has not been through a steering group. One issuer key signs both certificates and register entries, and it is a file, not held in an HSM. Names of assessors and panel members are free text. Requirements the tool cannot see, such as the abstraction layer and the swap test, are checked only as declared references for the assessor to examine. Some v0.9 rules are left to people, not the tool: notifying a change of scope (7.6), appeals against a suspension (6.6 covers refusals only in the tool), assessor competence (6.5), and the default schedule's "level 3 at contract award" (10.2), which a programme file can only express as a date. Certification cannot find undeclared binary components: they count only if the application declares them, although a scan lists every binary it read in `binaries.json`.
 - Findings in test code are labelled and ranked below production code at the same score, but they are not excluded.
 
 ## Tests
@@ -288,6 +304,7 @@ The tests cover:
 - the review round trip: IDs stable across line moves, sheet validation, score effects, the CLI flow, carry-forward, and refusal of tampered scans or unknown IDs;
 - endpoint probes against local TLS servers and a fake SSH server, and an endpoint-only scan through the CLI;
 - certificate parsing;
+- binary scanning: each constant table, ML-KEM and ML-DSA NTT roots checked against the reference implementations' published tables, library versions, symbols and parameter sets, embedded certificates and keys (with no key material in the output and no duplicate from a certificate's own key), a bare PEM header, nested containers (zip, xz, tar), Intel HEX and S-record, unreadable and encrypted content, files that are not binaries, the fictional firmware package end to end through the CLI, `--no-binaries`, the signed inventory carried through a review, and binary-component evidence pinned by SHA-384;
 - SSH and TLS configuration files;
 - hybrid detection;
 - the supply-chain view: inheritance through the tree, the no-cryptography exemption and the two ways it lapses, scope gaps, unregistered claims, fix windows, expiry, shared cryptography, determinism, refusal of a tampered register, and programme validation including cycles;
@@ -305,6 +322,7 @@ qready/
     scanners/pki.py   certificate scanner
     scanners/config.py SSH and TLS configuration scanner
     scanners/deps.py  dependency manifest scanner
+    scanners/binary.py compiled code and firmware scanner
     probe.py          live TLS and SSH endpoint probe
     review.py         finding IDs, review sheet, applying decisions
     risk.py           P = I x V x U, three scenarios
@@ -315,5 +333,6 @@ qready/
     supply.py         a prime's supply-chain view over the register
     cli.py            the qr command
   examples/qrbd/      a fictional applicant and product for the certification flow
+  examples/firmware/  a fictional firmware update package and its signed scan
   tests/
 ```

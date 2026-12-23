@@ -111,7 +111,7 @@ def _review_summary(all_findings: list[Finding]) -> tuple[str, str]:
 
 
 SOURCES = (("code", "Source code"), ("pki", "Certificates"), ("config", "Configuration files"),
-           ("deps", "Dependencies"), ("endpoint", "Live endpoints"))
+           ("deps", "Dependencies"), ("binary", "Binaries and firmware"), ("endpoint", "Live endpoints"))
 MUTED = colors.HexColor("#667085")
 TILE_BG = colors.HexColor("#f2f4f7")
 BIG = ParagraphStyle("big", parent=BODY, fontSize=22, leading=26, textColor=INK)
@@ -365,12 +365,15 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
                  + (f" This bundle applies an assessor review to scan bundle <font face='Courier'>{escape(parent)}"
                     "</font>, which is left unchanged; the review sheet is included as reviews.csv." if parent else "")),
               CondPageBreak(30 * mm), _p("Limitations of this prototype", H2),
-              _p("Pattern matching cannot see crypto chosen at runtime, wrapped in in-house libraries, or inside "
-                 "compiled binaries. Configuration files are read as files: installed versions and Include chains "
-                 "are not followed. Dependency findings name a library, declared or transitive, not the code "
-                 "path that reaches it. Endpoint probes record one server reply at scan time, as seen from where "
-                 "the scan ran (a proxy or load balancer in the path can change it). Binary scanning and "
-                 "multi-assessor sign-off are planned for later versions (engineering spec v0.1).", NOTE)]
+              _p("Pattern matching cannot see crypto chosen at runtime or wrapped in in-house libraries. "
+                 "Configuration files are read as files: installed versions and Include chains are not "
+                 "followed. Dependency findings name a library, declared or transitive, not the code path that "
+                 "reaches it. Binary findings show that an algorithm is implemented or a key is present in a "
+                 "file, not that the product calls it; a binary written without standard tables or symbols can "
+                 "hide its cryptography, and anything listed as unchecked content was not read. Endpoint probes "
+                 "record one server reply at scan time, as seen from where the scan ran (a proxy or load "
+                 "balancer in the path can change it). Multi-assessor sign-off is planned for a later version.",
+                 NOTE)]
 
     doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=16 * mm, bottomMargin=16 * mm,

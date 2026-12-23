@@ -149,6 +149,8 @@ class Bundle:
         self.review = self.manifest["options"].get("review") or {}
         self.exposure = self.manifest["options"]["asset_profile"]["exposure"]
         self.secrecy_years = self.manifest["options"]["asset_profile"]["secrecy_years"]
+        inv = self.path / "binaries.json"  # signed with the bundle: the binaries this scan read
+        self.binaries = json.loads(inv.read_text(encoding="utf-8")) if inv.exists() else []
 
     @property
     def live(self) -> list[Finding]:
@@ -163,10 +165,12 @@ class Bundle:
 def resample(bundle: Bundle, path: Path) -> dict:
     """Re-run discovery on the source the bundle came from; report findings the bundle does not hold."""
     from . import review
-    from .scanners import code, config, deps, pki
+    from .scanners import binary, code, config, deps, pki
     path = Path(path)
     found = code.scan(path, snippets=False) + pki.scan(path) + config.scan(path, snippets=False) \
         + deps.scan(path, snippets=False)
+    if bundle.manifest["options"].get("binaries", False):
+        found += binary.scan(path, snippets=False)
     review.assign_ids(found, path)
     held = {f.id for f in bundle.findings}
     missing = sorted({f.id for f in found} - held)
@@ -276,14 +280,28 @@ def evaluate(app: dict, bundles: list[Bundle], on: date, samples: list[dict],
 
 
 def binary_gaps(app: dict, bundles: list[Bundle]) -> list[str]:
-    """Declared binary or firmware components with no evidence of their own (v0.9 5.3): unknown status."""
-    assets = {b.asset for b in bundles}
+    """Declared binary or firmware components with no evidence of their own (v0.9 5.3): unknown status.
+
+    `evidence` names the bundle that covers the component: a scan of its source, or a binary scan of
+    the shipped image. If the component also gives the image's `sha384`, that bundle must have
+    scanned exactly that file and read every part of it."""
+    by_asset = {b.asset: b for b in bundles}
     out = []
     for c in app.get("binary_components", []):
         if not c.get("name"):
             raise ValueError("every binary component needs a name")
-        if c.get("evidence") not in assets:
-            out.append(f"{c['name']}" + (f" in {c['product']}" if c.get("product") else ""))
+        label = f"{c['name']}" + (f" in {c['product']}" if c.get("product") else "")
+        bundle = by_asset.get(c.get("evidence"))
+        if bundle is None:
+            out.append(label)
+            continue
+        want = (c.get("sha384") or "").lower()
+        if want:
+            seen = [b for b in bundle.binaries if b.get("sha384") == want]
+            if not seen:
+                out.append(f"{label} (evidence {bundle.asset} did not scan an image with that SHA-384)")
+            elif not all(b.get("complete") for b in seen):
+                out.append(f"{label} (evidence {bundle.asset} could not read all of the image)")
     return out
 
 

@@ -30,7 +30,7 @@ from pathlib import Path
 
 from . import __version__, cbom, certify, evidence, probe, report, review, risk, supply
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, AssetProfile, Finding
-from .scanners import code, config, deps, pki
+from .scanners import binary, code, config, deps, pki
 
 
 def _cmd_keygen(args) -> int:
@@ -67,12 +67,18 @@ def _cmd_scan(args) -> int:
 
     snippets = not args.no_snippets
     findings = []
+    extra_binaries = None
     if target is not None:
         findings += (code.scan(target, snippets=snippets) + pki.scan(target)
                      + config.scan(target, snippets=snippets) + deps.scan(target, snippets=snippets))
+        if not args.no_binaries:
+            inventory: list[dict] = []
+            findings += binary.scan(target, snippets=snippets, inventory=inventory)
+            if inventory:
+                extra_binaries = json.dumps(inventory, indent=2) + "\n"
     findings += probe.scan(endpoints, timeout=args.timeout)
     review.assign_ids(findings, target)
-    extra = {}
+    extra = {"binaries.json": extra_binaries} if extra_binaries else {}
     if args.reviews:
         sheet = Path(args.reviews).read_text(encoding="utf-8")
         counts = review.apply(findings, review.read_sheet(sheet))
@@ -82,7 +88,8 @@ def _cmd_scan(args) -> int:
 
     label = ", ".join(([target.resolve().name] if target else []) + endpoints)
     meta = {"target": label, "commit": evidence.git_commit(target) if target else None}
-    options = {"snippets": snippets, "as_of": as_of.isoformat(), "model_version": risk.MODEL_VERSION,
+    options = {"snippets": snippets, "binaries": not args.no_binaries, "as_of": as_of.isoformat(),
+               "model_version": risk.MODEL_VERSION,
                "asset_profile": {"impact": asset.impact, "secrecy_years": asset.secrecy_years,
                                  "exposure": asset.exposure, "component_kind": asset.component_kind}}
     manifest = _emit(out, findings, asset, as_of, meta, key, started, options, target, endpoints, extra)
@@ -162,8 +169,11 @@ def _cmd_apply_review(args) -> int:
     options = dict(opts, model_version=risk.MODEL_VERSION,
                    review={k: counts.get(k, 0) for k in ("reviewed", "total", *review.DECISIONS, "exposure")})
     meta = {"target": label, "commit": tgt.get("git_commit")}
+    extra = {"reviews.csv": sheet}
+    if (scan_dir / "binaries.json").exists():  # verified with the parent bundle above
+        extra["binaries.json"] = (scan_dir / "binaries.json").read_text(encoding="utf-8")
     new = _emit(out, findings, asset, as_of, meta, key, datetime.now(timezone.utc), options,
-                tgt.get("locator"), tgt.get("endpoints", []), {"reviews.csv": sheet}, parent)
+                tgt.get("locator"), tgt.get("endpoints", []), extra, parent)
     print(f"Applied {counts.get('reviewed', 0)} decisions and {counts.get('exposure', 0)} exposure overrides "
           f"to {counts['total']} findings")
     _print_summary(label, findings, out, new)
@@ -355,6 +365,8 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--component-kind", choices=tuple(DEFAULT_MIGRATION_YEARS), default="application")
     sc.add_argument("--as-of", help="score as of this date, YYYY-MM-DD (default today)")
     sc.add_argument("--no-snippets", action="store_true", help="do not keep code snippets in the evidence")
+    sc.add_argument("--no-binaries", action="store_true",
+                    help="skip compiled code and firmware images (they are scanned by default)")
     sc.add_argument("--key", default=str(evidence.DEFAULT_KEY))
     sc.add_argument("--out", required=True, help="empty output folder")
     sc.add_argument("--reviews", help="review sheet from an earlier scan: carry its decisions forward by finding ID")

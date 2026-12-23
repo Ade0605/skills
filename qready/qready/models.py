@@ -46,7 +46,7 @@ class Finding:
     """One sighting of one crypto use, linked to the evidence that proves it."""
 
     rule_id: str
-    module: str  # code | pki | config | deps
+    module: str  # code | pki | config | deps | binary | endpoint
     algorithm: str
     primitive: str
     quantum_status: str
@@ -74,7 +74,7 @@ class Finding:
 
     @property
     def label(self) -> str:
-        if self.module == "deps" and self.params:
+        if self.params and (self.module == "deps" or self.primitive == "library"):
             return f"{self.algorithm} {self.params}"  # a library and its version
         return f"{self.algorithm}-{self.params}" if self.params else self.algorithm
 

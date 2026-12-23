@@ -371,7 +371,7 @@ def build_pdf(path: Path, view: dict) -> None:
                                            if r["limited_by"] else "")
         ex = r["exemption"]
         ex_note = (f"<br/><i>No crypto: {escape(ex['reason'])}</i>" if ex["applies"] else
-                   f"<br/><font color='#b42318'>Exemption void</font>" if ex["problem"] else "")
+                   "<br/><font color='#b42318'>Exemption void</font>" if ex["problem"] else "")
         rows.append([_p(f"{indent}<b>{escape(r['name'])}</b><br/><font color='#667085'>"
                         f"{escape(', '.join(r['supplies']))}</font>{ex_note}", SMALL),
                      str(r["criticality"]), _p(cert, SMALL), str(r["own_level"]), _p(eff, SMALL),
