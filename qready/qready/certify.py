@@ -1,7 +1,7 @@
 """QRbD certification: assessment, panel decision, certificate, public register and surveillance.
 
-This is the "someone independent has to prove it" half of Q-Ready. It follows the business plan's
-"How a certificate is issued":
+This is the "someone independent has to prove it" half of Q-Ready. It implements the QRbD v0.9
+consultation draft (sections 4 to 8), which grew out of the business plan's "How a certificate is issued":
 
 1. Scope. The applicant writes an application (JSON): products in scope, level sought, owner, policy,
    data classes, agility evidence, legacy exceptions, suppliers and who advised them.
@@ -15,13 +15,16 @@ This is the "someone independent has to prove it" half of Q-Ready. It follows th
    rewrites its public index.html, so buyers can check scope, level, expiry and status.
 6. Surveillance. `qr surveil` compares a fresh scan with the certified baseline. A new critical,
    quantum-broken finding opens a 90-day fix window; if it is still there after the window, the
-   certificate is suspended. A clean rescan closes the window or reinstates the certificate.
+   certificate is suspended. A clean rescan closes the window or reinstates the certificate. Every run
+   is recorded; a certificate with no fresh evidence for 120 days counts as suspended (v0.9 7.4).
+7. Withdrawal and appeal. `qr register withdraw` ends a certificate for good (v0.9 7.5). A refused
+   applicant may appeal within 30 days to a panel with no member from the refusal (v0.9 6.6).
 
 Conflict-of-interest rules enforced here: no assessor or panel member who advised the applicant in the
 24 months before the assessment, and the panel member is never the assessor.
 
 Prototype limits: one issuer key signs both certificates and register entries; keys are files, not
-HSM-held; the level requirements are the business plan's draft and have not been through a steering group.
+HSM-held; QRbD v0.9 is a consultation draft that has not been through a steering group or accreditation.
 """
 
 from __future__ import annotations
@@ -36,15 +39,17 @@ from pathlib import Path
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric import mldsa
 
-from . import evidence
+from . import evidence, risk
 from .models import Finding
 
-STANDARD = "QRbD v1.0 (prototype draft)"
+STANDARD = "QRbD v0.9 (consultation draft)"
 LEVELS = {1: "Aware", 2: "Inventoried", 3: "Agile", 4: "Migrated", 5: "Quantum-native"}
 VALID_YEARS = 2
 EVIDENCE_MAX_AGE_DAYS = 90
 COI_MONTHS = 24
 FIX_WINDOW_DAYS = 90
+EVIDENCE_LAPSE_DAYS = 120  # v0.9 7.4: no fresh evidence for this long and the certificate counts as suspended
+APPEAL_DAYS = 30  # v0.9 6.6
 LEGACY_EXCEPTION_LATEST = date(2031, 12, 31)  # NCSC: priority systems migrated by 2031
 KEY_EXCHANGE = {"key-agree", "kem"}
 REGISTER_FILE = "register.jsonl"
@@ -251,8 +256,12 @@ def evaluate(app: dict, bundles: list[Bundle], on: date, samples: list[dict],
 
     # Level 5: Quantum-native
     broken = [f for _, f in live if f.quantum_status in ("broken", "unknown")]
-    checks.append(_check(5, "pqc-only", "No quantum-broken or unknown cryptography left", not broken,
-                         f"{len(broken)} left" if broken else ""))
+    binaries = binary_gaps(app, bundles)
+    detail = "; ".join(([f"{len(broken)} finding(s) left"] if broken else [])
+                       + ([f"{len(binaries)} binary component(s) without evidence, counted as unknown: "
+                           + ", ".join(binaries)] if binaries else []))
+    checks.append(_check(5, "pqc-only", "No quantum-broken or unknown cryptography left", not broken and not binaries,
+                         detail))
     checks.append(_check(5, "monitoring", "Enrolled in continuous surveillance",
                          (app.get("monitoring") or {}).get("enrolled"), ""))
     suppliers = app.get("suppliers", [])
@@ -264,6 +273,25 @@ def evaluate(app: dict, bundles: list[Bundle], on: date, samples: list[dict],
     checks.append(_check(5, "supplier-tree", "Every supplier certified at level 4 or above", not bad,
                          "; ".join(bad) if bad else f"{len(suppliers)} supplier(s)"))
     return checks
+
+
+def binary_gaps(app: dict, bundles: list[Bundle]) -> list[str]:
+    """Declared binary or firmware components with no evidence of their own (v0.9 5.3): unknown status."""
+    assets = {b.asset for b in bundles}
+    out = []
+    for c in app.get("binary_components", []):
+        if not c.get("name"):
+            raise ValueError("every binary component needs a name")
+        if c.get("evidence") not in assets:
+            out.append(f"{c['name']}" + (f" in {c['product']}" if c.get("product") else ""))
+    return out
+
+
+def exception_summary(app: dict, on: date) -> dict:
+    """Legacy exceptions in force on a date, for the certificate (v0.9 8.3)."""
+    ends = [_date(e.get("ends", ""), f"exception for {e.get('finding')}") for e in app.get("exceptions", [])]
+    live = [d for d in ends if on <= d <= LEGACY_EXCEPTION_LATEST]
+    return {"count": len(live), "latest_end": max(live).isoformat() if live else None}
 
 
 def level_met(checks: list[dict]) -> int:
@@ -287,22 +315,24 @@ def assess(app: dict, bundles: list[Bundle], assessor: str, on: date, samples: l
     checks = evaluate(app, bundles, on, samples, supplier_status)
     met = level_met(checks)
     baseline = sorted({f.id for b in bundles for f in b.live if f.band == "Critical" and f.quantum_status == "broken"})
-    return {"type": "qrbd-assessment", "standard": STANDARD, "application": app,
+    return {"type": "qrbd-assessment", "standard": STANDARD, "risk_model": risk.MODEL_VERSION, "application": app,
             "application_sha384": hashlib.sha384(evidence.canonical(app)).hexdigest(),
             "assessor": assessor, "date": on.isoformat(), "evidence": [b.ref() for b in bundles],
             "samples": samples, "checks": checks, "level_met": met,
+            "binary_components_without_evidence": binary_gaps(app, bundles),
             "gaps": [c for c in checks if not c["met"] and c["level"] <= app["level_sought"]],
             "baseline_critical": baseline}
 
 
 def decide(signed_assessment: dict, assessor_pub: bytes, panel: str, decision: str, on: date,
-           level: int | None = None) -> dict:
+           level: int | None = None, appeal_of: dict | None = None, issuer_pub: bytes | None = None) -> dict:
     problems = verify_doc(signed_assessment, assessor_pub, role="assessor")
     if problems:
         raise ValueError("assessment does not verify: " + "; ".join(problems))
     a = signed_assessment["payload"]
     if panel.strip().casefold() == a["assessor"].strip().casefold():
         raise ValueError("the panel member may not be the assessor")
+    appeal = _check_appeal(appeal_of, issuer_pub, a, panel, on) if appeal_of is not None else None
     coi = conflicts(a["application"], panel, on)
     if coi:
         raise ValueError("conflict of interest: " + "; ".join(coi))
@@ -311,6 +341,8 @@ def decide(signed_assessment: dict, assessor_pub: bytes, panel: str, decision: s
     base = {"standard": STANDARD, "applicant": a["application"]["applicant"], "scope": a["application"]["scope"],
             "assessment_sha384": doc_hash(signed_assessment), "assessor": a["assessor"],
             "assessor_key": signed_assessment["signature"]["key_id"], "panel": panel, "decided": on.isoformat()}
+    if appeal:
+        base["appeal_of"] = appeal
     if decision == "refuse":
         return dict(base, type="qrbd-refusal", level_sought=a["application"]["level_sought"],
                     gaps=[{"level": g["level"], "requirement": g["requirement"], "detail": g["detail"]}
@@ -331,8 +363,31 @@ def decide(signed_assessment: dict, assessor_pub: bytes, panel: str, decision: s
                 issued=on.isoformat(), expires=expires.isoformat(),
                 evidence=[{k: e[k] for k in ("asset", "bundle_id", "manifest_sha384", "as_of")} for e in a["evidence"]],
                 baseline_critical=a["baseline_critical"],
-                conditions=f"Valid while active on the public register. A new critical weakness opens a "
-                           f"{FIX_WINDOW_DAYS}-day fix window; unfixed, the certificate is suspended.")
+                legacy_exceptions=exception_summary(a["application"], on),
+                conditions=f"Valid while active on the public register. Fresh evidence at least every "
+                           f"{EVIDENCE_MAX_AGE_DAYS} days; none for {EVIDENCE_LAPSE_DAYS} days suspends it. A new "
+                           f"critical weakness opens a {FIX_WINDOW_DAYS}-day fix window; unfixed, the certificate "
+                           f"is suspended.")
+
+
+def _check_appeal(refusal: dict, issuer_pub: bytes | None, a: dict, panel: str, on: date) -> dict:
+    """An appeal against a refusal: same applicant, within APPEAL_DAYS, no member of the refusing panel."""
+    if issuer_pub is None:
+        raise ValueError("an appeal needs the issuer public key to check the refusal")
+    problems = verify_doc(refusal, issuer_pub, role="issuer")
+    if problems:
+        raise ValueError("refusal does not verify: " + "; ".join(problems))
+    r = refusal["payload"]
+    if r.get("type") != "qrbd-refusal":
+        raise ValueError("only a refusal can be appealed this way")
+    if r["applicant"] != a["application"]["applicant"]:
+        raise ValueError("the refusal is for a different applicant")
+    refused = _date(r["decided"], "refusal date")
+    if not refused <= on <= refused + timedelta(days=APPEAL_DAYS):
+        raise ValueError(f"an appeal must be decided within {APPEAL_DAYS} days of the refusal ({refused})")
+    if panel.strip().casefold() == r["panel"].strip().casefold():
+        raise ValueError("the appeal panel may not include a member of the panel that refused")
+    return {"refusal_sha384": doc_hash(refusal), "refused": r["decided"], "refusing_panel": r["panel"]}
 
 
 # ---------------------------------------------------------------- register
@@ -409,9 +464,12 @@ def status(reg: Path, cert_id: str, on: date) -> dict | None:
     cert = entries[0]["certificate"]["payload"]
     st = {"certificate_id": cert_id, "applicant": cert["applicant"], "scope": cert["scope"], "level": cert["level"],
           "level_name": cert["level_name"], "issued": cert["issued"], "expires": cert["expires"],
-          "status": "active", "fix_by": None, "open_findings": [], "history": []}
+          "status": "active", "fix_by": None, "open_findings": [], "history": [], "reason": None,
+          "evidence_as_of": max(e["as_of"] for e in cert["evidence"])}
     for e in entries:
         st["history"].append(f"{e['at']} {e['event']}")
+        for ref in e.get("evidence", []) if e["event"] != "issued" else []:
+            st["evidence_as_of"] = max(st["evidence_as_of"], ref["as_of"])
         if e["event"] == "fix-window-opened":
             st.update(status="fix-window", fix_by=e["fix_by"], open_findings=e["findings"])
         elif e["event"] in ("fix-window-closed", "reinstated"):
@@ -419,9 +477,12 @@ def status(reg: Path, cert_id: str, on: date) -> dict | None:
         elif e["event"] == "suspended":
             st.update(status="suspended", fix_by=None, open_findings=e["findings"])
         elif e["event"] == "withdrawn":
-            st.update(status="withdrawn")
+            st.update(status="withdrawn", reason=e.get("reason"))
     if st["status"] == "fix-window" and on > _date(st["fix_by"], "fix_by"):
         st["status"] = "overdue"  # the window has passed; suspension is due at the next surveillance
+    lapsed = (on - _date(st["evidence_as_of"], "evidence")).days > EVIDENCE_LAPSE_DAYS
+    if st["status"] in ("active", "fix-window", "overdue") and lapsed:
+        st.update(status="suspended", reason=f"no fresh evidence since {st['evidence_as_of']}", lapsed=True)
     if st["status"] != "withdrawn" and on > _date(cert["expires"], "expires"):
         st["status"] = "expired"
     return st
@@ -432,8 +493,8 @@ def all_status(reg: Path, on: date) -> dict[str, dict]:
     return {i: s for i in ids if (s := status(reg, i, on))}
 
 
-def surveil(reg: Path, cert_id: str, bundles: list[Bundle], key: mldsa.MLDSA65PrivateKey, on: date) -> dict | None:
-    """Compare fresh evidence with the certified baseline; append whatever event follows. None if no change."""
+def surveil(reg: Path, cert_id: str, bundles: list[Bundle], key: mldsa.MLDSA65PrivateKey, on: date) -> dict:
+    """Compare fresh evidence with the certified baseline and record the result (every run is recorded)."""
     st = status(reg, cert_id, on)
     if st is None:
         raise ValueError(f"{cert_id} is not on the register")
@@ -448,19 +509,37 @@ def surveil(reg: Path, cert_id: str, bundles: list[Bundle], key: mldsa.MLDSA65Pr
     new = sorted({f.id for b in bundles for f in b.live
                   if f.band == "Critical" and f.quantum_status == "broken"} - baseline)
     refs = [b.ref() for b in bundles]
+    if st.get("lapsed"):  # suspended for want of evidence: this evidence settles it either way
+        if new:
+            return _append(reg, key, "suspended", cert_id, on, evidence=refs, findings=new)
+        return _append(reg, key, "reinstated", cert_id, on, evidence=refs, findings=[])
     if st["status"] in ("fix-window", "overdue"):
         still = sorted(set(st["open_findings"]) & set(new))
         if not still:
             return _append(reg, key, "fix-window-closed", cert_id, on, evidence=refs, findings=[])
         if on > _date(st["fix_by"], "fix_by"):
             return _append(reg, key, "suspended", cert_id, on, evidence=refs, findings=still)
-        return None
+        return _append(reg, key, "surveyed", cert_id, on, evidence=refs, findings=still)
     if st["status"] == "suspended":
-        return _append(reg, key, "reinstated", cert_id, on, evidence=refs, findings=[]) if not new else None
+        if not new:
+            return _append(reg, key, "reinstated", cert_id, on, evidence=refs, findings=[])
+        return _append(reg, key, "surveyed", cert_id, on, evidence=refs, findings=new)
     if new:
         return _append(reg, key, "fix-window-opened", cert_id, on, evidence=refs, findings=new,
                        fix_by=(on + timedelta(days=FIX_WINDOW_DAYS)).isoformat())
-    return None
+    return _append(reg, key, "surveyed", cert_id, on, evidence=refs, findings=[])
+
+
+def withdraw(reg: Path, cert_id: str, key: mldsa.MLDSA65PrivateKey, on: date, reason: str) -> dict:
+    """End a certificate for good (v0.9 7.5): false evidence, or surveillance refused. It cannot be reinstated."""
+    if not reason or not reason.strip():
+        raise ValueError("a withdrawal needs a reason")
+    st = status(reg, cert_id, on)
+    if st is None:
+        raise ValueError(f"{cert_id} is not on the register")
+    if st["status"] == "withdrawn":
+        raise ValueError(f"{cert_id} is already withdrawn")
+    return _append(reg, key, "withdrawn", cert_id, on, reason=reason.strip())
 
 
 # ---------------------------------------------------------------- public index
@@ -476,7 +555,7 @@ def write_index(reg: Path, on: date | None = None) -> None:
     rows = []
     for st in all_status(reg, on).values():
         colour = STATUS_COLOUR.get(st["status"], "#57606a")
-        note = f" until {st['fix_by']}" if st["fix_by"] else ""
+        note = f" until {st['fix_by']}" if st["fix_by"] else (f": {st['reason']}" if st["reason"] else "")
         rows.append(f"<tr><td><code>{html.escape(st['certificate_id'])}</code></td>"
                     f"<td>{html.escape(st['applicant'])}</td><td>{html.escape(', '.join(st['scope']))}</td>"
                     f"<td>{st['level']} {html.escape(st['level_name'])}</td><td>{st['issued']}</td>"

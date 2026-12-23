@@ -28,7 +28,7 @@
         "FieldLink"
       ],
       "criticality": 5,
-      "certificate": "QRBD-2026-788FCA30E8"
+      "certificate": "QRBD-2026-6B2ADE4CCE"
     },
     {
       "id": "S1a",
@@ -39,7 +39,7 @@
         "HSM firmware"
       ],
       "criticality": 4,
-      "certificate": "QRBD-2026-B38AB1A00E"
+      "certificate": "QRBD-2026-1151A95EE8"
     },
     {
       "id": "S2",
@@ -49,7 +49,7 @@
         "SeaWatch"
       ],
       "criticality": 4,
-      "certificate": "QRBD-2025-EAD696617C"
+      "certificate": "QRBD-2025-8EB40FD341"
     },
     {
       "id": "S3",
@@ -59,7 +59,7 @@
         "MissionPlanner"
       ],
       "criticality": 3,
-      "certificate": "QRBD-2026-442AD76C56"
+      "certificate": "QRBD-2026-C7E06B0843"
     },
     {
       "id": "S4",
@@ -69,7 +69,7 @@
         "LinkBox"
       ],
       "criticality": 5,
-      "certificate": "QRBD-2026-9203DE1790"
+      "certificate": "QRBD-2026-16C0B559FA"
     },
     {
       "id": "S4a",

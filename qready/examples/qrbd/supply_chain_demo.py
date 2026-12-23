@@ -44,8 +44,16 @@ SUPPLIERS = [
     {"product": "MissionPlanner Core", "applicant": "Brightwater Software", "files": {"net.py": HYBRID},
      "level": 3, "agility": "2026-09-01", "dates": ("2026-09-10", "2026-09-20", "2026-09-22")},
     {"product": "LinkBox", "applicant": "Kestrel Comms", "files": {"link.py": HYBRID, "sig.py": MLDSA},
-     "level": 3, "agility": "2026-08-01", "dates": ("2026-08-10", "2026-08-15", "2026-08-16")},
+     "level": 3, "agility": "2026-08-01", "dates": ("2026-09-01", "2026-09-05", "2026-09-06")},
 ]
+
+
+# Harbour Radar's SeaWatch: surveyed on fresh evidence at least every 120 days since its 2025 certificate
+# As Q-Day nears, its legacy RSA export scores Critical: the July 2026 run opens a 90-day fix window,
+# and Harbour removes the RSA export before the October run, which closes it.
+SEAWATCH_SURVEYS = ["2025-05-14", "2025-08-31", "2025-12-14", "2026-03-31", "2026-07-14", "2026-10-05",
+                    "2026-12-13"]
+SEAWATCH_FIXED = "2026-10-05"
 
 
 def run(*args) -> None:
@@ -108,10 +116,23 @@ def build(out: Path) -> None:
         cert = json.loads((work / f"{slug}-certificate.json").read_text())["payload"]
         certs[s["product"]], bundles[s["product"]] = cert["certificate_id"], work / f"{slug}-rev"
 
-    # register entries go in date order
-    for s in sorted(SUPPLIERS, key=lambda s: s["dates"][2]):
-        slug = s["product"].lower().replace(" ", "-")
-        run("register", "publish", work / f"{slug}-certificate.json", "--register", reg, "--key", k["issuer"])
+    # register entries go in date order: publications, and Harbour Radar's routine surveillance runs.
+    # QRbD v0.9 7.4: a certificate with no fresh evidence for 120 days counts as suspended, so the 2025
+    # SeaWatch certificate stays valid only because SeaWatch is rescanned and surveyed every few months.
+    events = [(s["dates"][2], "publish", s) for s in SUPPLIERS]
+    events += [(d, "survey", None) for d in SEAWATCH_SURVEYS]
+    for when, kind, s in sorted(events, key=lambda e: e[0]):
+        if kind == "publish":
+            slug = s["product"].lower().replace(" ", "-")
+            run("register", "publish", work / f"{slug}-certificate.json", "--register", reg, "--key", k["issuer"])
+        else:
+            if when == SEAWATCH_FIXED:  # the legacy RSA export has been migrated
+                (work / "seawatch" / "src" / "old.py").unlink()
+            rescan = work / f"seawatch-rescan-{when}"
+            run("scan", work / "seawatch", "--asset", "SeaWatch", "--secrecy-years", 10, "--as-of", when,
+                "--key", k["collector"], "--out", rescan)
+            run("surveil", certs["SeaWatch"], "--bundle", rescan, "--register", reg, "--as-of", when,
+                "--key", k["issuer"])
 
     # Kestrel's LinkBox regresses: a new RSA key path appears, and surveillance opens a fix window
     (work / "linkbox" / "src" / "fallback.py").write_text(RSA)

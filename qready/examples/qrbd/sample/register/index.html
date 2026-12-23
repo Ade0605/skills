@@ -6,14 +6,14 @@ table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.45rem .
 vertical-align:top}th{font-size:13px;color:#57606a}code{font-size:13px}.muted{color:#57606a;font-size:13px}</style>
 </head><body>
 <h1>QRbD certificate register</h1>
-<p>Certificates issued under QRbD v1.0 (prototype draft). Status as of 2027-03-02. A certificate is valid only
+<p>Certificates issued under QRbD v0.9 (consultation draft). Status as of 2027-03-02. A certificate is valid only
 while it shows <b>active</b> here (or <b>fix-window</b>, while a newly found weakness is being fixed).</p>
 <table><thead><tr><th>Certificate</th><th>Holder</th><th>Scope</th><th>Level</th><th>Issued</th><th>Expires</th>
 <th>Status</th></tr></thead><tbody>
-<tr><td><code>QRBD-2026-18A911337F</code></td><td>Example Avionics Ltd (fictional)</td><td>FieldLink</td><td>4 Migrated</td><td>2026-12-12</td><td>2028-12-12</td><td style='color:#9a6700;font-weight:600'>fix-window until 2027-05-31</td></tr>
+<tr><td><code>QRBD-2026-9366A3072C</code></td><td>Example Avionics Ltd (fictional)</td><td>FieldLink</td><td>4 Migrated</td><td>2026-12-12</td><td>2028-12-12</td><td style='color:#9a6700;font-weight:600'>fix-window until 2027-05-31</td></tr>
 </tbody></table>
 <p class="muted">Check it yourself: <code>qr register verify --register DIR --issuer-pub FILE</code> checks every
-entry's ML-DSA-65 signature and the hash chain. Issuer key mldsa65:3b231c92cdbb6f21;
-2 entries; head c8ed5c2d99ec65491e2532e4….
+entry's ML-DSA-65 signature and the hash chain. Issuer key mldsa65:4f4fc3aff3cf92d4;
+3 entries; head hash 409d25c5800859be46f2a721.
 Prototype register: not an accredited certification scheme.</p>
 </body></html>

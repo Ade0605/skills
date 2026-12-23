@@ -12,9 +12,9 @@
     "by": "2027-12-31"
   },
   "register": {
-    "entries": 6,
-    "head_sha384": "bb2a3b951cdc58746c6ce51b8f4c2ffcba55d774031a4493acc2f762253b568adaf463e50b7a80385e51692123243b4c",
-    "issuer_key": "mldsa65:1894fdf9f22c841d"
+    "entries": 13,
+    "head_sha384": "c2b28b47b9b31772f32d3485784394f82246b6efa7be4a6f8959ee174849735f0ab2a2e51c80c3c8a76c7f6af3f6d190",
+    "issuer_key": "mldsa65:59eb7dc8eb972b89"
   },
   "summary": {
     "suppliers": 7,
@@ -46,11 +46,12 @@
         "FieldLink"
       ],
       "criticality": 5,
-      "certificate": "QRBD-2026-788FCA30E8",
+      "certificate": "QRBD-2026-6B2ADE4CCE",
       "status": "active",
       "certified_level": 4,
       "expires": "2028-12-12",
       "fix_by": null,
+      "reason": null,
       "uncovered": [],
       "notes": [],
       "own_level": 4,
@@ -75,11 +76,12 @@
         "HSM firmware"
       ],
       "criticality": 4,
-      "certificate": "QRBD-2026-B38AB1A00E",
+      "certificate": "QRBD-2026-1151A95EE8",
       "status": "active",
       "certified_level": 2,
       "expires": "2028-10-09",
       "fix_by": null,
+      "reason": null,
       "uncovered": [],
       "notes": [],
       "own_level": 2,
@@ -104,11 +106,12 @@
         "LinkBox"
       ],
       "criticality": 5,
-      "certificate": "QRBD-2026-9203DE1790",
+      "certificate": "QRBD-2026-16C0B559FA",
       "status": "fix-window",
       "certified_level": 3,
-      "expires": "2028-08-16",
+      "expires": "2028-09-06",
       "fix_by": "2027-03-15",
+      "reason": null,
       "uncovered": [],
       "notes": [],
       "own_level": 3,
@@ -138,6 +141,7 @@
       "certified_level": 0,
       "expires": null,
       "fix_by": null,
+      "reason": null,
       "uncovered": [],
       "notes": [],
       "own_level": 0,
@@ -165,11 +169,12 @@
         "SeaWatch"
       ],
       "criticality": 4,
-      "certificate": "QRBD-2025-EAD696617C",
+      "certificate": "QRBD-2025-8EB40FD341",
       "status": "active",
       "certified_level": 3,
       "expires": "2027-02-03",
       "fix_by": null,
+      "reason": null,
       "uncovered": [],
       "notes": [],
       "own_level": 3,
@@ -194,11 +199,12 @@
         "MissionPlanner"
       ],
       "criticality": 3,
-      "certificate": "QRBD-2026-442AD76C56",
+      "certificate": "QRBD-2026-C7E06B0843",
       "status": "active",
       "certified_level": 3,
       "expires": "2028-09-22",
       "fix_by": null,
+      "reason": null,
       "uncovered": [
         "MissionPlanner"
       ],
@@ -230,6 +236,7 @@
       "certified_level": 0,
       "expires": null,
       "fix_by": null,
+      "reason": null,
       "uncovered": [],
       "notes": [],
       "own_level": 0,

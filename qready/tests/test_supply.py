@@ -122,7 +122,9 @@ def test_exemption_lapses_at_review_date(demo, tmp_path):
     rows = {r["id"]: r for r in supply.build_view(prog, out / "register", date(2027, 7, 1))["suppliers"]}
     assert not rows["S4a"]["exemption"]["applies"] and "review by 2027-06-30" in rows["S4a"]["exemption"]["problem"]
     assert rows["S4a"]["standing"] == "non-compliant"  # counted again, and uncertified
-    assert rows["S1"]["limited_by"] == "S1a"  # unaffected elsewhere
+    # by then no one has sent fresh evidence since December: QRbD v0.9 7.4 counts them as suspended
+    assert rows["S1"]["status"] == "suspended" and "no fresh evidence since 2026-12-01" in rows["S1"]["reason"]
+    assert "ask for fresh evidence" in rows["S1"]["action"]
     assert rows["S4a"]["action"].startswith("No-cryptography exemption does not apply")
 
 

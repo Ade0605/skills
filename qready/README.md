@@ -73,7 +73,9 @@ Malformed sheets are refused with the row number: an unknown decision or exposur
 
 ## QRbD certification
 
-Q-Ready's scans are the evidence. This part is the independent proof: a named assessor checks the evidence against the five QRbD levels, a separate panel decides, and the certificate goes on a public register that buyers can check and that surveillance keeps current. It follows "How a certificate is issued" in the business plan.
+Q-Ready's scans are the evidence. This part is the independent proof: a named assessor checks the evidence against the five QRbD levels, a separate panel decides, and the certificate goes on a public register that buyers can check and that surveillance keeps current.
+
+It implements **QRbD v0.9**, a consultation draft of the standard ([read it](https://claude.ai/artifact/JfT4ecN8Yu5UThDSfLRkR4)). Assessments and certificates record `"standard": "QRbD v0.9 (consultation draft)"`. The standard marks each requirement the tool checks with **[Q-Ready]**; the rest are for the assessor. QRbD is not recognised by any government or accreditation body.
 
 ```bash
 # 1. Applicant: one signed, reviewed bundle per product in scope, plus an application (see examples/qrbd/application.json)
@@ -91,14 +93,21 @@ qr certify assessment.json --assessor-pub ~/.qready/assessor_mldsa65.pub --panel
 
 # 4. Publish, check, verify
 qr register publish certificate.json --register register/
-qr register status QRBD-2026-18A911337F --register register/
+qr register status QRBD-2026-9366A3072C --register register/
 qr register verify --register register/ --issuer-pub ~/.qready/issuer_mldsa65.pub
 
-# 5. Surveillance: compare a fresh scan with the certified baseline
-qr surveil QRBD-2026-18A911337F --bundle fl-rescan --register register/
+# 5. Surveillance: compare a fresh scan with the certified baseline (at least every 90 days)
+qr surveil QRBD-2026-9366A3072C --bundle fl-rescan --register register/
+
+# Appeal a refusal within 30 days, before a panel with no member from the refusal
+qr certify assessment.json --assessor-pub ~/.qready/assessor_mldsa65.pub --panel "J. Adeyemi" \
+   --decision approve --appeal-of refusal.json --out certificate.json
+
+# Withdraw a certificate for good (false evidence, or surveillance refused)
+qr register withdraw QRBD-2026-9366A3072C --reason "Evidence found to be false" --register register/
 ```
 
-What each level needs from the evidence (the business plan's draft, checked automatically):
+What each level needs from the evidence (QRbD v0.9 section 4, checked automatically):
 
 | Level | Checks |
 |---|---|
@@ -106,18 +115,23 @@ What each level needs from the evidence (the business plan's draft, checked auto
 | 2 Inventoried | Every finding reviewed, with the reviewer named; data classes with a secrecy life; risk scored with the longest of them; the assessor's sample rescan finds nothing the evidence missed |
 | 3 Agile | Crypto abstraction evidenced; an algorithm swap tested in the last 12 months; hybrid or PQC key exchange on every external interface |
 | 4 Migrated | No Critical or High use left on quantum-broken or unknown crypto, unless a legacy exception names it and ends by 2031 |
-| 5 Quantum-native | No broken or unknown crypto at all; enrolled in surveillance; every supplier certified at level 4+ on the register |
+| 5 Quantum-native | No broken or unknown crypto at all, counting declared binary or firmware components with no evidence of their own as unknown; enrolled in surveillance; every supplier certified at level 4+ on the register |
 
 Rules the tool enforces:
 - **Conflict of interest.** Anyone listed as an adviser to the applicant in the previous 24 months cannot assess or sit on the panel, and the panel member cannot be the assessor.
 - **No level inflation.** The panel cannot award a level above what the signed assessment found. Edit the assessment and its signature fails.
 - **Refusals list the gaps** and are never published.
-- **Surveillance.** A new Critical, quantum-broken finding not in the certified baseline opens a 90-day fix window. If it is still there after the window, the next surveillance run suspends the certificate. A clean rescan closes the window or reinstates the certificate. Status shows `overdue` once the window has passed, even before that run.
+- **Appeals (v0.9 6.6).** `certify --appeal-of REFUSAL.json` checks that the refusal carries the issuer's signature and names the same applicant. The appeal must be decided within 30 days, and by a panel member who was not on the refusal. The new decision records the refusal it answers.
+- **Surveillance.** A new Critical, quantum-broken finding not in the certified baseline opens a 90-day fix window. If it is still there after the window, the next surveillance run suspends the certificate. A clean rescan closes the window or reinstates the certificate. Status shows `overdue` once the window has passed, even before that run. Every run is recorded on the register, including one that finds nothing new (`surveyed`).
+- **Fresh evidence (v0.9 7.4).** A certificate whose latest evidence is more than 120 days old counts as `suspended` ("no fresh evidence since ..."), with no register entry needed. A clean rescan reinstates it. A rescan that shows a new critical weakness records the suspension.
+- **Withdrawal (v0.9 7.5).** `register withdraw` needs a reason and is final: a withdrawn certificate cannot be surveyed or reinstated.
+- **Disclosed exceptions (v0.9 8.3).** A certificate states how many legacy exceptions are in force and when the last one ends. An assessment records the risk-model version it used (Annex B.3).
+- **Binary components (v0.9 5.3).** The application can list `"binary_components": [{"name", "product", "evidence"}]`. A component counts as unknown cryptography, and blocks level 5, until `evidence` names a bundle in the assessment.
 - **Tamper-evident register.** `register.jsonl` is append-only. Each entry is signed with ML-DSA-65 and holds the hash of the one before it. Changing, reordering or removing an entry breaks `register verify`, and only the register's own issuer key can add to it. `index.html` is the public view: holder, scope, level, dates and status.
 
 Certificates are valid for two years. Assessments, certificates and register entries are JSON. Each carries its signer's role, key ID and public key, and is checked against a key you pin.
 
-The example applicant in `examples/qrbd` is fictional. Its FieldLink product uses hybrid ML-KEM key exchange and ML-DSA signing, with one RSA export under a legacy exception to 2029. It reaches level 4.
+The example applicant in `examples/qrbd` is fictional. Its FieldLink product uses hybrid ML-KEM key exchange and ML-DSA signing, with one RSA export under a legacy exception to 2029. It reaches level 4. `python3 examples/qrbd/make_samples.py OUT` rebuilds `examples/qrbd/sample/` (the assessment, certificate, a refusal, and a register with a routine surveillance run and a fix window) through the real commands.
 
 ### Supply-chain view for primes
 
@@ -139,7 +153,7 @@ It verifies the register first and refuses one that fails. It then writes `suppl
 
 The view names the register head it was built from, and the same inputs always give the same view.
 
-`python3 examples/qrbd/supply_chain_demo.py OUT` builds a whole demo. Seven fictional suppliers are each scanned, reviewed, assessed, approved and published through the real commands. One then regresses into a fix window, and the demo ends with the prime's view. The output is in `examples/qrbd/sample/supply-chain/`.
+`python3 examples/qrbd/supply_chain_demo.py OUT` builds a whole demo. Seven fictional suppliers are each scanned, reviewed, assessed, approved and published through the real commands. Harbour Radar's 2025 certificate stays valid only because SeaWatch is surveyed on fresh evidence every few months. One of those runs opens a fix window when its legacy RSA export becomes Critical, and the window closes once the export is gone. Kestrel's LinkBox then regresses into a fix window, and the demo ends with the prime's view. The output is in `examples/qrbd/sample/supply-chain/`.
 
 ## What it produces
 
@@ -254,7 +268,7 @@ A classical key exchange in the same file as ML-KEM is treated as half of a hybr
 - Binary scanning is not built yet (engineering spec v0.1).
 - Dependency findings name the library, not the code path that reaches it: whether the project calls the classical functions of a transitive library is not checked.
 - Review decisions are single-assessor: there is no second sign-off or approval workflow yet, and the reviewer name is free text, not an authenticated identity.
-- QRbD certification is a prototype of the business plan's scheme, not an accredited one. The level requirements have not been through a steering group. One issuer key signs both certificates and register entries, and it is a file, not held in an HSM. Names of assessors and panel members are free text. Requirements the tool cannot see, such as the abstraction layer and the swap test, are checked only as declared references for the assessor to examine.
+- QRbD certification is a prototype of the QRbD v0.9 consultation draft, not an accredited scheme. The standard has not been through a steering group. One issuer key signs both certificates and register entries, and it is a file, not held in an HSM. Names of assessors and panel members are free text. Requirements the tool cannot see, such as the abstraction layer and the swap test, are checked only as declared references for the assessor to examine. Some v0.9 rules are left to people, not the tool: notifying a change of scope (7.6), appeals against a suspension (6.6 covers refusals only in the tool), assessor competence (6.5), and the default schedule's "level 3 at contract award" (10.2), which a programme file can only express as a date. The tool cannot find binary components by itself: they count only if the application declares them.
 - Findings in test code are labelled and ranked below production code at the same score, but they are not excluded.
 
 ## Tests
@@ -277,7 +291,7 @@ The tests cover:
 - SSH and TLS configuration files;
 - hybrid detection;
 - the supply-chain view: inheritance through the tree, the no-cryptography exemption and the two ways it lapses, scope gaps, unregistered claims, fix windows, expiry, shared cryptography, determinism, refusal of a tampered register, and programme validation including cycles;
-- QRbD certification end to end: assessment, approval, publication, a fix window, suspension, reinstatement and expiry. Also conflict-of-interest and panel rules, level inflation, tampered assessments and registers, a foreign issuer key, evidence the scan missed, stale evidence, understated secrecy life, legacy exception end dates, and the supplier tree;
+- QRbD certification end to end: assessment, approval, publication, a fix window, suspension, reinstatement and expiry. The v0.9 rules too: suspension after 120 days without fresh evidence and reinstatement by rescan, recording every surveillance run, final withdrawal, appeals (deadline, new panel, forged refusal), declared binary components, and disclosed exceptions. Also conflict-of-interest and panel rules, level inflation, tampered assessments and registers, a foreign issuer key, evidence the scan missed, stale evidence, understated secrecy life, legacy exception end dates, and the supplier tree;
 - an end-to-end scan, including a check that tampering with the output is caught.
 
 ## Layout

@@ -104,7 +104,8 @@ def build_view(prog: dict, register: Path, on: date, bundles: dict[str, "certify
                "supplies": supplies, "criticality": s.get("criticality", 3), "certificate": cert_id,
                "status": st["status"] if st else ("not on register" if cert_id else "uncertified"),
                "certified_level": st["level"] if st else 0, "expires": st["expires"] if st else None,
-               "fix_by": st["fix_by"] if st else None, "uncovered": [], "notes": []}
+               "fix_by": st["fix_by"] if st else None, "reason": st["reason"] if st else None,
+               "uncovered": [], "notes": []}
         own = row["certified_level"] if row["status"] in VALID else 0
         if st:
             row["uncovered"] = [p for p in supplies if p not in st["scope"]]
@@ -214,7 +215,9 @@ def _action(row, rows, need_now, need_next, nxt) -> str:
     out = []
     if ex["problem"]:
         out.append(f"No-cryptography exemption does not apply: {ex['problem']}. It counts in full until re-approved.")
-    if row["status"] in ("suspended", "overdue"):
+    if row["status"] == "suspended" and row["reason"]:
+        out.append(f"Certificate suspended ({row['reason']}): treat as uncertified and ask for fresh evidence.")
+    elif row["status"] in ("suspended", "overdue"):
         out.append(f"Certificate {row['status']}: treat as uncertified and ask for the fix plan for the open "
                    "critical finding(s).")
     elif row["status"] in ("uncertified", "not on register", "expired", "withdrawn"):

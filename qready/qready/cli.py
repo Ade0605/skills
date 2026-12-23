@@ -9,9 +9,11 @@
 QRbD certification (see certify.py):
     qr assess APPLICATION.json --bundle DIR [--bundle DIR ...] --assessor NAME [--resample DIR=SOURCE] --out A.json
     qr certify A.json --assessor-pub FILE --panel NAME --decision approve|refuse --out CERT.json
+    qr certify A.json ... --appeal-of REFUSAL.json        (an appeal, within 30 days, by another panel)
     qr register publish CERT.json --register REGDIR
     qr register status CERT_ID --register REGDIR
     qr register verify --register REGDIR [--issuer-pub FILE]
+    qr register withdraw CERT_ID --reason TEXT --register REGDIR
     qr surveil CERT_ID --bundle DIR [...] --register REGDIR
     qr supply-chain PROGRAMME.json --register REGDIR [--bundle SUPPLIER_ID=DIR ...] --out DIR
 """
@@ -222,8 +224,14 @@ def _cmd_assess(args) -> int:
 def _cmd_certify(args) -> int:
     on = _day(args.as_of)
     doc = certify.load_json(Path(args.assessment))
-    payload = certify.decide(doc, Path(args.assessor_pub).read_bytes(), args.panel, args.decision, on, args.level)
-    signed = certify.sign_doc(payload, _key(args.key, "issuer"), "issuer")
+    key = _key(args.key, "issuer")
+    appeal = certify.load_json(Path(args.appeal_of)) if args.appeal_of else None
+    payload = certify.decide(doc, Path(args.assessor_pub).read_bytes(), args.panel, args.decision, on, args.level,
+                             appeal_of=appeal, issuer_pub=certify.evidence.public_raw(key) if appeal else None)
+    signed = certify.sign_doc(payload, key, "issuer")
+    if appeal:
+        print(f"Appeal against the refusal of {payload['appeal_of']['refused']} "
+              f"(panel {payload['appeal_of']['refusing_panel']}), heard by {args.panel}.")
     certify.write_json(Path(args.out), signed)
     if payload["type"] == "qrbd-refusal":
         print(f"Refused. {len(payload['gaps'])} gap(s) listed in {args.out}:")
@@ -232,6 +240,9 @@ def _cmd_certify(args) -> int:
     else:
         print(f"Issued {payload['certificate_id']}: {payload['applicant']}, level {payload['level']} "
               f"({payload['level_name']}), valid to {payload['expires']}. Publish it with qr register publish.")
+        ex = payload["legacy_exceptions"]
+        if ex["count"]:
+            print(f"  {ex['count']} legacy exception(s), the last ending {ex['latest_end']}; shown on the certificate.")
     return 0
 
 
@@ -253,13 +264,20 @@ def _cmd_register(args) -> int:
         return 1 if problems else 0
     if not args.target:
         raise ValueError("give a certificate ID")
+    if args.action == "withdraw":
+        entry = certify.withdraw(reg, args.target, _key(args.key, "issuer"), _day(args.as_of), args.reason or "")
+        print(f"Withdrew {args.target} (register entry {entry['payload']['seq']}): {entry['payload']['reason']}")
+        return 0
     st = certify.status(reg, args.target, _day(args.as_of))
     if st is None:
         print(f"{args.target}: not on the register")
         return 1
-    print(f"{st['certificate_id']}: {st['status'].upper()}" + (f" (fix by {st['fix_by']})" if st["fix_by"] else ""))
+    print(f"{st['certificate_id']}: {st['status'].upper()}" + (f" (fix by {st['fix_by']})" if st["fix_by"] else "")
+          + (f" ({st['reason']})" if st["reason"] else ""))
     print(f"  {st['applicant']}; scope {', '.join(st['scope'])}; level {st['level']} {st['level_name']}; "
           f"issued {st['issued']}, expires {st['expires']}")
+    print(f"  last evidence {st['evidence_as_of']}; fresh evidence due every {certify.EVIDENCE_MAX_AGE_DAYS} days, "
+          f"suspended after {certify.EVIDENCE_LAPSE_DAYS}")
     for h in st["history"]:
         print(f"  {h}")
     return 0 if st["status"] in ("active", "fix-window") else 1
@@ -271,12 +289,9 @@ def _cmd_surveil(args) -> int:
     bundles = [certify.Bundle(Path(b), trusted) for b in args.bundle]
     entry = certify.surveil(Path(args.register), args.certificate, bundles, _key(args.key, "issuer"), on)
     st = certify.status(Path(args.register), args.certificate, on)
-    if entry is None:
-        print(f"{args.certificate}: no change ({st['status']})")
-    else:
-        p = entry["payload"]
-        print(f"{args.certificate}: {p['event']}" + (f", fix by {p['fix_by']}" if p.get("fix_by") else "")
-              + (f"; {len(p['findings'])} critical finding(s)" if p["findings"] else ""))
+    p = entry["payload"]
+    print(f"{args.certificate}: {p['event']}" + (f", fix by {p['fix_by']}" if p.get("fix_by") else "")
+          + (f"; {len(p['findings'])} critical finding(s)" if p["findings"] else "") + f"; now {st['status']}")
     return 0
 
 
@@ -387,17 +402,20 @@ def build_parser() -> argparse.ArgumentParser:
     ce.add_argument("--decision", required=True, choices=("approve", "refuse"))
     ce.add_argument("--level", type=int, choices=tuple(certify.LEVELS), help="level to award (default: highest supported)")
     ce.add_argument("--as-of", help="decision date, YYYY-MM-DD (default today)")
+    ce.add_argument("--appeal-of", metavar="REFUSAL.json",
+                    help="decide an appeal against this signed refusal (within 30 days, by a different panel)")
     ce.add_argument("--key", default=issuer_key, help="certification body's issuer key")
     ce.add_argument("--out", required=True)
     ce.set_defaults(func=_cmd_certify)
 
-    rg = sub.add_parser("register", help="QRbD public register: publish, status, verify")
-    rg.add_argument("action", choices=("publish", "status", "verify"))
-    rg.add_argument("target", nargs="?", help="certificate file (publish) or certificate ID (status)")
+    rg = sub.add_parser("register", help="QRbD public register: publish, status, verify, withdraw")
+    rg.add_argument("action", choices=("publish", "status", "verify", "withdraw"))
+    rg.add_argument("target", nargs="?", help="certificate file (publish) or certificate ID (status, withdraw)")
+    rg.add_argument("--reason", help="why the certificate is withdrawn (withdraw)")
     rg.add_argument("--register", required=True, help="register folder (register.jsonl, issuer.pub, index.html)")
     rg.add_argument("--issuer-pub", help="trusted issuer public key (verify)")
     rg.add_argument("--as-of", help="status as of this date (default today)")
-    rg.add_argument("--key", default=issuer_key, help="issuer key (publish)")
+    rg.add_argument("--key", default=issuer_key, help="issuer key (publish, withdraw)")
     rg.set_defaults(func=_cmd_register)
 
     sv = sub.add_parser("surveil", help="QRbD: re-check a certificate against fresh evidence")
