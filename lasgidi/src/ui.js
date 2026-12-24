@@ -59,10 +59,24 @@
     return '<div class="wk-end" role="region" aria-label="' + esc(nm) + ' finished"><div><b>🏁 ' + esc(nm) + ' finished</b><small>Your life does not have to end here.</small></div><button type="button" class="btn go" id="wk-keep-bar" data-wkeep="1">▶ Keep playing</button></div>';
   }
   function keepCard() { return S && S.challenge && S.over ? '<div class="section wk-card"><h3>🏁 Your ' + esc(runName(S.challenge.id)) + ' is finished</h3><p class="note">Final net worth ' + N(L.netWorth(S)) + '. Carry this same life on with no end date: same money, home, job and friends.</p><div class="inline"><button class="btn go" id="wk-keep-do" data-wkeep="1">▶ Keep playing this life</button><button class="btn ghost" id="wk-result" data-wresult="1">See the result</button></div></div>' : ''; }
-  function keepPlayingWeekly() {
+  // An in-page "are you sure?". The claude.ai frame blocks window.confirm (it returns false without asking), so every
+  // question the game asks goes through this instead.
+  function askSure(msg, yes, onYes, no) {
+    var old = document.getElementById('sure-overlay'); if (old) old.remove();
+    var back = document.activeElement, ov = document.createElement('div'); ov.id = 'sure-overlay'; ov.className = 'scrim'; ov.setAttribute('role', 'alertdialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'sure-msg');
+    ov.innerHTML = '<div class="sheet sure-sheet"><p id="sure-msg">' + esc(msg) + '</p><div class="inline"><button class="btn go" id="sure-yes">' + esc(yes) + '</button><button class="btn ghost" id="sure-no">' + esc(no || 'Cancel') + '</button></div></div>';
+    document.body.appendChild(ov);
+    var close = function () { ov.remove(); document.removeEventListener('keydown', key, true); if (back && back.isConnected) try { back.focus(); } catch (e) {} };
+    var key = function (e) { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } else if (e.key === 'Tab') { var a = ov.querySelector('#sure-yes'), b = ov.querySelector('#sure-no'); if (document.activeElement === (e.shiftKey ? a : b)) { e.preventDefault(); (e.shiftKey ? b : a).focus(); } } };
+    document.addEventListener('keydown', key, true);
+    ov.addEventListener('click', function (e) { if (e.target.id === 'sure-yes') { close(); onYes(); } else if (e.target.id === 'sure-no' || e.target === ov) close(); });
+    ov.querySelector('#sure-yes').focus();
+  }
+  function keepPlayingWeekly(sure) {
     if (!S || !S.challenge || !S.over) return;
     var main = load(SAVE_KEY);
-    if (main && !main.over && !main.japa && !window.confirm('Keep playing this ' + runName(S.challenge.id) + ' life with no end date? It becomes your life. Your other life (' + (main.name || 'you') + ', ' + N(L.netWorth(main)) + ') is kept as a backup copy on this device.')) return;
+    var ask = main && !main.over && !main.japa ? 'Keep playing this ' + runName(S.challenge.id) + ' life with no end date? It becomes your life. Your other life (' + (main.name || 'you') + ', ' + N(L.netWorth(main)) + ') is kept as a backup copy on this device.' : null;
+    if (ask && !sure) { askSure(ask, '▶ Keep playing this life', function () { keepPlayingWeekly(true); }); return; }
     var go = function () {
       try { var old = localStorage.getItem(SAVE_KEY); if (old) localStorage.setItem(PREV_KEY, old); } catch (e) {}
       var r = L.keepPlaying(S);
@@ -707,18 +721,25 @@
     if (to && !SR) { ui.talkTo = null; clearPicks(); ui.chatWith = to; online.unread[to] = 0; ui.tab = 'map'; ui.toasts.push({ msg: 'This browser cannot record talk, so type it instead.', ok: false }); render(); return; }
     if (!to) ui.talkOpen = true;
     if (!SR) { render(); setTimeout(function () { var i = document.getElementById('talk-in'); if (i) i.focus(); }, 30); return; }
-    var chunks = [], recorder = null, stream = null, said = null, done = false;
+    var chunks = [], recorder = null, stream = null, said = null, done = false, refused = false;
     var finish = function () { if (done) return; done = true; ui.listening = false;
       var stopAll = function () { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); };
+      if (!said && refused) { stopAll(); talkTyped(to); return; } // the claude.ai frame (or the browser) blocks the microphone: type instead
       if (!said) { stopAll(); ui.talkTo = null; render(); return; }
       if (!recorder || recorder.state === 'inactive') { stopAll(); sendTalk(said, null); return; }
       recorder.onstop = function () { stopAll(); var blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }); if (!blob.size) { sendTalk(said, null); return; } var fr = new FileReader(); fr.onload = function () { sendTalk(said, fr.result); }; fr.onerror = function () { sendTalk(said, null); }; fr.readAsDataURL(blob); };
       try { recorder.stop(); } catch (e) { stopAll(); sendTalk(said, null); } };
     try { var rec = new SR(); rec.lang = 'en-NG'; rec.interimResults = false; rec.maxAlternatives = 1; ui.listening = true; render(); setTimeout(function () { if (ui.listening) { try { rec.stop(); } catch (e) {} finish(); } }, 7000);
       rec.onresult = function (e) { said = e.results[0][0].transcript; finish(); };
-      rec.onerror = rec.onend = function () { setTimeout(finish, 50); };
+      rec.onerror = function (e) { if (e && /not-allowed|service-not-allowed|audio-capture|network/.test(e.error || '')) refused = true; setTimeout(finish, 50); };
+      rec.onend = function () { setTimeout(finish, 50); };
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) { stream = st; if (done) { st.getTracks().forEach(function (t) { t.stop(); }); return; } try { var mt = MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : ''; recorder = new MediaRecorder(st, mt ? { mimeType: mt, audioBitsPerSecond: 16000 } : { audioBitsPerSecond: 16000 }); recorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); }; recorder.start(); } catch (e) { recorder = null; } }, function () {});
-      rec.start(); } catch (e) { ui.listening = false; render(); }
+      rec.start(); } catch (e) { ui.listening = false; talkTyped(to); }
+  }
+  function talkTyped(to) {
+    ui.listening = false; ui.toasts.push({ msg: 'The microphone is not available here, so type it instead.', ok: false });
+    if (to) { ui.talkTo = null; clearPicks(); ui.chatWith = to; online.unread[to] = 0; ui.tab = 'map'; render(); return; }
+    ui.talkOpen = true; ui.talkTo = null; render(); setTimeout(function () { var i = document.getElementById('talk-in'); if (i) i.focus(); }, 30);
   }
   function render() {
     // Live updates re-render at any moment, so keep what the viewer is typing.
@@ -4450,7 +4471,12 @@
       if (mini !== m) return;
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (!window.confirm(m.duel ? 'Leave the challenge? It ends with no result.' : m.result ? 'Leave without collecting your pay?' : paid ? 'Quit this run? You have already paid for it.' : 'Quit this run? You will not be paid for it.')) return;
+        // Press Esc twice to leave (window.confirm is blocked in the claude.ai frame).
+        if (!(m.escAt && Date.now() - m.escAt < 3000)) {
+          m.escAt = Date.now(); var lv = ov.querySelector('#mini-live'), msg = (m.duel ? 'Leave the challenge? It ends with no result.' : m.result ? 'Leave without collecting your pay?' : paid ? 'Quit this run? You have already paid for it.' : 'Quit this run? You will not be paid for it.') + ' Press Esc again to leave.';
+          if (lv) lv.textContent = msg; var tip = ov.querySelector('.esc-tip') || ov.querySelector('.danfo-sheet').appendChild(document.createElement('div')); tip.className = 'esc-tip'; tip.textContent = msg;
+          setTimeout(function () { if (tip.isConnected && Date.now() - m.escAt >= 2900) tip.remove(); }, 3000); return;
+        }
         closeMinigame(); return;
       }
       if (e.key === 'Tab') {
