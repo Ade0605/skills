@@ -309,7 +309,7 @@
       '<p class="note">Your beat plays in the style you pick; the title is what every player sees. No uploads: keep the title clean.</p></div>' +
       '<div class="section"><h3>2 · How many slots</h3><div class="inline"><button class="btn sm ghost" id="radio-minus" data-radion="-1">−</button><b class="num">' + n + '</b><button class="btn sm ghost" id="radio-plus" data-radion="1">+</button><span class="muted">spread across the next ' + (n * 3 * 7) + ' minutes</span></div>' +
       '<button class="btn go" id="radio-book" data-radiobook="' + n + '"' + (online.db && online.me && cost <= S.cash + S.bank ? '' : ' disabled') + '>Book ' + n + ' slot' + (n > 1 ? 's' : '') + ' · ' + N(cost) + '</button>' +
-      (online.db ? '' : '<p class="note">Booking needs the shared board (open the game on claude.ai).</p>') + (online.radioStatus ? '<p class="note">' + esc(online.radioStatus) + '</p>' : '') + '</div>';
+      (online.db ? '' : '<p class="note">Booking needs the shared board (it works when you are online).</p>') + (online.radioStatus ? '<p class="note">' + esc(online.radioStatus) + '</p>' : '') + '</div>';
     html += '<div class="section"><h3>Coming up</h3>' + (all.length ? '<div class="list">' + all.filter(function (x) { return x.n >= now; }).slice(0, 12).map(function (x) {
       return '<div class="item"><div><h3>' + slotTime(x.n) + ' · “' + esc(x.title) + '”</h3><div class="meta"><span>' + esc(x.id === online.me ? 'Yours' : handleOf(x.id)) + '</span><span>' + esc(x.style) + '</span></div></div>' + (x.n === now ? '<b class="num">🔊 Live</b>' : '') + '</div>'; }).join('') + '</div>' : '<p class="note">Nothing booked yet. Be the first.</p>') +
       (mine.length ? '<p class="note">You have ' + mine.length + ' slot' + (mine.length > 1 ? 's' : '') + ' coming up.</p>' : '') + '</div>';
@@ -513,14 +513,14 @@
       (ui.ideaWhy ? '<p class="why">' + esc(ui.ideaWhy) + '</p>' : '') + (ui.ideaOk ? '<p class="gain">' + esc(ui.ideaOk) + '</p>' : '') +
       '<div class="idea-nav"><button type="button" class="btn ghost" id="idea-later" data-app="">Not now</button><button type="button" class="btn go" id="idea-send" data-ideasend="1">Send</button></div>' +
       (mine.length ? '<details><summary>Your last ' + mine.length + ' suggestion' + (mine.length === 1 ? '' : 's') + '</summary><ul class="note">' + mine.slice().reverse().map(function (m) { return '<li>' + (IDEA_KINDS[m.k] || IDEA_KINDS.other)[0] + ' ' + esc(m.t) + '</li>'; }).join('') + '</ul></details>' : '') +
-      '<p class="note">' + (online.db && online.me ? 'Sent with your player id, so the owner can follow up in the game.' : 'Suggestions are sent when you play online (on claude.ai).') + ' Please no personal details.</p></div>';
+      '<p class="note">' + (online.db && online.me ? 'Sent with your player id, so the owner can follow up in the game.' : 'Suggestions are sent when you play online.') + ' Please no personal details.</p></div>';
   }
   function sendIdea() {
     var el = document.getElementById('idea-text'), text = (el ? el.value : ui.ideaDraft || '').replace(/\s+/g, ' ').trim().slice(0, 280);
     ui.ideaOk = ''; ui.ideaWhy = '';
     if (text.length < 4) { ui.ideaWhy = 'Write a few words first.'; render(); return; }
     for (var i = 0; i < text.length; i += 140) { var r = CH.clean(text.slice(i, i + 140)); if (!r.ok) { ui.ideaWhy = r.why; ui.ideaDraft = text; render(); return; } }
-    if (!online.db || !online.me) { ui.ideaWhy = 'Suggestions need the online game (open it on claude.ai).'; ui.ideaDraft = text; render(); return; }
+    if (!online.db || !online.me) { ui.ideaWhy = 'Suggestions need the online game (it works when you are online).'; ui.ideaDraft = text; render(); return; }
     var list = myIdeas().concat([{ k: IDEA_KINDS[ui.ideaKind] ? ui.ideaKind : 'idea', t: text, at: Date.now() }]).slice(-5);
     var ref = online.db.doc('reports/' + online.me), done = function () { try { localStorage.setItem(IDEAS_KEY, JSON.stringify(list)); } catch (e) {} ui.ideaDraft = ''; ui.ideaOk = 'Thank you! Your suggestion was sent.'; render(); }, bad = function () { ui.ideaWhy = 'Could not send it. Try again later.'; ui.ideaDraft = text; render(); };
     ref.update({ ideas: list }).then(done, function () { ref.set({ who: '', reason: '', at: Date.now(), ideas: list }).then(done, bad); });
@@ -532,7 +532,7 @@
   function cleanCircle(raw) { if (!raw || typeof raw.code !== 'string' || !/^[A-Z0-9]{6}$/.test(raw.code) || typeof raw.at !== 'number') return null; var nm = typeof raw.name === 'string' ? CH.clean(raw.name.slice(0, 24)) : null; return { code: raw.code, name: nm && nm.ok ? nm.text : '', at: raw.at, round: raw.round | 0, contrib: L.AJO_SIZES.indexOf(raw.contrib) >= 0 ? raw.contrib : 0 }; }
   function circleMembers(code) { return (online.ajoc || []).map(function (r) { var c = cleanCircle(r.raw); return c && c.code === code && !online.muted[r.id] ? Object.assign({ id: r.id }, c) : null; }).filter(Boolean).sort(function (a, b) { return a.at - b.at; }).slice(0, 12); }
   function ajoCircleView() {
-    if (!online.db || !online.me) return '<div class="ajo-circle"><h4>👥 Ajo circle with friends</h4><p class="note">Play online (on claude.ai) to start a circle with other players.</p></div>';
+    if (!online.db || !online.me) return '<div class="ajo-circle"><h4>👥 Ajo circle with friends</h4><p class="note">Go online to start a circle with other players.</p></div>';
     var mine = myCircle(), mc = mine && cleanCircle(mine.raw);
     if (!mc) return '<div class="ajo-circle"><h4>👥 Ajo circle with friends</h4><p class="note">Run your ajo with real players: start a circle and share its code, or join a friend\'s. Everyone pays into the ajo in their own life; the circle shows who is in, who has paid and whose turn it is to collect.</p>' +
       '<div class="inline"><input id="ajoc-name" maxlength="24" placeholder="Circle name (e.g. Yaba Sisters)" aria-label="Circle name"><button class="btn sm" id="ajoc-new" data-ajocnew="1">Start a circle</button></div>' +
@@ -1293,7 +1293,7 @@
   function sendReport(by, reason) {
     if (!REPORT_REASONS[reason]) return;
     online.muted[by] = 1; try { localStorage.setItem('lasgidi.muted.v1', JSON.stringify(online.muted)); } catch (e) {}
-    if (!online.db || !online.me) { online.reportStatus = 'Blocked. Reports send when the game is opened on claude.ai.'; render(); return; }
+    if (!online.db || !online.me) { online.reportStatus = 'Not sent yet. Reports send when you are online.'; render(); return; }
     online.db.doc('reports/' + online.me).set(Object.assign({ who: String(by).slice(0, 80), reason: reason, at: Date.now() }, myIdeas().length ? { ideas: myIdeas() } : {})).then(function () { online.reportStatus = 'Thanks. Reported and blocked.'; render(); }, function () { online.reportStatus = 'Blocked. The report could not be sent.'; render(); });
   }
   function reportsAdmin() {
@@ -1304,11 +1304,10 @@
     }).join('') + '</div></div>';
   }
   function safetyCard() {
-    var site = window.claude && window.claude.online === 'supabase';
     return '<div class="section safety"><h3>🛡️ Safety and privacy</h3><ul class="note">' +
-      '<li><b>Who you are:</b> ' + (site ? 'on this website, an anonymous id made for this browser (no sign-up). Lasgidi never asks for a password, an email or a phone number.' : 'your claude.ai account. Lasgidi never asks for a password, an email or a phone number.') + ' Players must be 18 or older; Family mode is for all ages and turns off chat and nightlife.</li>' +
+      '<li><b>Who you are:</b> ' + 'an anonymous player id (no sign-up). Lasgidi never asks for a password, an email or a phone number.' + ' Players must be 18 or older; Family mode is for all ages and turns off chat and nightlife.</li>' +
       '<li><b>What is stored on this device:</b> your saved lives, settings and a hashed Transaction PIN, in this browser only.</li>' +
-      '<li><b>What is shared online:</b> your display name and @handle, your district, your avatar\'s look, an activity label, and what you choose to post (Hall of Fame and weekly entries, ads, your home, your CV, votes, radio bookings). Your last voice note is kept so others can play it, until you send the next one. ' + (site ? 'On this website it is kept in the site owner\'s database (Supabase).' : 'On claude.ai it is kept in the artifact\'s storage.') + '</li>' +
+      '<li><b>What is shared online:</b> your display name and @handle, your district, your avatar\'s look, an activity label, and what you choose to post (Hall of Fame and weekly entries, ads, your home, your CV, votes, radio bookings). Your last voice note is kept so others can play it, until you send the next one. ' + 'It is kept in the game\'s online storage.' + '</li>' +
       '<li><b>Chat:</b> one-to-one, room and deck chat are filtered for sexual content, insults, links, emails and numbers, when sent and when received. Text chat is not kept after you close the game.</li>' +
       '<li><b>Block and report:</b> open a player\'s card to block them (hidden from you at once) or report them to the editors with a reason.</li>' +
       '<li><b>Money:</b> in-game naira has no real value and can never be cashed out. Gidi Bet, the casino and the stock market use game money only; they are 18+ and off in Family mode. Billboards are player ads, labelled as such.</li>' +
@@ -1316,7 +1315,7 @@
   }
   // Everyone online in every city, so friends in Abuja or PH are one tap away.
   function peopleView() {
-    if (!online.room) return '<div class="section"><h3>👥 People online</h3><p class="note">Other players show here when the game is opened on claude.ai.</p></div>';
+    if (!online.room) return '<div class="section"><h3>👥 People online</h3><p class="note">Other players show here when you are online.</p></div>';
     var list = (online.peerList || []).filter(function (p) { return !online.muted[p.by]; }), here = L.cityOf(S);
     list.sort(function (a, b) { var ca = L.districtCity(a.d) === here ? 0 : 1, cb = L.districtCity(b.d) === here ? 0 : 1; return ca - cb || nameOf(a.by).localeCompare(nameOf(b.by)); });
     var blocked = Object.keys(online.muted).length;
@@ -1435,7 +1434,7 @@
     }, function () { online.checked[next.key] = 'bad'; }).then(null, function () { online.checked[next.key] = 'bad'; }).then(function () { wVerifying = false; setTimeout(function () { ['W', 'M', 'Y'].forEach(rankBoard); }, 0); });
   }
   function postWeekly() {
-    if (!online.db || !online.me) return Promise.resolve('The weekly board works when the game is opened on claude.ai.');
+    if (!online.db || !online.me) return Promise.resolve('The weekly board works when you are online.');
     if (!S || !S.challenge || !S.over) return Promise.resolve('Finish all ' + (S && S.challenge ? S.challenge.weeks : 4) + ' weeks first.');
     if (S.tampered || !S.replay) return Promise.resolve('This run cannot be verified, so it cannot be posted.');
     var e = L.challengeEntry(S);
@@ -1450,7 +1449,7 @@
   }
   function weeklyBoardView() { return boardTable(BOARDS[boardKind()], boardWeek()); }
   function boardTable(B, id) {
-    if (!online.db) return '<p class="note">The boards appear when the game is opened on claude.ai or a self-hosted copy.</p>';
+    if (!online.db) return '<p class="note">The boards appear when you are online.</p>';
     var rows = B.rows || [];
     var html = rows.length ? '<div class="stmt-wrap"><table class="stmt lives"><thead><tr><th>#</th><th>Lagosian</th><th>Ended as</th><th class="n">Net worth</th></tr></thead><tbody>' + rows.map(function (r, i) {
       var mine = r.id === online.me, p = online.names[r.id];
@@ -2170,7 +2169,7 @@
     var rec = bgRecord(); if (rec) html += '<p class="note">Your record: ' + esc(rec) + '</p>';
     html += '<div class="inline">' + (ui.bgGame === 'ludo' ? [2, 3, 4].map(function (k) { return '<button type="button" class="btn sm' + (k === 2 ? ' go' : '') + '" id="bg-cpu-' + k + '" data-bgcpu="' + k + '">🤖 You vs ' + (k - 1) + ' computer' + (k > 2 ? 's' : '') + '</button>'; }).join('') : '<button type="button" class="btn sm go" id="bg-cpu-2" data-bgcpu="2">🤖 Play the computer</button><button type="button" class="btn sm ghost" id="bg-level" data-bglevel="1">Level: ' + (ui.bgLevel === 'easy' ? 'easy' : 'hard') + '</button>') +
       (online.db && online.me ? '<button type="button" class="btn sm" id="bg-host" data-bghost="' + ui.bgGame + '">🌍 Open an online table</button>' : '') + '</div>';
-    if (!online.db) html += '<p class="note">Playing other people needs the game opened on claude.ai or a self-hosted copy; the computer is always here.</p>';
+    if (!online.db) html += '<p class="note">Playing other people needs you to be online; the computer is always here.</p>';
     html += '</div>';
     var open = (online.bgOpen || []).filter(function (d) { return d.id !== online.me; });
     if (online.db && !(ui.bgOnline && online.bgTable)) html += '<div class="section"><h3>🌍 Open tables</h3>' + (open.length ? '<div class="list">' + open.slice(0, 12).map(function (d) { var info = B.INFO[d.raw.game]; return '<div class="item"><div><h3>' + info.icon + ' ' + esc(info.name) + ' · ' + esc(bgName(d.id)) + '\'s table</h3><div class="meta"><span>Up to ' + info.max + ' players</span></div></div><button type="button" class="btn sm go" id="bg-join-' + d.id + '" data-bgjoin="' + esc(d.id) + '">Join</button></div>'; }).join('') + '</div>' : '<p class="note">No open tables right now. Open one and share the game with a friend.</p>') + '</div>';
@@ -2479,7 +2478,7 @@
   function composerView(b, paid) {
     var plan = ui.ad.plan || 'day', cost = L.boardQuote(S, b.id, plan), mine = myAd(), sub = adSub(), others = paid.filter(function (a) { return !a.sponsored && a.by !== online.me; }).length;
     var html = '<div class="section"><h3>Put your ad here</h3>';
-    if (!online.db || !online.me) return html + '<p class="note">Billboards are shared with everyone you share Lasgidi with. They work when the game is opened on claude.ai.</p></div>';
+    if (!online.db || !online.me) return html + '<p class="note">Billboards are shared with everyone you share Lasgidi with. They work when you are online.</p></div>';
     if (online.canWrite === false) return html + '<p class="note">You can see the boards but not post. Ask the owner for Contributor access.</p></div>';
     if (others >= 3) return html + '<p class="note">This board is full. Try another one.</p></div>';
     var ad = ui.ad, slogans = L.adSlogans(S);
@@ -4056,7 +4055,7 @@
       var live = si && okImg(si.img) && si.x === mine.x && si.y === mine.y && si.w === mine.w && si.h === mine.h;
       if (seaDropped()) html += '<p class="why" id="sea-dropped">Someone claimed part of this water before you, so your block is hidden on the shared map. Pick a free spot and move there: moving is free.</p>';
       html += '<div class="section"><h3>Your block · ' + mine.w + '×' + mine.h + ' at ' + (mine.x + 1) + '·' + (mine.y + 1) + (mine.rent ? ' (rented)' : '') + '</h3>' + (mine.rent ? '<p class="note"><b>' + esc(rentLeft() || 'Rented for ' + D.SEA.rentDays + ' days.') + '</b></p>' : '') + '<p class="note">' +
-        (live ? '✅ Your picture is live.' : rv && !rv.status ? '⏳ Your picture is waiting for an editor.' : rv && rv.status === 'rejected' ? '❌ Your last picture was not approved. Try another.' : 'No picture yet.') + (online.db ? '' : ' Pictures need the shared board (open the game on claude.ai).') + '</p>' +
+        (live ? '✅ Your picture is live.' : rv && !rv.status ? '⏳ Your picture is waiting for an editor.' : rv && rv.status === 'rejected' ? '❌ Your last picture was not approved. Try another.' : 'No picture yet.') + (online.db ? '' : ' Pictures need the shared board (it works when you are online).') + '</p>' +
         (online.db && online.me ? '<div class="sea-adform"><label class="label" for="sea-cap">Ad line (optional)</label><input id="sea-cap" maxlength="60" placeholder="e.g. Fresh puff-puff in Yaba, call us" value="' + esc(ui.seaCap || '') + '">' +
           '<label class="label" for="sea-link">Link (optional, https only)</label><input id="sea-link" maxlength="120" inputmode="url" placeholder="https://" value="' + esc(ui.seaLink || '') + '"><p class="note">The line and the link go to the editor with your picture.</p></div>' : '') +
         (live ? adBlock(si) : '') +
@@ -5449,7 +5448,7 @@
       '<div class="cv-sec"><b>🚔 CRIMINAL RECORD</b><div class="cv-row"><span class="cv-ic">✅</span><div><b>Clean record</b><small>No arrests or court cases</small></div></div></div></div>';
   }
   function shareCv() {
-    if (!online.db || !online.me) { online.cvStatus = 'Sharing works when the game is opened on claude.ai.'; render(); return; }
+    if (!online.db || !online.me) { online.cvStatus = 'Sharing works when you are online.'; render(); return; }
     online.db.doc('cvs/' + online.me).set(cvSnapshot()).then(function () { online.cvStatus = 'Shared. Players can open your CV from your player card.'; render(); }, function () { online.cvStatus = 'Could not share right now.'; render(); });
   }
   function meView() {
@@ -5651,7 +5650,7 @@
   function spaceById(id) { if (ui.mySpace && ui.mySpace.id === id) return { id: id, t: ui.mySpace.t, host: online.me, d: S.loc, who: online.myListeners || [] }; return (online.spaces || []).filter(function (x) { return x.id === id; })[0] || null; }
   function spacesView() {
     if (familyOn()) return '<div class="section"><h3>🎙️ Spaces</h3><p class="note">Spaces are off in Family mode.</p></div>';
-    if (!online.room) return '<div class="section"><h3>🎙️ Spaces</h3><p class="note">Spaces need other players: they work when the game is opened on claude.ai.</p></div>';
+    if (!online.room) return '<div class="section"><h3>🎙️ Spaces</h3><p class="note">Spaces need other players: they work when you are online.</p></div>';
     if (ui.inSpace) return spaceRoomView();
     var tab = ui.spaceTab || 'live', all = (online.spaces || []).slice().sort(function (a, b) { return b.who.length - a.who.length; });
     var list = tab === 'here' ? all.filter(function (x) { return x.d && L.districtCity(x.d) === L.cityOf(S); }) : tab === 'mine' ? [] : all;
@@ -5699,7 +5698,7 @@
       '<h3 class="fm-h">Your relatives</h3>' + (rel.length ? '<div class="fm-list">' + rel.map(function (id) { return '<div class="fm-row">' + who(id) + '<span class="muted">' + esc(REL[mine.fam[id]]) + '</span></div>'; }).join('') + '</div>' : '') +
       (relAsks.length ? '<div class="fm-list"><b>👪 Want to add you as family</b>' + relAsks.map(function (r) { return '<div class="fm-row">' + who(r.id) + '<span class="inline"><select id="rel-' + esc(r.id) + '">' + Object.keys(REL).map(function (k) { return '<option value="' + k + '"' + (k === r.links.fam[me] ? ' selected' : '') + '>' + REL[k] + '</option>'; }).join('') + '</select><button type="button" class="btn sm go" data-relok="' + esc(r.id) + '">Add</button></span></div>'; }).join('') + '</div>' : '') +
       (relWait.length ? '<p class="note">Waiting for: ' + relWait.map(function (id) { return esc(nameOf(id)) + ' (' + REL[mine.fam[id]] + ')'; }).join(', ') + '</p>' : '') +
-      '<p class="note fm-help">Open <b>People</b>, tap another player and choose <b>👪 Add as family</b>: siblings, cousins, uncles and aunties. They have to agree.</p>' + (online.db ? '' : '<p class="note">Baes and relatives work when the game is opened on claude.ai.</p>') + '</div>';
+      '<p class="note fm-help">Open <b>People</b>, tap another player and choose <b>👪 Add as family</b>: siblings, cousins, uncles and aunties. They have to agree.</p>' + (online.db ? '' : '<p class="note">Baes and relatives work when you are online.</p>') + '</div>';
     return html;
   }
   function inCircle(by) { var m = myLinks(), t = theirLinks(by), me = online.me; return (m.bae.indexOf(by) >= 0 && t.bae.indexOf(me) >= 0) || (!!m.fam[by] && !!t.fam[me]); }
@@ -5758,7 +5757,7 @@
     (rawFame || []).slice(-8).reverse().forEach(function (r) { var raw = r.raw || {}; if (typeof raw.name === 'string') { var c = CH.clean(raw.name.slice(0, 30)); if (c.ok) items.push({ i: '🏆', t: c.text + ' posted a life to the Hall of Fame' }); } });
     S.log.filter(function (l) { return l.kind !== 'info'; }).slice(0, 6).forEach(function (l) { items.push({ i: '🗞️', t: l.text, mine: true }); });
     var ev = L.lagoonShow ? L.lagoonShow(S) : null; if (ev && ev.live) items.unshift({ i: '🎆', t: 'Eko Lagoon Lights is on now: ' + ev.act });
-    return '<div class="section"><h3>🌍 Lasgidi feed</h3><p class="note">Live from every player and city. ' + (online.room ? (online.others || 0) + ' other players online.' : 'Other players show here when the game is opened on claude.ai.') + '</p><div class="feed">' +
+    return '<div class="section"><h3>🌍 Lasgidi feed</h3><p class="note">Live from every player and city. ' + (online.room ? (online.others || 0) + ' other players online.' : 'Other players show here when you are online.') + '</p><div class="feed">' +
       (items.length ? items.map(function (x) { return '<div class="feed-i' + (x.mine ? ' mine' : '') + '"' + (x.a ? ' role="button" tabindex="0" ' + x.a : '') + '><span>' + x.i + '</span><p>' + esc(x.t) + '</p></div>'; }).join('') : '<p class="note">Quiet right now.</p>') + '</div></div>' + newsView();
   }
 
@@ -5839,7 +5838,7 @@
       case 'chop': return P(actsApp('🛵 ChopDash', 'Food spots in this city. Go there to eat.', function (a) { return a.fx && a.fx.hunger > 0 && !a.gig; }));
       case 'boutique': return P(lagosianView());
       case 'gadgets': return P(shopView());
-      case 'richlist': return P(fameView() || '<div class="section"><h3>👑 Rich List</h3><p class="note">The richest lives everyone has shared. It works when the game is opened on claude.ai.</p></div>');
+      case 'richlist': return P(fameView() || '<div class="section"><h3>👑 Rich List</h3><p class="note">The richest lives everyone has shared. It works when you are online.</p></div>');
       case 'invite': return P('<div class="section"><h3>🔗 Invite friends</h3><p class="note">Share the game and your life story.</p>' + shareBlock() + '</div>');
       case 'invest': return P(stocksView() + assetsView());
       case 'hustle': return P(actsApp('🧰 Hustle', 'Side gigs in this city, once a day each.', function (a) { return !!a.gig; }));
@@ -5926,7 +5925,7 @@
   }
   // Your profile photo: uploaded for review, shown to others only once an editor approves it.
   function photoView() {
-    if (!online.db || !online.me) return '<div class="section"><h3>📷 Your photo</h3><p class="note">Add a photo so other players can recognise you. Photos are shared through the game\'s board, so they work when Lasgidi is opened on claude.ai.</p></div>';
+    if (!online.db || !online.me) return '<div class="section"><h3>📷 Your photo</h3><p class="note">Add a photo so other players can recognise you. Photos are shared through the game\'s board, so they work when you are online.</p></div>';
     var mine = online.photos[online.me], off = !!online.photoOff[online.me], rv = online.myPhotoReview;
     var status = rv && !rv.status ? '⏳ Your new photo is waiting for an editor.' : rv && rv.status === 'rejected' ? '❌ Your last photo was not approved. Try another.' : mine ? (off ? '🙈 Your photo is hidden from other players.' : '✅ Other players see this photo.') : 'No photo yet: other players see your avatar.';
     var html = '<div class="section photo-sec"><h3>📷 Your photo</h3><div class="photo-row">' + (mine ? '<img class="pphoto lg" alt="Your photo" src="' + mine + '">' : '<div class="pphoto lg ph-empty" aria-hidden="true">🙂</div>') +
@@ -6112,11 +6111,10 @@
     res.forEach(function (r) { var c = homeCity(r.home) || 'other'; byCity[c] = (byCity[c] || 0) + 1; });
     (online.peerList || []).forEach(function (p) { var c = cityOfD(p.presence && p.presence.d) || 'other'; live[c] = (live[c] || 0) + 1; });
     var cn = function (c) { return own(D.CITIES, c) ? D.CITIES[c].name : 'Elsewhere'; };
-    var html = liveNumbers() + '<div class="section od"><p class="note">🛡️ Only you see this page: it shows to the owner of the game on claude.ai, and on the website only to ids listed as admins in Supabase. It is view only.</p>';
+    var html = liveNumbers() + '<div class="section od"><p class="note">🛡️ Only you see this page: it shows only to the game\'s owner and admins. It is view only.</p>';
     // Sign-in
     html += '<details class="od-box" open><summary>🔑 How players sign in</summary><ul class="od-list">' +
-      '<li><b>On claude.ai</b> (this link): a player opens the game while signed in to claude.ai. Their claude.ai account is their identity, so there is no password or email form in the game. Share it from the artifact\'s Share menu; anyone you share it with can play, post to the Hall of Fame, vote and chat.</li>' +
-      '<li><b>On the website</b> (ade0605.github.io/skills): anyone can play with no sign-in. Saves stay on their device. Online play there needs the Supabase settings (docs/HOSTING.md); each device then gets an anonymous key.</li>' +
+      '<li><b>No sign-up:</b> anyone with the link (lasgidiapp.pages.dev) can play. Each device gets an anonymous player id, and saves stay on the device. There is no password or email form in the game.</li>' +
       '<li><b>Names</b> come from the name a player picks in the game and are filtered like chat.</li></ul></details>';
     // Players
     html += '<details class="od-box" open><summary>👥 Players</summary><div class="od-stats">' +
@@ -6176,14 +6174,14 @@
       '<li>Residents with no posted life: invite them to post from Hall of Fame so they count on the boards.</li>' +
       '<li>An empty seat in government means nobody ran last week: a party with members but no candidate needs a nudge.</li>' +
       '<li>Reports or review queues above zero need you. They are empty when everything is handled.</li>' +
-      '<li>Share the game for testing: the website link is public; the claude.ai link works for the people you share it with.</li></ul></details>';
+      '<li>Share the game for testing: the link lasgidiapp.pages.dev is public.</li></ul></details>';
     return html + '</div>';
   }
 
   function govtView() {
     var tab = ui.govTab || 'house', can = !!(online.db && online.me);
     var tabs = [['house', '🏛️ Governor'], ['senate', '🏛️ Senator'], ['pres', '🇳🇬 President'], ['parties', '🎌 Parties'], ['campaign', '📣 Campaign'], ['vote', '🗳️ Vote'], ['results', '📊 Results']];
-    var html = '<div class="section" style="padding-top:0"><p class="note">Lasgidi elects a Governor and Deputy Governor every week, on a joint ticket, plus a Senator for Lagos and a President of Nigeria on the same ballot paper. Primaries run Monday and Tuesday, the campaign Wednesday to Friday, and voting Saturday and Sunday. The winners govern the next week and form the Executive Council. None of it touches money in your life. Today: <b>' + esc(PHASE_LABEL[govPhase()]) + '</b>.' + (can ? '' : ' The government works when the game is opened on claude.ai.') + '</p>' +
+    var html = '<div class="section" style="padding-top:0"><p class="note">Lasgidi elects a Governor and Deputy Governor every week, on a joint ticket, plus a Senator for Lagos and a President of Nigeria on the same ballot paper. Primaries run Monday and Tuesday, the campaign Wednesday to Friday, and voting Saturday and Sunday. The winners govern the next week and form the Executive Council. None of it touches money in your life. Today: <b>' + esc(PHASE_LABEL[govPhase()]) + '</b>.' + (can ? '' : ' The government works when you are online.') + '</p>' +
       '<div class="pg-chips" style="padding:0">' + tabs.map(function (t) { return '<button type="button" class="pg-chip' + (t[0] === tab ? ' sel' : '') + '" id="gt-' + t[0] + '" data-govtab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       (online.govStatus ? '<p class="note"><b>' + esc(online.govStatus) + '</b></p>' : '') + '</div>';
     if (tab === 'house') html += govHouse(can);
@@ -6368,7 +6366,7 @@
       '<h3 class="th-q">' + esc(T.q.q) + '</h3><div class="th-opts">' + T.q.a.map(function (a, i) {
         var pct = T.total ? Math.round(T.counts[i] / T.total * 100) : 0, on = T.mine === i;
         return '<button type="button" class="th-opt' + (on ? ' sel' : '') + '" id="vote-' + i + '" data-vote="' + i + '"' + (online.db && online.me ? '' : ' disabled') + '><span class="th-bar" style="width:' + pct + '%"></span><span class="th-t">' + (on ? '✓ ' : '') + esc(a) + '</span><b class="num">' + pct + '%</b></button>';
-      }).join('') + '</div><p class="note">' + T.total + ' vote' + (T.total === 1 ? '' : 's') + ' so far.' + (online.db ? '' : ' Voting works when the game is opened on claude.ai.') + (online.voteStatus ? ' ' + esc(online.voteStatus) : '') + '</p></div>';
+      }).join('') + '</div><p class="note">' + T.total + ' vote' + (T.total === 1 ? '' : 's') + ' so far.' + (online.db ? '' : ' Voting works when you are online.') + (online.voteStatus ? ' ' + esc(online.voteStatus) : '') + '</p></div>';
     return html + '<div class="section"><button class="btn go" id="town-govt" data-app="govt">🏛️ Open the State Government</button></div>';
   }
 
@@ -6477,7 +6475,7 @@
       else if (app === 'settings') body = '<div class="panel-b">' + settingsView() + '</div>';
       else if (app === 'events') body = '<div class="panel-b">' + festCard('ev') + yearFestCards('ev') + eventsView() + '</div>';
       else if (app === 'travel') body = '<div class="panel-b">' + citiesView() + '</div>';
-      else if (app === 'fame') body = '<div class="panel-b">' + (fameView() || '<div class="section"><h3>Lagos Hall of Fame</h3><p class="note">The Hall of Fame is shared with everyone you share Lasgidi with. It works when the game is opened on claude.ai.</p></div>') + '</div>';
+      else if (app === 'fame') body = '<div class="panel-b">' + (fameView() || '<div class="section"><h3>Lagos Hall of Fame</h3><p class="note">The Hall of Fame is shared with everyone you share Lasgidi with. It works when you are online.</p></div>') + '</div>';
       else if (app === 'wardrobe') body = '<div class="panel-b">' + lagosianView() + '</div>';
       else if (app === 'home') body = houseTab();
       else if (app === 'people') body = '<div class="panel-b">' + peopleView() + '</div>';
@@ -6666,14 +6664,12 @@
     if (step === 6) return !!o.home;
     return true;
   }
-  // The website (lasgidiapp.pages.dev and the old address), as opposed to claude.ai: it loads src/online-config.js.
-  function onWebsite() { return (window.claude && window.claude.online === 'supabase') || typeof window.LASGIDI_ONLINE !== 'undefined' || /(^|\.)pages\.dev$|github\.io$/.test(location.hostname); }
   function onbCity() { var c = onb().city; return c && D.START_ABROAD[c] ? c : 'lagos'; }
   function onboardView(orig) {
     var o = onb(), st = o.step, body = '';
     if (st === 0) body = '<h2>Who are you in Lagos?</h2>' +
       '<div class="field"><label class="label" for="pname">Your name in the game</label><input id="pname" maxlength="24" value="' + esc(o.name) + '" autocomplete="off"></div>' +
-      '<p class="note">Other players see you as <b id="onb-handle">' + esc(window.LasgidiChat ? window.LasgidiChat.handle(o.name) : o.name) + '</b>. ' + (onWebsite() ? 'There is no sign-up: your game is saved on this device' : 'Your account is your claude.ai sign-in') + '. Lasgidi never asks for a password or an email.</p>' +
+      '<p class="note">Other players see you as <b id="onb-handle">' + esc(window.LasgidiChat ? window.LasgidiChat.handle(o.name) : o.name) + '</b>. There is no sign-up: your game is saved on this device. Lasgidi never asks for a password or an email.</p>' +
       '<label class="onb-check"><input type="checkbox" id="onb-adult"' + (o.adult ? ' checked' : '') + '> I am 18 or older</label>' +
       '<label class="onb-check"><input type="checkbox" id="onb-family"' + (familyOn() ? ' checked' : '') + '> Play in Family mode: for all ages, no chat with other players and no nightlife (you can change it in Settings)</label>';
     else if (st === 1) body = '<h2>Your look</h2><div class="onb-look"><canvas id="onb-av" width="180" height="220" aria-label="Your avatar"></canvas><div>' +
