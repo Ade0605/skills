@@ -6666,12 +6666,14 @@
     if (step === 6) return !!o.home;
     return true;
   }
+  // The website (lasgidiapp.pages.dev and the old address), as opposed to claude.ai: it loads src/online-config.js.
+  function onWebsite() { return (window.claude && window.claude.online === 'supabase') || typeof window.LASGIDI_ONLINE !== 'undefined' || /(^|\.)pages\.dev$|github\.io$/.test(location.hostname); }
   function onbCity() { var c = onb().city; return c && D.START_ABROAD[c] ? c : 'lagos'; }
   function onboardView(orig) {
     var o = onb(), st = o.step, body = '';
     if (st === 0) body = '<h2>Who are you in Lagos?</h2>' +
       '<div class="field"><label class="label" for="pname">Your name in the game</label><input id="pname" maxlength="24" value="' + esc(o.name) + '" autocomplete="off"></div>' +
-      '<p class="note">Other players see you as <b>' + esc(window.LasgidiChat ? window.LasgidiChat.handle(o.name) : o.name) + '</b>. Your account is your claude.ai sign-in: Lasgidi never asks for a password or an email.</p>' +
+      '<p class="note">Other players see you as <b id="onb-handle">' + esc(window.LasgidiChat ? window.LasgidiChat.handle(o.name) : o.name) + '</b>. ' + (onWebsite() ? 'There is no sign-up: your game is saved on this device' : 'Your account is your claude.ai sign-in') + '. Lasgidi never asks for a password or an email.</p>' +
       '<label class="onb-check"><input type="checkbox" id="onb-adult"' + (o.adult ? ' checked' : '') + '> I am 18 or older</label>' +
       '<label class="onb-check"><input type="checkbox" id="onb-family"' + (familyOn() ? ' checked' : '') + '> Play in Family mode: for all ages, no chat with other players and no nightlife (you can change it in Settings)</label>';
     else if (st === 1) body = '<h2>Your look</h2><div class="onb-look"><canvas id="onb-av" width="180" height="220" aria-label="Your avatar"></canvas><div>' +
@@ -7426,7 +7428,7 @@
     if (e.target && e.target.id === 'sea-cap') { ui.seaCap = e.target.value; return; }
     if (e.target && e.target.id === 'sea-link') { ui.seaLink = e.target.value; return; }
     if (e.target && e.target.id === 'chat-in') { ui.chatDraft = e.target.value; return; }
-    if (e.target && e.target.id === 'pname' && !S) { onb().name = e.target.value.slice(0, 24); var nb = document.getElementById('onb-next'); if (nb) nb.disabled = !onbValid(onb(), onb().step); return; }
+    if (e.target && e.target.id === 'pname' && !S) { onb().name = e.target.value.slice(0, 24); var oh = document.getElementById('onb-handle'); if (oh && window.LasgidiChat) oh.textContent = window.LasgidiChat.handle(onb().name); var nb = document.getElementById('onb-next'); if (nb) nb.disabled = !onbValid(onb(), onb().step); return; }
     if (e.target && e.target.id === 'chop-q') {
       ui.chopQ = e.target.value.slice(0, 40); render();
       var q = document.getElementById('chop-q'); if (q) { q.focus(); try { q.setSelectionRange(q.value.length, q.value.length); } catch (x) {} }
