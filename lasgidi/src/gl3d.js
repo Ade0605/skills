@@ -52,7 +52,9 @@
     }
     return false;
   }
-  function live(el) { return !!el && el.isConnected && !(root.document && root.document.hidden) && !covered(el); }
+  // Scrolled right out of view (e.g. reading the list under the map): draw nothing until it comes back.
+  function offscreen(el) { if (!el.getBoundingClientRect || !root.innerHeight) return false; var b = el.getBoundingClientRect(); return b.height > 0 && (b.bottom < -40 || b.top > root.innerHeight + 40); }
+  function live(el) { return !!el && el.isConnected && !(root.document && root.document.hidden) && !covered(el) && !offscreen(el); }
   function pace(r) {
     var u = r && r.userData; if (!u || u.base == null) return;
     var now = (root.performance || Date).now(), dt = u.last ? now - u.last : 16; u.last = now;

@@ -3740,10 +3740,14 @@
     if (threeState === 'loading') { (loadThree.q = loadThree.q || []).push(cb); return; }
     threeState = 'loading'; loadThree.q = [cb];
     var timer = setTimeout(function () { done(!!window.THREE); }, 20000); // a stalled download: carry on in 2D
-    var done = function (ok) { if (threeState !== 'loading') return; clearTimeout(timer); threeState = ok && window.THREE ? 'ready' : 'failed'; var q = loadThree.q; loadThree.q = []; q.forEach(function (f) { try { f(); } catch (e) {} }); if (threeState === 'ready') { faceCache = {}; try { drawHudAvatar(); } catch (e) {} } }; // avatars redraw in 3D once three.js is in
+    var done = function (ok) { if (threeState !== 'loading') return; clearTimeout(timer); threeState = ok && window.THREE ? 'ready' : 'failed'; var q = loadThree.q; loadThree.q = []; 
+      // Each waiting view mounts in its own task, then the avatars redraw in 3D: taps get answered in between on slow phones.
+      var steps = q.map(function (f) { return function () { try { f(); } catch (e) {} }; });
+      if (threeState === 'ready') steps.push(function () { faceCache = {}; try { drawHudAvatar(); } catch (e) {} });
+      (function next() { var f = steps.shift(); if (!f) return; f(); if (steps.length) setTimeout(next, 0); })(); };
     try {
       var inl = document.getElementById('lsg-three'), sc = document.createElement('script');
-      if (inl) { sc.textContent = inl.textContent; document.head.appendChild(sc); done(true); return; }
+      if (inl) { setTimeout(function () { try { sc.textContent = inl.textContent; document.head.appendChild(sc); } catch (e) {} setTimeout(function () { done(!!window.THREE); }, 0); }, 0); return; } // its own task, after the first screen
       sc.src = 'vendor/three.min.js'; sc.onload = function () { done(true); }; sc.onerror = function () { done(false); }; document.head.appendChild(sc);
     } catch (e) { done(false); }
   }
