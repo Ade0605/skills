@@ -1877,3 +1877,11 @@ body:has(#street-view) .fab-dock { left: auto; right: 112px; transform: none; bo
 .share-scrim { z-index: 1200; }
 .share-sheet { display: grid; gap: 10px; max-height: 94vh; overflow-y: auto; }
 #share-canvas { width: 100%; max-width: 420px; height: auto; justify-self: center; border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+/* Home security (rules 70) */
+.sec-odds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+.sec-odds span { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink, #111) 5%, transparent); font-size: 13px; }
+.sec-odds b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.sec-guards { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.sec-g { display: grid; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); }
+.sec-g small { opacity: .75; }
+.pet-guard { color: var(--gain, #1f7a4c); font-weight: 600; }
