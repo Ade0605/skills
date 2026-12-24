@@ -1720,7 +1720,7 @@
     }
     var pc = playerCount();
     return '<header class="strip' + (rdecNow() ? ' festive' : '') + '"><div class="strip-in">' +
-      '<div class="brand">LASGIDI</div>' +
+      '<div class="brand">' + brandWord() + '</div>' +
       '<div class="clock"><b>' + L.clockLabel(S) + '</b><span>' + 'Week ' + (L.week(S) + 1) + '</span></div>' +
       '<div class="live-users" title="Players to date, and people in the game right now"><span>👥 <b>' + fmtCount(Math.max(1, pc.total)) + '</b> player' + (Math.max(1, pc.total) === 1 ? '' : 's') + ' to date</span><span><i class="dot-live"></i> <b>' + fmtCount(Math.max(1, pc.now)) + '</b> live now</span></div>' +
       (S.challenge ? '' : '<button type="button" class="chip chip-btn wk-btn" id="wk-btn" data-wplay="1" title="Weekly Lagos: everyone plays the same week">🏁 Weekly Lagos</button>') +
@@ -4522,6 +4522,35 @@
     { from: 27, to: 30, icon: '🎟️', title: 'Crossover week', text: 'Church or party for the crossover? Book it now; the whole city is out.', go: 'harbour_live', goLabel: 'Harbour Live' },
     { from: 31, to: 31, icon: '🎆', title: 'Crossover night', text: 'Count down to midnight with everyone in the game. Fireworks over the lagoon at twelve.', go: 'harbour_live', goLabel: 'Harbour Live' }
   ];
+  // A Christmas wreath in place of the G of LASGIDI (1 December to 6 January, Lagos time), like a holiday logo.
+  function wreathSeason() { var d = new Date(Date.now() + 3600000), m = d.getUTCMonth(), day = d.getUTCDate(); return m === 11 || (m === 0 && day <= 6); }
+  var wreathSvg = null;
+  function wreathG() {
+    if (wreathSvg) return wreathSvg;
+    var cx = 50, cy = 56, R = 34, seed = 7, rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    var P = function (a) { var t = a * Math.PI / 180; return [cx + R * Math.cos(t), cy + R * Math.sin(t)]; };
+    var a0 = 8, a1 = 312, s0 = P(a0), s1 = P(a1), bar = [[cx + R * Math.cos(a0 * Math.PI / 180), cy + 3], [cx + 6, cy + 3]];
+    // The G: an open ring from the right, round the bottom and over the top, plus the bar going in at the middle.
+    var ring = 'M' + s0[0].toFixed(1) + ' ' + s0[1].toFixed(1) + 'A' + R + ' ' + R + ' 0 1 1 ' + s1[0].toFixed(1) + ' ' + s1[1].toFixed(1);
+    var o = '<svg class="wreath-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
+      '<path d="' + ring + '" fill="none" stroke="#1f5e2c" stroke-width="15" stroke-linecap="round"/>' +
+      '<path d="M' + bar[0][0].toFixed(1) + ' ' + bar[0][1] + 'H' + bar[1][0] + '" stroke="#1f5e2c" stroke-width="13" stroke-linecap="round"/>';
+    var greens = ['#2e7d32', '#388e3c', '#1b5e20', '#43a047', '#2f6b35'], leaf = function (x, y, ang) { return '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="7.5" ry="3.2" fill="' + greens[Math.floor(rnd() * greens.length)] + '" transform="rotate(' + ang.toFixed(0) + ' ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>'; };
+    for (var a = a0; a <= a1; a += 9) { var q = P(a); for (var k = 0; k < 3; k++) { var off = (k - 1) * 5.5, x = q[0] + off * Math.cos(a * Math.PI / 180), y = q[1] + off * Math.sin(a * Math.PI / 180); o += leaf(x + (rnd() - .5) * 3, y + (rnd() - .5) * 3, a + 90 + (rnd() - .5) * 70); } }
+    for (var bx = bar[1][0]; bx <= bar[0][0]; bx += 6) for (var k2 = 0; k2 < 2; k2++) o += leaf(bx + (rnd() - .5) * 3, cy + 3 + (k2 ? 3.5 : -3.5), (rnd() - .5) * 60);
+    var dots = '';
+    for (var b = a0 + 14; b < a1; b += 26) { var r2 = P(b + (rnd() - .5) * 8), red = rnd() < .65; dots += '<circle cx="' + (r2[0] + (rnd() - .5) * 6).toFixed(1) + '" cy="' + (r2[1] + (rnd() - .5) * 6).toFixed(1) + '" r="' + (red ? 3.1 : 2.6) + '" fill="' + (red ? '#d62828' : '#f2b600') + '" stroke="' + (red ? '#8c1515' : '#a67c00') + '" stroke-width=".8"/>'; }
+    dots += '<circle cx="' + (bar[1][0] + 10) + '" cy="' + (cy + 3) + '" r="3" fill="#d62828" stroke="#8c1515" stroke-width=".8"/>';
+    // The bow on top, with two tails hanging in front.
+    var bow = '<g class="wreath-bow"><path d="M50 22 C36 8 22 12 26 22 C29 30 42 27 50 24Z" fill="#d62828" stroke="#9b1b1b" stroke-width="1.2"/>' +
+      '<path d="M50 22 C64 8 78 12 74 22 C71 30 58 27 50 24Z" fill="#d62828" stroke="#9b1b1b" stroke-width="1.2"/>' +
+      '<path d="M48 25 L38 50 L44 47 L47 52 L51 26Z" fill="#c1121f" stroke="#9b1b1b" stroke-width="1"/><path d="M52 25 L62 50 L56 47 L53 52 L49 26Z" fill="#c1121f" stroke="#9b1b1b" stroke-width="1"/>' +
+      '<ellipse cx="50" cy="23" rx="5" ry="4.5" fill="#e63946" stroke="#9b1b1b" stroke-width="1.2"/><path d="M33 15 C38 13 43 15 46 19" fill="none" stroke="#ff8a8a" stroke-width="1.4" stroke-linecap="round" opacity=".8"/></g>';
+    wreathSvg = o + dots + bow + '</svg>';
+    return wreathSvg;
+  }
+  // The LASGIDI word: in the festive season the G is the wreath. Screen readers still hear "LASGIDI".
+  function brandWord() { return wreathSeason() ? '<span class="wreath-word" role="img" aria-label="LASGIDI"><span aria-hidden="true">LAS</span><span class="wreath-g" aria-hidden="true">' + wreathG() + '</span><span aria-hidden="true">IDI</span></span>' : 'LASGIDI'; }
   function rdecNow() {
     var d = new Date(Date.now() + 3600000), m = d.getUTCMonth(), day = d.getUTCDate();
     if (m === 0 && day === 1) return { ny: true, year: d.getUTCFullYear(), icon: '🥂', title: 'Happy New Year!', text: 'E ku odun! Barka da sabuwar shekara! Ezi afọ ọhụrụ! A brand new year in Lagos starts now.', go: null };
@@ -6638,7 +6667,7 @@
           '<button class="btn sm go" id="heir-start-' + i + '" data-heir="' + i + '">Play as ' + esc(h.name) + '</button></div>';
       }).join('') + '</div><div class="inline"><button class="btn ghost" id="heir-skip" data-heir="skip">Start someone new</button></div></div>' : '';
     return '<div class="intro">' +
-      '<h1>LASGIDI<span>Make it in Lagos. One week of rent at a time.</span></h1><p class="slogan">“If you can make it in Lagos, you can make it anywhere.”</p>' + heirCard +
+      '<h1>' + brandWord() + '<span>Make it in Lagos. One week of rent at a time.</span></h1><p class="slogan">“If you can make it in Lagos, you can make it anywhere.”</p>' + heirCard +
       '<p class="lede">Work, hustle, sleep through NEPA, take the danfo or the ferry, join an ajo, dodge the loan apps and the Ponzi schemes. Rent is due every Saturday at noon.</p>' +
       onboardView(o) +
       (lives().length ? '<div class="field"><span class="label">Your past lives · best scores</span>' + livesView(5) + '</div>' : '') +
