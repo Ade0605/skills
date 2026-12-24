@@ -4098,3 +4098,24 @@ test('rules 68: Friday Quiz Night pays the podium once a game week; needs two pl
   assert.ok(L.verifyLedger(s));
   const rp = L.replayLife(JSON.parse(JSON.stringify(s.replay))); assert.deepEqual(rp.quizNights, s.quizNights); assert.equal(rp.cash + rp.bank, s.cash + s.bank);
 });
+
+test('rules 69: story chapters need the goal, record the choice, carry flags forward and replay', () => {
+  const mk = (rules) => { const s = L.newGame({ seed: 6901, origin: 'mid', goal: 'freestyle', rules }); while (s.pending.length) L.resolveChoice(s, 0); return s; };
+  assert.equal(L.storyView(mk(68)), null); assert.ok(!L.storyNext(mk(68), 0).ok, 'not in older lives');
+  const s = mk(); const m = () => s.cash + s.bank;
+  const v = L.storyView(s); assert.equal(v.n, 0); assert.equal(v.total, D.STORY.length); assert.ok(!v.ready); assert.ok(v.intro.length > 0);
+  assert.ok(!L.storyNext(s, 0).ok, 'goal first');
+  const cid = Object.keys(D.CAREERS).find(c => L.jobEligibility(s, c).ok); assert.ok(cid, 'a job nearby'); assert.ok(L.applyJob(s, cid).ok); assert.ok(L.storyView(s).ready);
+  assert.ok(!L.storyNext(s, 5).ok, 'a real choice'); assert.ok(!L.storyNext(s, 0.5).ok);
+  const m0 = m(), t0 = s.t; assert.ok(L.storyNext(s, 0).ok);
+  assert.equal(s.t - t0, 15); assert.equal(m() - m0, L.price(s, D.STORY[0].reward) - L.price(s, D.STORY[0].opts[0].cost), 'reward less the choice');
+  assert.deepEqual(s.story.flags, { generous: 1 }); assert.equal(L.storyView(s).n, 1); assert.ok(!L.storyNext(s, 0).ok, 'ten shifts first');
+  assert.ok(L.verifyLedger(s));
+  const rp = L.replayLife(JSON.parse(JSON.stringify(s.replay))); assert.deepEqual(rp.story, s.story); assert.equal(rp.cash + rp.bank, s.cash + s.bank);
+  // Flags pick the lines later scenes show, and the epilogue reads them all.
+  const st = { ch: 4, picks: [], flags: { kemi: 1 } }; const t = JSON.parse(JSON.stringify(s)); t.story = st;
+  const v4 = L.storyView(t); assert.match(v4.outro[0][1], /wedding contract/); assert.equal(v4.bonus, L.price(t, 60000));
+  t.story = { ch: 4, picks: [], flags: { nokemi: 1 } }; assert.match(L.storyView(t).outro[0][1], /another backer/); assert.equal(L.storyView(t).bonus, 0);
+  t.story = { ch: D.STORY.length, picks: [], flags: { family: 1, kemi: 1, quiet: 1, wise: 1, own: 1, scholar: 1, saver: 1 } };
+  const end = L.storyView(t); assert.ok(end.done); assert.equal(end.end.length, 7); assert.match(end.end[0], /sister/);
+});

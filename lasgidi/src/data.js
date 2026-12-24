@@ -342,6 +342,97 @@
     { id: 'nysc',        icon: '🎖️', title: 'Serve your fatherland', hint: 'Graduate, then Phone → NYSC', reward: 3000, go: 'nysc' }
   ];
 
+  // Rules 69: story chapters. One storyline, "Mainland to Island", in eight chapters. Each chapter opens with a short
+  // scene, sets one goal in the game, and closes with a scene and a choice. Choices set flags that later scenes and the
+  // epilogue remember. Lines are [who, text]; a line may carry { if: flag } or { not: flag }. {name} is the player.
+  // Everyone here is made up.
+  var STORY_CAST = {
+    n: { name: '', icon: '📖' },
+    tunde: { name: 'Tunde', icon: '🧢', role: 'your school friend, always with a plan' },
+    mama: { name: 'Mama', icon: '📞', role: 'your mother, back home' },
+    kemi: { name: 'Kemi', icon: '🍲', role: 'a caterer with big dreams' },
+    bisi: { name: 'Iya Bisi', icon: '🧕', role: 'the elder of your compound' },
+    chief: { name: 'Chief Adebayo', icon: '🎩', role: 'a retired banker' }
+  };
+  var STORY = [
+    { id: 'touchdown', icon: '🚌', title: 'Touchdown', check: 'job', goal: 'Get a job', hint: 'Phone → Jobs', go: 'jobs', reward: 3000,
+      intro: [['n', 'Oshodi, six in the morning. The bus doors hiss open and Lagos hits you all at once: horns, hawkers, a conductor shouting "Oshodi! Oshodi!"'],
+        ['tunde', '{name}! Over here! Welcome to Lagos. You can stay my side for now, but this city waits for nobody.'],
+        ['tunde', 'First thing: get work. Any work. Money first, then we talk about the rest.']],
+      outro: [['n', 'The offer comes through: you start tomorrow. Your phone buzzes before you can even sit down.'],
+        ['tunde', 'Ehen! See you, already working! We must celebrate. Mama Put by the junction, my treat... I mean, your treat.']],
+      ask: 'Tunde wants to celebrate.',
+      opts: [{ t: 'Buy Tunde a plate', cost: 3000, fx: { social: 10, fun: 6 }, flag: 'generous' },
+        { t: 'Save every kobo', fx: { stress: -4 }, flag: 'saver' }] },
+    { id: 'alert', icon: '💸', title: 'First Alert', check: 'shifts', goal: 'Work 10 shifts', hint: 'Go to work in work hours', go: 'jobs', reward: 5000,
+      intro: [['n', 'Work is work. Early buses, long days and a supervisor who never smiles.'],
+        ['tunde', 'Ten shifts and you will feel like a real Lagosian. Hold body.']],
+      outro: [['n', 'Ding! A credit alert. You read it twice.'],
+        ['mama', '{name}, how is Lagos treating you? Your sister\'s school fees are due on Monday... I did not want to ask.']],
+      ask: 'Mama needs help with school fees.',
+      opts: [{ t: 'Send money home', cost: 15000, fx: { stress: -6, social: 6 }, flag: 'family' },
+        { t: 'Promise to send next month', fx: { stress: 8 }, flag: 'later' }] },
+    { id: 'owambe', icon: '🎉', title: 'Owambe Season', check: 'owambe', goal: 'Go to a festival or host an owambe', hint: 'Phone → Events, or the Home tab on a Saturday', go: 'events', reward: 8000,
+      intro: [['tunde', 'Lagos is not only work. Owambe is where you meet people. Wear your best and come and show face.']],
+      outro: [['n', 'Between the jollof and the loud music you meet Kemi. She cooked half the food at the party.'],
+        ['kemi', 'I am growing my catering business. I need a bigger pot and a gas cylinder. Back me now and I will pay you back with profit, I promise.']],
+      ask: 'Kemi wants a partner.',
+      opts: [{ t: 'Back Kemi', cost: 20000, flag: 'kemi' },
+        { t: 'Wish her well, keep your money', flag: 'nokemi' }] },
+    { id: 'key', icon: '🔑', title: 'Your Own Key', check: 'key', goal: 'Rent a self-contain or better', hint: 'Home tab → Move house', go: 'home', reward: 10000,
+      intro: [['tunde', 'I like having you around, but my room is too small for two people. Time to find your own place.'],
+        ['n', 'House hunting in Lagos means agents, agreement fees and "the landlord lives upstairs".']],
+      outro: [['bisi', 'Welcome, my child. Rules of this compound: no noise after ten, sweep your front, greet your elders.'],
+        ['bisi', 'And when NEPA takes light, we share the generator. That is how we live here.']],
+      ask: 'Your first night in your own place.',
+      opts: [{ t: 'Housewarming for the compound', cost: 10000, fx: { social: 14, fun: 8 }, flag: 'neighbour' },
+        { t: 'Quiet night, early sleep', fx: { energy: 12, stress: -6 }, flag: 'quiet' }] },
+    { id: 'hustle', icon: '🏪', title: 'The Hustle', check: 'hustle', goal: 'Start a business or an online shop', hint: 'Money tab → Businesses, or Phone → Shop', go: 'business', reward: 15000,
+      bonus: { flag: 'kemi', amt: 60000, memo: 'Story: Kemi pays you back' },
+      intro: [['tunde', 'One salary is not enough. Everybody in Lagos has a side hustle. What is yours?']],
+      outro: [{ if: 'kemi', l: ['kemi', '{name}! We got a wedding contract in Ikoyi! Here is your money back, with profit. Thank you for believing in me.'] },
+        { not: 'kemi', l: ['kemi', 'I found another backer and the business is moving. No hard feelings!'] },
+        ['tunde', 'Now listen. My friend has a scheme: put in money today, in thirty days it doubles. Guaranteed!']],
+      ask: 'Tunde\'s "guaranteed" scheme.',
+      opts: [{ t: 'Say no: it sounds like a Ponzi', fx: { stress: -3 }, flag: 'wise' },
+        { t: 'Put money in', cost: 20000, flag: 'burnt' }] },
+    { id: 'million', icon: '🎆', title: 'Seven Figures', check: 'million', goal: 'Have ₦1,000,000 in the bank', hint: 'Phone → Bank', go: 'bank', reward: 25000,
+      intro: [{ if: 'burnt', l: ['tunde', 'About that scheme... the man has run away with everybody\'s money. I am sorry, {name}.'] },
+        { if: 'wise', l: ['tunde', 'You were right about that scheme. The man has disappeared, and my own money went with him.'] },
+        ['n', 'The next goal is a big one: a million naira in the bank. Not spent. Saved.']],
+      outro: [['n', 'The bank app shows seven figures. You take a screenshot, just to be sure it is real.'],
+        ['tunde', 'Millionaire! December is coming. Are we throwing a party or what?']],
+      ask: 'A million in the bank.',
+      opts: [{ t: 'Throw a street party', cost: 30000, fx: { fun: 15, social: 15 }, flag: 'party' },
+        { t: 'Keep it working for you', fx: { stress: -5 }, flag: 'investor' }] },
+    { id: 'bridge', icon: '🌉', title: 'Cross the Bridge', check: 'island', goal: 'Live on the Island: Lekki, Ajah, VI or Ikoyi', hint: 'Home tab → Move house', go: 'home', reward: 40000,
+      intro: [['n', 'From Third Mainland Bridge, the Island glitters across the lagoon.'],
+        ['tunde', 'Island life! Just do not forget us on the Mainland o.']],
+      outro: [['chief', 'So you are the young person everyone talks about. I started from a room in Mushin myself.'],
+        ['chief', 'I meet young people on Sundays. Come, and I will teach you what the banks do not.']],
+      ask: 'Chief Adebayo offers to mentor you.',
+      opts: [{ t: 'Accept the mentorship', fx: { stress: -6 }, flag: 'chief' },
+        { t: 'Thank him, walk your own path', fx: { fun: 5 }, flag: 'own' }] },
+    { id: 'legacy', icon: '👑', title: 'Legacy', check: 'legacy', goal: 'Own a property', hint: 'Money tab → Property', go: 'money', reward: 60000,
+      intro: [{ if: 'chief', l: ['chief', 'Rent is money you never see again. Land and houses are what last.'] },
+        { not: 'chief', l: ['n', 'Everyone you meet says the same thing: in Lagos, the real wealth is land.'] }],
+      outro: [['n', 'You hold the papers for a place that is yours. From Oshodi bus park to this.'],
+        ['tunde', '{name}, who would have believed it? You have made it.']],
+      ask: 'How do you want to be remembered?',
+      opts: [{ t: 'Start a scholarship back home', cost: 100000, fx: { social: 10 }, flag: 'scholar' },
+        { t: 'Keep building', fx: { fun: 6 }, flag: 'empire' }] }
+  ];
+  // The epilogue: one line per pair of flags, in this order.
+  var STORY_END = [
+    ['family', 'Your sister finished school. She tells everyone her big sibling paid her fees.', 'later', 'Mama still teases you about "next month". She laughs about it now.'],
+    ['kemi', 'Kemi\'s catering feeds half the weddings in Lekki. Your name is on the first pot.', 'nokemi', 'Kemi made it without you, and she still waves when you pass.'],
+    ['neighbour', 'Iya Bisi still sends you a plate of ofada rice every Sunday.', 'quiet', 'Iya Bisi still says you were the quietest tenant she ever had.'],
+    ['wise', 'You never fell for "double your money" again.', 'burnt', 'You learned the hard way: in Lagos, "guaranteed" is the most dangerous word.'],
+    ['chief', 'Chief Adebayo\'s Sunday lessons became your own meet-ups for young people.', 'own', 'You walked your own path, and it led you here.'],
+    ['scholar', 'Your scholarship has sent its first five students to university.', 'empire', 'The empire keeps growing, one property at a time.'],
+    ['generous', 'And Tunde? Still your guy. He never forgot that first plate of food.', 'saver', 'And Tunde? Still your guy, and still waiting for that first plate of food.']
+  ];
+
   var CITIES = {
     lagos: { name: 'Lagos', airport: 'ikeja', park: 'oshodi', hospital: 'island', hospitalName: 'General Hospital, Lagos Island' },
     abuja: { name: 'Abuja', airport: 'abj_airport', park: 'abj_nyanya', hospital: 'abj_garki', hospitalName: 'National Hospital, Garki' },
@@ -3737,7 +3828,7 @@ ctn_waterfront: { mult: 1.3, rent: 40000, rules: 42 }, ctn_citybowl: { mult: 1.2
     CAREERS: CAREERS, PLACE_ACTIONS: PLACE_ACTIONS, HOME_ACTIONS: HOME_ACTIONS, NPCS: NPCS,
     ROOM_SIZES: ROOM_SIZES, FURNITURE: FURNITURE, VEHICLES: VEHICLES, VEHICLE_TIERS: VEHICLE_TIERS, LOOKS: LOOKS, CLOTHES: CLOTHES,
     ESTATE: ESTATE, SEA: SEA, ROAD_NAMES: ROAD_NAMES, MAJOR_ROADS: MAJOR_ROADS, STREETS: STREETS, AREA_LABELS: AREA_LABELS,
-    NYSC_PPAS: NYSC_PPAS, NYSC: NYSC, NYSC_RETAIN: NYSC_RETAIN, SKIT_THEMES: SKIT_THEMES, SPORTS: SPORTS, SLANG: SLANG, INTERVIEWS: INTERVIEWS, KID_NAMES: KID_NAMES, LODGING: LODGING, PLACES: PLACES, PLACE_TYPES: PLACE_TYPES, BILLBOARDS: BILLBOARDS, AD_EMOJI: AD_EMOJI, AD_SLOGANS: AD_SLOGANS, AD_COLORS: AD_COLORS, PSAS: PSAS, BILLBOARD_RENT: BILLBOARD_RENT, AD_PLANS: AD_PLANS, BUSINESSES: BUSINESSES, BUSINESS_TIERS: BUSINESS_TIERS, BUSINESS_SITES: BUSINESS_SITES, BUSINESS_GROWTH: BUSINESS_GROWTH, BUSINESS_LEVEL: BUSINESS_LEVEL, TRAITS: TRAITS, START_HOMES: START_HOMES, START_ABROAD: START_ABROAD, START_LOCAL: START_LOCAL, START_MULT: START_MULT, STUDY: STUDY, STUDY_KINDS: STUDY_KINDS, PROMO_EXAM: PROMO_EXAM, CAMPUS_EVENTS: CAMPUS_EVENTS, LAGOON_SHOW: LAGOON_SHOW, WHITE_WEDDING: WHITE_WEDDING, CRUISE: CRUISE, FISHING: FISHING, ROOMS: ROOMS, ROOM_NIGHTS: ROOM_NIGHTS, ROOM_NPCS: ROOM_NPCS, LOCALS: LOCALS, PROPERTIES: PROPERTIES, BUILD: BUILD, HYDE_PARK: HYDE_PARK, CAR: CAR, POLICIES: POLICIES, CBN: CBN, CITIES: CITIES, LOCAL: LOCAL, USD_RATE: USD_RATE, INTERCITY: INTERCITY, CLUBS: CLUBS, CABINS: CABINS, CITY_CODES: CITY_CODES, AIR: AIR, GIFTS: GIFTS, QUESTS: QUESTS, STOCKS: STOCKS, PARTIES: PARTIES, PARTY_ACTS: PARTY_ACTS, PLANNER_FACTOR: PLANNER_FACTOR, STAFF: STAFF, STAFF_ROOM: STAFF_ROOM, PETS: PETS, YARD_HOMES: YARD_HOMES, HMO: HMO, SHOP_NICHES: SHOP_NICHES, SHOP_ADS: SHOP_ADS, PHONES: PHONES, TITLES: TITLES, JAPA_DESTS: JAPA_DESTS, TOWNHALL: TOWNHALL, GOV_MOTTOS: GOV_MOTTOS, GOV_MIN_STATUS: GOV_MIN_STATUS, WEATHER_MONTHS: WEATHER_MONTHS, HARMATTAN_MONTHS: HARMATTAN_MONTHS,
+    NYSC_PPAS: NYSC_PPAS, NYSC: NYSC, NYSC_RETAIN: NYSC_RETAIN, SKIT_THEMES: SKIT_THEMES, SPORTS: SPORTS, SLANG: SLANG, INTERVIEWS: INTERVIEWS, KID_NAMES: KID_NAMES, LODGING: LODGING, PLACES: PLACES, PLACE_TYPES: PLACE_TYPES, BILLBOARDS: BILLBOARDS, AD_EMOJI: AD_EMOJI, AD_SLOGANS: AD_SLOGANS, AD_COLORS: AD_COLORS, PSAS: PSAS, BILLBOARD_RENT: BILLBOARD_RENT, AD_PLANS: AD_PLANS, BUSINESSES: BUSINESSES, BUSINESS_TIERS: BUSINESS_TIERS, BUSINESS_SITES: BUSINESS_SITES, BUSINESS_GROWTH: BUSINESS_GROWTH, BUSINESS_LEVEL: BUSINESS_LEVEL, TRAITS: TRAITS, START_HOMES: START_HOMES, START_ABROAD: START_ABROAD, START_LOCAL: START_LOCAL, START_MULT: START_MULT, STUDY: STUDY, STUDY_KINDS: STUDY_KINDS, PROMO_EXAM: PROMO_EXAM, CAMPUS_EVENTS: CAMPUS_EVENTS, LAGOON_SHOW: LAGOON_SHOW, WHITE_WEDDING: WHITE_WEDDING, CRUISE: CRUISE, FISHING: FISHING, ROOMS: ROOMS, ROOM_NIGHTS: ROOM_NIGHTS, ROOM_NPCS: ROOM_NPCS, LOCALS: LOCALS, PROPERTIES: PROPERTIES, BUILD: BUILD, HYDE_PARK: HYDE_PARK, CAR: CAR, POLICIES: POLICIES, CBN: CBN, CITIES: CITIES, LOCAL: LOCAL, USD_RATE: USD_RATE, INTERCITY: INTERCITY, CLUBS: CLUBS, CABINS: CABINS, CITY_CODES: CITY_CODES, AIR: AIR, GIFTS: GIFTS, QUESTS: QUESTS, STORY: STORY, STORY_CAST: STORY_CAST, STORY_END: STORY_END, STOCKS: STOCKS, PARTIES: PARTIES, PARTY_ACTS: PARTY_ACTS, PLANNER_FACTOR: PLANNER_FACTOR, STAFF: STAFF, STAFF_ROOM: STAFF_ROOM, PETS: PETS, YARD_HOMES: YARD_HOMES, HMO: HMO, SHOP_NICHES: SHOP_NICHES, SHOP_ADS: SHOP_ADS, PHONES: PHONES, TITLES: TITLES, JAPA_DESTS: JAPA_DESTS, TOWNHALL: TOWNHALL, GOV_MOTTOS: GOV_MOTTOS, GOV_MIN_STATUS: GOV_MIN_STATUS, WEATHER_MONTHS: WEATHER_MONTHS, HARMATTAN_MONTHS: HARMATTAN_MONTHS,
     GOALS: GOALS, ORIGINS: ORIGINS, MONTHS: MONTHS, DAYS: DAYS, INSIDE: INSIDE, FESTIVALS: FESTIVALS, HUNTS: HUNTS, BRANCH_ACTS: BRANCH_ACTS, CIVIC_ACTS: CIVIC_ACTS, TOPUP_PACKS: TOPUP_PACKS, UK_VISA: UK_VISA, UAE_VISA: UAE_VISA, VISAS: VISAS, KID_FUTURES: KID_FUTURES, CHIEF_DUTIES: CHIEF_DUTIES, DAILY_GOALS: DAILY_GOALS, GOAL_REWARD: GOAL_REWARD, EVENT_ACTS: EVENT_ACTS, THEATRE_SHOWS: THEATRE_SHOWS, TH_KIND: TH_KIND, THEATRE_CREW: THEATRE_CREW, YEAR_FESTS: YEAR_FESTS, BIZ_LICENCES: BIZ_LICENCES, DETTY_FEST: DETTY_FEST, FEST_NIGHTS: FEST_NIGHTS, FEST_ACTS: FEST_ACTS, insideKind: insideKind
   };
 
