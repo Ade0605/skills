@@ -356,8 +356,10 @@
   };
   var STORY = [
     { id: 'touchdown', icon: '🚌', title: 'Touchdown', check: 'job', goal: 'Get a job', hint: 'Phone → Jobs', go: 'jobs', reward: 3000,
-      intro: [['n', 'Oshodi, six in the morning. The bus doors hiss open and Lagos hits you all at once: horns, hawkers, a conductor shouting "Oshodi! Oshodi!"'],
-        ['tunde', '{name}! Over here! Welcome to Lagos. You can stay my side for now, but this city waits for nobody.'],
+      intro: [{ lagos: true, l: ['n', 'Oshodi, six in the morning. The bus doors hiss open and Lagos hits you all at once: horns, hawkers, a conductor shouting "Oshodi! Oshodi!"'] },
+        { lagos: true, l: ['tunde', '{name}! Over here! Welcome to Lagos. You can stay my side for now, but this city waits for nobody.'] },
+        { away: true, l: ['n', 'Your first morning in {city}. New streets, new prices, and a phone full of messages from home.'] },
+        { away: true, l: ['tunde', '{name}! So you are in {city} now? Lagos will still be here when you are ready, and so will I.'] },
         ['tunde', 'First thing: get work. Any work. Money first, then we talk about the rest.']],
       outro: [['n', 'The offer comes through: you start tomorrow. Your phone buzzes before you can even sit down.'],
         ['tunde', 'Ehen! See you, already working! We must celebrate. Mama Put by the junction, my treat... I mean, your treat.']],
