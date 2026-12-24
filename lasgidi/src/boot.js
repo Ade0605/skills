@@ -1,8 +1,16 @@
-/* Lasgidi: the loading screen's safety net (website only; not in the single-file build).
+/* Lasgidi: iPhone tap-zoom fix and the loading screen's safety net (website only; not in the single-file build).
    The game replaces the loading screen when it starts. If the page has finished loading and the loading screen is still
    there, something stopped the game (a very old browser, a blocked or broken download), so say so and offer a reload
    instead of leaving the player looking at "Loading Lagos..." forever. */
 (function () {
+  // iPhone and iPad Safari zoom the whole page in when a text box with text under 16px is tapped, and stay zoomed.
+  // maximum-scale stops that auto-zoom there; iOS still lets players pinch-zoom (it ignores the limit for pinching).
+  // Only for iOS: on Android it would block pinch-zoom, and Android does not auto-zoom anyway.
+  try {
+    var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var vp = document.querySelector('meta[name="viewport"]');
+    if (ios && vp && !/maximum-scale/.test(vp.content)) vp.content += ', maximum-scale=1';
+  } catch (e) {}
   var firstError = '';
   window.addEventListener('error', function (e) { if (!firstError && e && e.message) firstError = String(e.message).slice(0, 160); });
   function check() {
