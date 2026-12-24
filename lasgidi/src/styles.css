@@ -1901,3 +1901,9 @@ body:has(#street-view) .fab-dock { left: auto; right: 112px; transform: none; bo
 .fw-msg { position: relative; display: grid; gap: 10px; justify-items: center; text-align: center; color: #fff; }
 .fw-msg b { font: 40px/1.05 var(--font-display, sans-serif); color: #ffd23f; } .fw-msg span { font-size: 18px; }
 @media (prefers-reduced-motion: reduce) { .strip.festive::after { animation: none; } }
+/* In-page confirm and the Esc-twice tip */
+#sure-overlay { z-index: 2100; }
+.sure-sheet { display: grid; gap: 14px; max-width: 460px; justify-self: center; }
+.sure-sheet p { margin: 0; font-size: 16px; line-height: 1.5; }
+.esc-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; background: rgba(10,10,14,.92); color: #fff; padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: 14px; max-width: 92%; text-align: center; }
+.danfo-sheet { position: relative; }
