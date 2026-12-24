@@ -1900,7 +1900,7 @@
     if (!S || S.challenge || tourStep() < TOUR.length || readJSON(NEWS_KEY, '') === NEWS.id) return '';
     return '<div class="section news-card" role="note"><div class="news-h"><h4>🆕 New in Lasgidi</h4><button type="button" class="link-btn" id="news-x" data-newsx="1" aria-label="Close what\'s new">✕</button></div><div class="news-list">' +
       NEWS.items.map(function (n, i) { return '<button type="button" class="news-item" id="news-' + i + '" ' + n[3] + '><span class="news-ic">' + n[0] + '</span><span><b>' + esc(n[1]) + '</b><small>' + esc(n[2]) + '</small></span></button>'; }).join('') +
-      '</div><p class="note">Everything in the game is in the <a href="https://ade0605.github.io/skills/guide.html" target="_blank" rel="noopener">full game guide</a>.</p></div>';
+      '</div><p class="note">Everything in the game is in the <a href="https://lasgidiapp.pages.dev/guide.html" target="_blank" rel="noopener">full game guide</a>.</p></div>';
   }
   // A reminder when your car or gen needs a mechanic: a gen coughing (80% worn) or broken, or a car with a high
   // breakdown risk. One card, the most urgent first, with a button straight to the fix. Hidden for 6 game hours once closed.
@@ -2313,7 +2313,7 @@
     return huntCardCore() +
       '<div class="crew"><div class="crew-h"><b>👥 Your hunt crew</b>' + (online.room ? '<span class="crew-live"><i class="dot-live"></i> Live</span>' : '') + '</div><p class="note">Ask anyone in your crew for help with a riddle. As many friends as you like.</p>' +
       row(null, true) + crew.map(function (id) { return row(id, false); }).join('') + (crew.length ? '' : '<p class="note crew-none">No one yet. Bring your friends in 👇</p>') +
-      '<div class="inline crew-acts"><button type="button" class="btn ghost" data-crewpick="1">👥 From the game</button><button type="button" class="btn crew-inv" data-copytext="' + esc('Join my ' + h.title + ' letter hunt on Lasgidi! Find the 5 letters hidden around Lagos with me. https://ade0605.github.io/skills/') + '">🔗 Invite link</button></div>' + pick +
+      '<div class="inline crew-acts"><button type="button" class="btn ghost" data-crewpick="1">👥 From the game</button><button type="button" class="btn crew-inv" data-copytext="' + esc('Join my ' + h.title + ' letter hunt on Lasgidi! Find the 5 letters hidden around Lagos with me. https://lasgidiapp.pages.dev/') + '">🔗 Invite link</button></div>' + pick +
       '<p class="note">Only friends you bring in through the game show their progress here.</p></div>' +
       '<div class="crew-prizes"><b>The 20 prizes</b><small>' + (myRank ? (won >= 0 ? 'You finished #' + myRank + ': the ' + tiers[won][1] + ' is yours!' : 'You finished #' + myRank + '.') : st.found.length >= h.pieces.length ? 'Finished! Your place shows when you are online.' : 'Your number shows when you finish') + '</small><div class="crew-tiers">' + tiers.map(function (t, i) { return '<div class="crew-tier' + (won === i ? ' won' : '') + '"><span>' + t[0] + '</span><b>' + t[1] + '</b><small>' + t[2] + '</small></div>'; }).join('') + '</div>' + (fin.length ? '<div class="crew-board">' + fin.slice(0, 20).map(function (r, i) { return '<div class="' + (r.id === online.me ? 'me' : '') + '"><span>#' + (i + 1) + '</span><b>' + esc(r.id === online.me ? 'You' : handleOf(r.id)) + '</b><small>' + (i < 5 ? '📦' : i < 10 ? '🎁' : '🛍️') + '</small></div>'; }).join('') + '</div>' : '') + '</div>';
   }
@@ -5947,7 +5947,7 @@
     ['✈️', 'The end', 'Pass IELTS, save ₦15m proof of funds and japa from Ikeja airport to complete a life. Or play forever.', 'app', 'travel']
   ];
   function guideView() {
-    return '<div class="section" style="padding-top:0"><h3>❓ How to play Lasgidi</h3><p class="note">📖 Every place, career, home, recipe and festival is in the <a href="https://ade0605.github.io/skills/guide.html" target="_blank" rel="noopener">full game guide</a>.</p><div class="list">' + GUIDE.map(function (g, i) {
+    return '<div class="section" style="padding-top:0"><h3>❓ How to play Lasgidi</h3><p class="note">📖 Every place, career, home, recipe and festival is in the <a href="https://lasgidiapp.pages.dev/guide.html" target="_blank" rel="noopener">full game guide</a>.</p><div class="list">' + GUIDE.map(function (g, i) {
       var btn = g[3] === 'tab' ? '<button class="btn sm ghost" id="guide-' + i + '" data-tab="' + g[4] + '">Open</button>' : g[3] === 'app' ? '<button class="btn sm ghost" id="guide-' + i + '" data-app="' + g[4] + '">Open</button>' : '<button class="btn sm ghost" id="guide-' + i + '" data-seaopen="1" data-tab="map">Open</button>';
       return '<div class="item"><div><h3>' + g[0] + ' ' + esc(g[1]) + '</h3><div class="act-note">' + esc(g[2]) + '</div></div>' + btn + '</div>';
     }).join('') + '</div>' + safetyCard() + '<p class="note">Number keys switch tabs; A does the top suggestion. Your game saves in this browser. Copy the save code on the Me tab to move devices.</p>' + slangView() + '</div>';
@@ -6121,7 +6121,7 @@
       '<div class="inline"><button type="button" class="btn sm go" id="ln-share" data-lnshare="1">📣 Share these numbers</button></div></div>';
   }
   function shareLive() {
-    var st = liveStats(), text = '📈 Lasgidi live: ' + st.now.toLocaleString('en') + ' playing now · ' + st.total.toLocaleString('en') + ' players to date · ' + st.today.toLocaleString('en') + ' visits today · ' + st.all.toLocaleString('en') + ' visits all time. Make it in Lagos: https://ade0605.github.io/skills/';
+    var st = liveStats(), text = '📈 Lasgidi live: ' + st.now.toLocaleString('en') + ' playing now · ' + st.total.toLocaleString('en') + ' players to date · ' + st.today.toLocaleString('en') + ' visits today · ' + st.all.toLocaleString('en') + ' visits all time. Make it in Lagos: https://lasgidiapp.pages.dev/';
     var done = function (m) { ui.toasts.push({ msg: m, ok: true }); renderToasts(); };
     try { if (navigator.share) { navigator.share({ text: text }).then(function () { done('Shared.'); }, function () {}); return; } } catch (e) {}
     try { navigator.clipboard.writeText(text).then(function () { done('Copied: paste it anywhere.'); }, function () { done(text); }); } catch (e) { done(text); }
@@ -6826,9 +6826,11 @@
       introState();
       var ob = onb();
       S = L.newGame({ name: ui.draftName.trim() || 'Ade', goal: ui.draftGoal, seed: ui.seed, traits: ob.traits.length === 2 ? ob.traits : undefined, startHome: ob.home || undefined, look: ob.look, outfit: ob.outfit });
-      ui.tab = 'map'; ui.sel = null; ui.draftOrigin = null; ui.onb = null;
+      // A first life opens on Do, where the welcome tour is; "what's new" is for returning players, so it is marked seen.
+      ui.tab = firstRun() ? 'do' : 'map'; ui.sel = null; ui.draftOrigin = null; ui.onb = null;
+      if (firstRun()) writeJSON(NEWS_KEY, NEWS.id);
       releaseOldSea();
-      save(); render(); return;
+      save(); render(); try { window.scrollTo(0, 0); } catch (e) {} return; // the life starts at the top, not where the sign-up page was scrolled
     }
     if (ds.import) {
       try {
