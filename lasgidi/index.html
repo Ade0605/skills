@@ -28,12 +28,22 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Bungee&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <script src="src/move.js"></script>
-<link rel="stylesheet" href="src/styles.css">
+<style>/* Loading screen: shown instantly while the game downloads; the game replaces it. */
+.boot{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#f2b600;color:#1a1500;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.boot-logo{font:900 clamp(40px,13vw,76px)/1 "Bungee","Arial Black",Impact,sans-serif;letter-spacing:.02em}
+.boot-road{display:flex;gap:10px}.boot-road span{width:14px;height:14px;border-radius:50%;background:#1a1500;animation:boot-b 1s ease-in-out infinite}
+.boot-road span:nth-child(2){animation-delay:.15s}.boot-road span:nth-child(3){animation-delay:.3s}
+@keyframes boot-b{0%,100%{transform:translateY(0);opacity:.35}50%{transform:translateY(-8px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.boot-road span{animation:none;opacity:.7}}
+.boot-msg{margin:0;font-weight:800;font-size:18px}.boot-tip{margin:0;max-width:300px;font-size:14px;opacity:.8}
+</style>
 </head>
 <body>
-<div id="app"><noscript>Lasgidi needs JavaScript to run.</noscript></div>
+<div id="app"><div class="boot" role="status" aria-live="polite"><div class="boot-logo">LASGIDI</div><div class="boot-road" aria-hidden="true"><span></span><span></span><span></span></div><p class="boot-msg">Loading Lagos&hellip;</p><p class="boot-tip">First visit takes a moment on slow data. After that, it opens instantly, even offline.</p></div><noscript><p class="boot-msg">Lasgidi needs JavaScript to run.</p></noscript></div>
+<!-- Stylesheets sit after the loading screen so it paints at once; the scripts below still wait for them. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Bungee&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="src/styles.css">
 <script src="src/data.js"></script>
 <script src="src/engine.js"></script>
 <script src="src/icons.js"></script>
@@ -63,7 +73,6 @@
 <script src="src/ride3d.js"></script>
 <script src="src/games3d.js"></script>
 <script src="src/hall3d.js"></script>
-<script src="src/beach3d.js"></script>
 <script src="src/venue.js"></script>
 <script src="src/arcade.js"></script>
 <script src="src/street3d.js"></script>
