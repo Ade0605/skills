@@ -1907,3 +1907,9 @@ body:has(#street-view) .fab-dock { left: auto; right: 112px; transform: none; bo
 .sure-sheet p { margin: 0; font-size: 16px; line-height: 1.5; }
 .esc-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 5; background: rgba(10,10,14,.92); color: #fff; padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: 14px; max-width: 92%; text-align: center; }
 .danfo-sheet { position: relative; }
+/* Accessibility pass */
+.jb-pay b { color: #15803d; }
+.course-tog { all: unset; cursor: pointer; font: inherit; }
+.course-tog:focus-visible { outline: 3px solid var(--focus, #2563eb); outline-offset: 2px; border-radius: 4px; }
+:root[data-theme="dark"] .jb-pay b { color: #4ade80; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .jb-pay b { color: #4ade80; } }

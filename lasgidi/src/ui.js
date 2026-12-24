@@ -495,7 +495,7 @@
             : city === L.cityOf(S) ? '<button class="btn sm go" id="st-go2-' + id + '" data-tab="map" data-tripto="' + P.district + '">🧭 Go to ' + esc(D.DISTRICTS[P.district].name) + ' to ' + (st.enrolled ? 'attend' : 'enrol') + '</button>' : '<button class="btn sm go" id="st-fly-' + id + '" data-app="travel">✈️ Fly to ' + esc(D.CITIES[city].name) + '</button>';
           det = '<div class="course-card"><p class="note">' + esc(K.name) + ' at ' + esc(P.where) + ', ' + esc(D.DISTRICTS[P.district].name) + '. ' + P.classes + (kind === 'apprentice' ? ' working days' : ' classes') + ', one a day, ' + dur(P.mins) + ' each. Fee ' + N(L.price(S, P.fee)) + '.' + (P.stipend ? ' Pays ' + N(P.stipend) + ' a day while you learn.' : '') + ' Each class: ' + D.SKILLS[P.skill] + ' +' + P.xp + '.</p><div class="inline">' + btn + '</div></div>';
         }
-        return '<div class="item course-row' + (open ? ' open' : '') + '" role="button" tabindex="0" aria-expanded="' + open + '" id="course-' + id + '" data-course="' + id + '"><div><h3>' + esc(P.name) + ' <span class="muted">' + (open ? '▾' : '▸') + '</span></h3><div class="meta"><span>' + esc(P.where) + '</span><span>' + D.SKILLS[P.skill] + ' +' + P.xp + ' a class</span><span>' + P.classes + (kind === 'apprentice' ? ' days' : ' classes') + '</span>' + (P.stipend ? '<span class="gain">' + N(P.stipend) + ' a day</span>' : '') + status + '</div>' + det + '</div>' + (open ? '' : go) + '</div>';
+        return '<div class="item course-row' + (open ? ' open' : '') + '" id="course-' + id + '" data-course="' + id + '"><div><h3><button type="button" class="course-tog" data-course="' + id + '" aria-expanded="' + open + '">' + esc(P.name) + ' <span class="muted" aria-hidden="true">' + (open ? '▾' : '▸') + '</span></button></h3><div class="meta"><span>' + esc(P.where) + '</span><span>' + D.SKILLS[P.skill] + ' +' + P.xp + ' a class</span><span>' + P.classes + (kind === 'apprentice' ? ' days' : ' classes') + '</span>' + (P.stipend ? '<span class="gain">' + N(P.stipend) + ' a day</span>' : '') + status + '</div>' + det + '</div>' + (open ? '' : go) + '</div>';
       }).join('') + '</div></details>';
     });
     return html + '</div>';
@@ -1708,7 +1708,8 @@
   function strip() {
     var e = S.econ, chips = [];
     if (L.cityOf(S) !== 'lagos' || L.districtCity(L.homeDef(S).district) !== 'lagos') chips.push('<span class="chip">📍 ' + esc(D.CITIES[L.cityOf(S)].name) + '</span>');
-    chips.push('<button type="button" class="chip chip-btn' + (S.power ? '' : ' off') + '" id="chip-power" data-tab="phone" data-app="power" aria-label="Power at home: open the Power app">' + (S.power ? '💡 Light: on' : '🕯️ ' + (({ ctn: 'Load shedding', accra: 'Dumsor', kumasi: 'Dumsor', capecoast: 'Dumsor', ldn: 'Power cut', dxb: 'Power cut' })[L.cityOf(S)] || 'NEPA took light')) + ' ▾</button>');
+    var pw = S.power ? 'Light: on' : (({ ctn: 'Load shedding', accra: 'Dumsor', kumasi: 'Dumsor', capecoast: 'Dumsor', ldn: 'Power cut', dxb: 'Power cut' })[L.cityOf(S)] || 'NEPA took light');
+    chips.push('<button type="button" class="chip chip-btn' + (S.power ? '' : ' off') + '" id="chip-power" data-tab="phone" data-app="power" aria-label="' + esc(pw) + ': open the Power app">' + (S.power ? '💡 ' : '🕯️ ') + esc(pw) + ' ▾</button>');
     if (e.fuelDays) chips.push('<span class="chip off">Fuel scarcity · ' + e.fuelDays + 'd</span>');
     if (e.flood) chips.push('<span class="chip off">Flooding on the Island</span>');
     if (L.isDecember(S)) chips.push('<span class="chip">Detty December</span>');
@@ -1823,7 +1824,7 @@
       '<button type="button" class="mb-city" id="mb-city" data-citymenu="1" aria-expanded="' + !!ui.cityMenu + '">📍 ' + esc(D.CITIES[here].name) + ' <span class="chev">' + (ui.cityMenu ? '⌃' : '⌄') + '</span></button>' +
       '<button type="button" class="pg-chip' + (l.names ? ' sel' : '') + '" id="layer-names" data-layer="names" aria-pressed="' + !!l.names + '">🏷️ Names</button>' +
       '<button type="button" class="pg-chip' + (ui.moreMenu ? ' sel' : '') + '" id="mb-more" data-moremenu="1" aria-expanded="' + !!ui.moreMenu + '">▦ More</button></div>' +
-      '<button type="button" class="mb-hunt" id="mb-hunt" data-tab="phone" data-app="hunt" style="--hc:' + h.color + '" aria-label="Letter hunt: find ' + esc(h.title) + ', ' + got + ' of ' + h.pieces.length + ' found"><b>' + esc(h.title.charAt(0)) + '</b><small>' + esc(h.title) + ' ' + got + '/' + h.pieces.length + '</small></button>' +
+      '<button type="button" class="mb-hunt" id="mb-hunt" data-tab="phone" data-app="hunt" style="--hc:' + h.color + '" title="Letter hunt: find ' + esc(h.title) + ', ' + got + ' of ' + h.pieces.length + ' found"><b>' + esc(h.title.charAt(0)) + '</b><small>' + esc(h.title) + ' ' + got + '/' + h.pieces.length + '</small></button>' +
       cityMenu + moreMenu + '</div>';
   }
   function sceneFor() {
@@ -4191,7 +4192,7 @@
     var dock = el.querySelector('.map-dock');
     if (!dock) { dock = document.createElement('div'); dock.className = 'map-dock'; el.appendChild(dock); }
     var n = L.availableActions(S).filter(function (a) { return !a.disabled; }).length, kind = mapPopKind();
-    dock.innerHTML = '<button type="button" class="map-dock-btn' + (kind === 'do' ? ' on' : '') + '" id="map-do" data-mappop="do" aria-expanded="' + (kind === 'do') + '" aria-label="What you can do in ' + esc(D.DISTRICTS[S.loc].name) + '">📋 Do here <span class="num">' + n + '</span></button>';
+    dock.innerHTML = '<button type="button" class="map-dock-btn' + (kind === 'do' ? ' on' : '') + '" id="map-do" data-mappop="do" aria-expanded="' + (kind === 'do') + '" aria-label="Do here ' + n + ': what you can do in ' + esc(D.DISTRICTS[S.loc].name) + '">📋 Do here <span class="num">' + n + '</span></button>';
     var pop = el.querySelector('.map-pop');
     if (!pop) { pop = document.createElement('div'); pop.className = 'map-pop'; pop.setAttribute('role', 'dialog'); el.appendChild(pop); }
     var title = kind === 'do' ? '📋 In ' + D.DISTRICTS[S.loc].name : kind === 'place' ? '📍 ' + (D.PLACES.filter(function (p) { return p.id === ui.place; })[0] || {}).name : kind === 'board' ? '🪧 Billboard' : kind === 'home' ? '🏠 ' + (D.HOMES[ui.homeSel] || {}).name : '';
@@ -4266,7 +4267,7 @@
     var qs = L.activeQuests(S);
     if (!qs.length) return '';
     return '<div class="quests" role="group" aria-label="Quests">' + qs.map(function (q) {
-      return '<button type="button" class="quest' + (q.done ? ' done' : '') + '" id="q-' + q.id + '" data-quest="' + q.id + '" title="' + esc(locText(q.title) + ': ' + (q.done ? 'claim ' + N(q.reward) : q.hint)) + '" aria-label="' + esc(locText(q.title) + '. ' + (q.done ? 'Claim ' + N(q.reward) : q.hint)) + '"><span class="q-ic">' + q.icon + '</span><span class="q-t"><b>' + esc(locText(q.title)) + '</b><small>' +
+      return '<button type="button" class="quest' + (q.done ? ' done' : '') + '" id="q-' + q.id + '" data-quest="' + q.id + '" title="' + esc(locText(q.title) + ': ' + (q.done ? 'claim ' + N(q.reward) : q.hint)) + '"><span class="q-ic">' + q.icon + '</span><span class="q-t"><b>' + esc(locText(q.title)) + '</b><small>' +
         (q.done ? 'Claim ' + N(q.reward) : esc(q.hint)) + '</small></span></button>';
     }).join('') + '</div>';
   }
@@ -4688,7 +4689,7 @@
 
   function chapterCard() {
     var v = S && !S.challenge && !S.over ? L.storyView(S) : null; if (!v) return '';
-    var bar = '<span class="sy-dots" aria-label="Chapter ' + Math.min(v.n + 1, v.total) + ' of ' + v.total + '">' + D.STORY.map(function (c, i) { return '<i class="' + (i < v.n || v.done ? 'on' : i === v.n ? 'now' : '') + '"></i>'; }).join('') + '</span>';
+    var bar = '<span class="sy-dots" role="img" aria-label="Chapter ' + Math.min(v.n + 1, v.total) + ' of ' + v.total + '">' + D.STORY.map(function (c, i) { return '<i class="' + (i < v.n || v.done ? 'on' : i === v.n ? 'now' : '') + '"></i>'; }).join('') + '</span>';
     if (v.done) return '<section class="story-card done" aria-label="Your story"><div class="sy-h"><span class="sy-ic" aria-hidden="true">📖</span><div><span class="label">Your story · complete</span><h3>Mainland to Island</h3>' + bar + '</div></div><p>From Oshodi bus park to your own place. Every choice you made is in the epilogue.</p><div class="inline"><button class="btn" id="story-end" data-story="end">Read the epilogue</button><button class="btn ghost" id="chapter-share" data-story="share">📸 Share card</button></div></section>';
     var fresh = storySeen() < v.n, shareBtn = v.n > 0 ? '<button class="btn sm ghost" id="chapter-share" data-story="share">📸 Share chapter ' + v.n + '</button>' : '';
     var body = fresh ? '<p>A new chapter is waiting.</p><div class="inline"><button class="btn go" id="story-read" data-story="read">▶ Read chapter ' + (v.n + 1) + '</button></div>'
@@ -5116,7 +5117,7 @@
     var id = gemToday(), info = L.streakInfo(S, id);
     if (info.claimed) return '';
     var dots = ''; for (var i = 0; i < 7; i++) dots += '<i class="' + (i < info.slot ? 'on' : i === info.slot ? 'now' : '') + '"></i>';
-    return '<div class="streak"><span class="st-ic">🔥</span><div class="st-t"><b>Day ' + info.n + ' streak</b><span class="st-dots" aria-label="Day ' + (info.slot + 1) + ' of 7">' + dots + '</span></div><button class="btn sm go" id="streak" data-streak="1">Claim ' + N(info.prize) + '</button></div>';
+    return '<div class="streak"><span class="st-ic">🔥</span><div class="st-t"><b>Day ' + info.n + ' streak</b><span class="st-dots" role="img" aria-label="Day ' + (info.slot + 1) + ' of 7">' + dots + '</span></div><button class="btn sm go" id="streak" data-streak="1">Claim ' + N(info.prize) + '</button></div>';
   }
   // December in Lagos: what is on, and what it costs.
   // Rules 32: Eko Detty Fest. A countdown from late November, then tonight's lineup, tomorrow's and the full programme.
