@@ -3174,7 +3174,7 @@ test('rules 31: the National Theatre runs one show a week, on its nights; seen s
 });
 
 test('rules 32: Eko Detty Fest counts down from late November, runs 21 nights in December with a news line a day', () => {
-  const s = L.newGame({ seed: 3210, origin: 'nepo', goal: 'freestyle' }); while (s.pending.length) L.resolveChoice(s, 0);
+  const s = L.newGame({ seed: 3210, origin: 'nepo', goal: 'freestyle', rules: 69 }); while (s.pending.length) L.resolveChoice(s, 0);
   assert.ok(s.rules >= 32); assert.equal(D.FEST_NIGHTS.length, D.DETTY_FEST.nights);
   const step = () => { while (s.pending.length) L.resolveChoice(s, 0); L.wait(s, 15); };
   // Nothing before the countdown week.
@@ -4125,4 +4125,26 @@ test('ui.js: no two top-level functions or vars share a name (one would silently
   const names = (src.match(/^  (function|var) [A-Za-z0-9_$]+/gm) || []).map(x => x.replace(/^  (function|var) /, '')), seen = new Set(), dup = [];
   names.forEach(n => { if (seen.has(n)) dup.push(n); seen.add(n); });
   assert.deepEqual(dup, []);
+});
+
+test('rules 70: weekly break-ins take cash kept at home; guards stop most; dog training; replays', () => {
+  const mk = (rules, seed) => { const s = L.newGame({ seed, origin: 'mid', goal: 'freestyle', rules }); while (s.pending.length) L.resolveChoice(s, 0); return s; };
+  assert.equal(L.securityView(mk(69, 1)), null); assert.ok(!L.trainDog(mk(69, 1)).ok);
+  // The odds: a single room is riskier than a guarded estate; guards combine.
+  const t = mk(70, 1); const v0 = L.securityView(t); assert.equal(v0.stop, 0); assert.ok(v0.risk > 0);
+  const c = JSON.parse(JSON.stringify(t)); c.pets = ['boerboel', 'parrot']; c.staff = ['guard'];
+  const v1 = L.securityView(c); assert.equal(v1.guards[0].id, 'boerboel'); assert.ok(Math.abs(v1.stop - (1 - 0.1 * 0.4 * 0.75)) < 1e-9);
+  c.pets = ['dog']; c.staff = []; c.guard = { trained: 1 }; assert.equal(L.securityView(c).guards[0].p, 0.75); c.guard.trained = 0; assert.equal(L.securityView(c).guards[0].p, 0.5);
+  assert.ok(!L.trainDog(t).ok, 'needs a dog');
+  // Over many weeks with cash at home, some break-ins happen (none in the first two weeks); the old rules never see one.
+  let hits = 0, old = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const s = mk(70, seed), o = mk(69, seed);
+    for (const x of [s, o]) { assert.ok(L.withdraw(x, 300000).ok); for (let i = 0; i < 20 * 7; i++) { while (x.pending.length) L.resolveChoice(x, 0); L.wait(x, 24 * 60); } }
+    const firstHit = s.log.find(l => /Thieves broke in|2 AM:/.test(l.text)); if (firstHit) assert.ok(firstHit.t >= 14 * 1440, 'not in the first two weeks');
+    hits += (s.guard ? s.guard.hits + s.guard.stopped : 0); old += o.log.filter(l => /Thieves broke in|2 AM:/.test(l.text)).length;
+    assert.ok(L.verifyLedger(s));
+    if (seed === 1) { const rp = L.replayLife(JSON.parse(JSON.stringify(s.replay))); assert.deepEqual(rp.guard, s.guard); assert.equal(rp.cash + rp.bank, s.cash + s.bank); }
+  }
+  assert.ok(hits > 0, 'break-ins happen'); assert.equal(old, 0, 'older lives never');
 });

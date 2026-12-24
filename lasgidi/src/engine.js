@@ -134,7 +134,7 @@
   // top-10 board; a run that beats the target score pays a small prize once a game day.
   // 68 adds Friday Quiz Night: a live quiz everyone online plays in sync at 8 PM Lagos time. Places 1–3 (with at least
   // two players) win a prize, once a game week; playing at all is a night out (fun and social).
-  var RULES = 69;
+  var RULES = 70;
 
   var LOANS = {
     lapo: { name: 'Microfinance loan', rate: 0.04, weeks: 8, max: 50000 },
@@ -691,6 +691,7 @@
 
     weeklyStaff(s);
     weeklyPets(s);
+    weeklyBreakin(s);
     weeklyShop(s);
     weeklyCreator(s);
     weeklyDanfo(s);
@@ -5247,17 +5248,61 @@
   function rehomePet(s, id) {
     var i = s.pets.indexOf(id);
     if (i < 0) return fail('You have no ' + (D.PETS[id] ? D.PETS[id].name.toLowerCase() : 'such pet') + '.');
-    s.pets.splice(i, 1);
+    s.pets.splice(i, 1); petGone(s, id);
     applyFx(s, { fun: -10 });
     return ok('You found your ' + D.PETS[id].name.toLowerCase() + ' a new home.');
+  }
+  /* ---------- home security (rules 70) ---------- */
+  // Once a week a burglar may try your home: likelier in a single room than in a guarded estate. What is at risk is cash
+  // kept at home (half of it, capped), never the bank. Guards stop a try: a boerboel most of the time, a trained dog or a
+  // gateman often, a plain dog half the time, and a parrot's squawk sometimes. Nothing happens in a life's first two weeks.
+  var BREAKIN = { room: 0.10, share: 0.09, selfcon: 0.07, miniflat: 0.07, flat2: 0.06, flat3: 0.06, duplex: 0.05, luxury: 0.03, mansion: 0.03 };
+  var DOG_TRAINING = 25000;
+  function petGone(s, id) { if (id === 'dog' && s.guard) s.guard.trained = 0; }
+  function guardList(s) {
+    var pets = s.pets || [], G = s.guard || {}, g = [];
+    if (pets.indexOf('boerboel') >= 0) g.push({ id: 'boerboel', icon: '🐕‍🦺', name: 'Boerboel', p: 0.9, how: 'chases intruders off', line: 'Your boerboel woke the whole street and a burglar ran off over the fence.' });
+    if ((s.staff || []).indexOf('guard') >= 0) g.push({ id: 'gateman', icon: '💂', name: 'Gateman', p: 0.6, how: 'watches the gate at night', line: 'Your gateman caught someone trying the gate and chased him off with a torch and a whistle.' });
+    if (pets.indexOf('dog') >= 0) g.push(G.trained ? { id: 'dog', icon: '🐕', name: 'Trained guard dog', p: 0.75, how: 'patrols the compound', line: 'Your guard dog cornered a burglar by the gate until he climbed back out.' }
+      : { id: 'dog', icon: '🐕', name: 'Dog', p: 0.5, how: 'barks at strangers', line: 'Your dog barked the house down and a burglar thought better of it.' });
+    if (pets.indexOf('parrot') >= 0) g.push({ id: 'parrot', icon: '🦜', name: 'Parrot', p: 0.25, how: 'squawks the alarm', line: 'Your parrot screamed "THIEF! THIEF!" at 2 AM and the burglar fled.' });
+    return g.sort(function (a, b) { return b.p - a.p; });
+  }
+  function securityView(s) {
+    if (!(s.rules >= 70)) return null;
+    var risk = BREAKIN[homeDef(s).type] || 0.06, guards = guardList(s), miss = 1, G = s.guard || {};
+    guards.forEach(function (x) { miss *= 1 - x.p; });
+    return { risk: risk, stop: guards.length ? 1 - miss : 0, weekly: risk * miss, guards: guards, atRisk: Math.min(Math.round(s.cash * 0.5), price(s, 150000)),
+      trained: !!G.trained, hasDog: (s.pets || []).indexOf('dog') >= 0, trainCost: price(s, DOG_TRAINING), stopped: G.stopped || 0, lost: G.lost || 0, hits: G.hits || 0 };
+  }
+  function weeklyBreakin(s) {
+    if (!(s.rules >= 70) || day(s) < 14) return;
+    var v = securityView(s); if (rand(s) >= v.risk) return;
+    var G = s.guard = s.guard || { trained: 0, stopped: 0, lost: 0, hits: 0 };
+    if (v.guards.length && rand(s) < v.stop) { G.stopped++; applyFx(s, { stress: 3 }); log(s, v.guards[0].icon + ' 2 AM: ' + v.guards[0].line + ' Nothing was taken.', 'good'); return; }
+    G.hits++; applyFx(s, { stress: 10 });
+    if (v.atRisk < price(s, 1000)) { log(s, '🔦 Thieves broke in at night but found nothing worth taking. Money in the bank is safe.', 'bad'); return; }
+    post(s, 'cash', -v.atRisk, 'Burglary'); G.lost += v.atRisk;
+    log(s, '🔦 Thieves broke in at night and took ' + naira(v.atRisk) + ' in cash you kept at home. Money in the bank is safe, and a dog or a gateman stops most break-ins.', 'bad');
+  }
+  function trainDog(s) {
+    if (!(s.rules >= 70)) return fail('Guard training is not part of this life.');
+    if (s.pending.length) return fail('Decide on the open event first.');
+    if ((s.pets || []).indexOf('dog') < 0) return fail('You need a dog to train.');
+    var G = s.guard = s.guard || { trained: 0, stopped: 0, lost: 0, hits: 0 };
+    if (G.trained) return fail('Your dog is already trained.');
+    var cost = price(s, DOG_TRAINING);
+    if (!canAfford(s, cost)) return fail('Guard training costs ' + naira(cost) + '.');
+    s.alerts = []; advance(s, 60); pay(s, cost, 'Dog guard training'); G.trained = 1; applyFx(s, { fun: 5 });
+    return finish(s, ok('🐕 Your dog finished guard training: sit, stay, and see off strangers at the gate.'));
   }
   function weeklyPets(s) {
     if (s.pets && s.pets.length) s.pets = s.pets.filter(function (id) {
       var P = D.PETS[id];
-      if (P.yard && !hasYard(s)) { log(s, 'No compound for your ' + P.name.toLowerCase() + ' here. A neighbour with a yard took them in.', 'bad'); return false; }
+      if (P.yard && !hasYard(s)) { log(s, 'No compound for your ' + P.name.toLowerCase() + ' here. A neighbour with a yard took them in.', 'bad'); petGone(s, id); return false; }
       if (pay(s, price(s, P.weekly), 'Pet care: ' + P.name)) return true;
       log(s, 'You could not feed your ' + P.name.toLowerCase() + '. A neighbour took them in.', 'bad');
-      return false;
+      petGone(s, id); return false;
     });
     if (s.hmo) {
       var H = D.HMO[s.hmo];
@@ -6265,7 +6310,7 @@
     joinParty: recorded('pj', joinParty),
     hostParty: recorded('hp', hostParty), partyBlock: partyBlock,
     claimStreak: recorded('ds', claimStreak), streakInfo: streakInfo,
-    claimQuest: recorded('qc', claimQuest), storyView: storyView, storyNext: recorded('sy', storyNext), questDone: questDone, activeQuests: activeQuests,
+    claimQuest: recorded('qc', claimQuest), storyView: storyView, storyNext: recorded('sy', storyNext), securityView: securityView, trainDog: recorded('gd', trainDog), questDone: questDone, activeQuests: activeQuests,
     topUp: recorded('tu', topUp),
     radioBook: recorded('cr', radioBook), radioCost: radioCost, RADIO_MAX: RADIO_MAX,
     sendGift: recorded('gf', sendGift), openGift: recorded('gx', openGift),
