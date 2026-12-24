@@ -846,6 +846,8 @@
       try { db.doc('adreview/' + online.me).onSnapshot(function (d) { online.myReview = d && d.exists ? d.data() : null; scheduleRender(); }, function () { online.myReview = null; }); } catch (e) { online.myReview = null; }
       try { db.doc('seareview/' + online.me).onSnapshot(function (d) { online.mySeaReview = d && d.exists ? d.data() : null; scheduleRender(); }, function () { online.mySeaReview = null; }); } catch (e) { online.mySeaReview = null; }
       try { db.doc('sponsorreq/' + online.me).onSnapshot(function (d) { online.mySponsorReq = d && d.exists ? d.data() : null; scheduleRender(); }, function () { online.mySponsorReq = null; }); } catch (e) { online.mySponsorReq = null; }
+      // Your own photo stays live, so an approval shows at once (other players' photos are fetched on demand on the website).
+      if (lazyPhotos()) try { photoAsked[online.me] = 1; db.doc('photo/' + online.me).onSnapshot(function (d) { var v = d && d.exists ? d.data() : null; if (v && okImg(v.img)) online.photos[online.me] = v.img; else delete online.photos[online.me]; scheduleRender(); }, function () {}); } catch (e) {}
       try { db.doc('photoreview/' + online.me).onSnapshot(function (d) { online.myPhotoReview = d && d.exists ? d.data() : null; scheduleRender(); }, function () { online.myPhotoReview = null; }); } catch (e) { online.myPhotoReview = null; }
     });
   }
@@ -956,7 +958,9 @@
         db.collection('clubradio').limit(300).onSnapshot(function (snap) { online.radio = snap.docs.map(function (d) { return { id: d.id, raw: d.data() }; }); scheduleRender(); }, function () { online.radio = []; });
         db.collection('seaimg').limit(500).onSnapshot(function (snap) { var m = {}; snap.docs.forEach(function (d) { m[d.id] = d.data(); }); online.seaimg = m; scheduleRender(); }, function () { online.seaimg = {}; });
         // Profile photos: only editor-approved pictures are stored here; a player can switch theirs off.
-        db.collection('photo').limit(500).onSnapshot(function (snap) { var m = {}; snap.docs.forEach(function (d) { var v = d.data(); if (v && okImg(v.img)) m[d.id] = v.img; }); online.photos = m; scheduleRender(); }, function () { online.photos = {}; });
+        // On the website, photos (up to ~120 KB each) are fetched one by one when a face is shown (see photoOf), not all at start.
+        if (lazyPhotos()) online.photoLazy = true;
+        else db.collection('photo').limit(500).onSnapshot(function (snap) { var m = {}; snap.docs.forEach(function (d) { var v = d.data(); if (v && okImg(v.img)) m[d.id] = v.img; }); online.photos = m; scheduleRender(); }, function () { online.photos = {}; });
         db.collection('photooff').limit(500).onSnapshot(function (snap) { var m = {}; snap.docs.forEach(function (d) { var v = d.data(); m[d.id] = !!(v && v.off); }); online.photoOff = m; scheduleRender(); }, function () { online.photoOff = {}; });
       } catch (e) { online.sea = []; online.seaimg = {}; }
       try {
@@ -1924,7 +1928,35 @@
 
   /* ---------- multiplayer life: who is here, waves, home visits, gifts ---------- */
   // A player's approved photo, unless they switched it off.
-  function photoOf(id) { return id && !online.photoOff[id] && online.photos[id] ? online.photos[id] : null; }
+  function photoOf(id) {
+    if (!id || online.photoOff[id]) return null;
+    if (online.photos[id]) return online.photos[id];
+    if (online.photoLazy) wantPhoto(id);
+    return null;
+  }
+  // Website only: each player's approved photo is downloaded the first time their face is on screen, three at a time,
+  // and kept for the visit. Players without a photo are remembered too, so they are asked once.
+  function lazyPhotos() { return !!(window.claude && window.claude.online === 'supabase'); }
+  var photoAsked = {}, photoQueue = [], photoBusy = 0;
+  function wantPhoto(id) {
+    if (photoAsked[id] || !online.db || id === 'me') return;
+    photoAsked[id] = 1; photoQueue.push(id); pumpPhotos();
+  }
+  function pumpPhotos() {
+    while (photoBusy < 3 && photoQueue.length) {
+      var id = photoQueue.shift(); photoBusy++;
+      (function (id) {
+        var finish = function () { photoBusy--; pumpPhotos(); };
+        try {
+          online.db.doc('photo/' + id).get().then(function (d) {
+            var v = d && d.exists ? d.data() : null;
+            if (v && okImg(v.img)) { online.photos[id] = v.img; scheduleRender(); }
+            finish();
+          }, finish);
+        } catch (e) { finish(); }
+      })(id);
+    }
+  }
   function photoImg(id, cls, alt) { var p = photoOf(id); return p ? '<img class="' + (cls || 'pphoto') + '" alt="' + esc(alt || nameOf(id)) + '" src="' + p + '">' : ''; }
   var photoCache = {};
   function photoImage(id) {
