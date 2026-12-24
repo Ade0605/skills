@@ -1913,3 +1913,21 @@ body:has(#street-view) .fab-dock { left: auto; right: 112px; transform: none; bo
 .course-tog:focus-visible { outline: 3px solid var(--focus, #2563eb); outline-offset: 2px; border-radius: 4px; }
 :root[data-theme="dark"] .jb-pay b { color: #4ade80; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .jb-pay b { color: #4ade80; } }
+
+/* Night mode: colours that only had light-mode values (found by an axe contrast pass) */
+:root[data-theme="dark"] { --chip: #2a2b2f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --chip: #2a2b2f; } }
+:root[data-theme="dark"] .gem2 .gem-count { color: #b794f4; }
+:root[data-theme="dark"] .gem-tier.got { background: #14532d; }
+:root[data-theme="dark"] .pet-guard { color: var(--credit); }
+:root[data-theme="dark"] .power-now.on { color: #1a1500; } :root[data-theme="dark"] .power-now.on .note { color: #3d3a2e; }
+:root[data-theme="dark"] .st-new { color: #fb7185; }
+:root[data-theme="dark"] .me-tab.sel { background: #edebe3; color: #17181a; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .gem2 .gem-count { color: #b794f4; }
+  :root:not([data-theme="light"]) .gem-tier.got { background: #14532d; }
+  :root:not([data-theme="light"]) .pet-guard { color: var(--credit); }
+  :root:not([data-theme="light"]) .power-now.on { color: #1a1500; } :root:not([data-theme="light"]) .power-now.on .note { color: #3d3a2e; }
+  :root:not([data-theme="light"]) .st-new { color: #fb7185; }
+  :root:not([data-theme="light"]) .me-tab.sel { background: #edebe3; color: #17181a; }
+}

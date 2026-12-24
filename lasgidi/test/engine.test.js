@@ -4172,3 +4172,11 @@ test('random play: lives of every kind survive months of random actions, balance
     Object.keys(s.needs).forEach(k => assert.ok(s.needs[k] >= 0 && s.needs[k] <= 100, k));
   }
 });
+
+test('single-file build: the copied body holds the game screen, and website-only head scripts stay out', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'tools', 'build-single.js'), 'utf8');
+  const expr = src.match(/const body = (html\.slice\([^;]*\));/)[1];
+  const body = new Function('html', 'return ' + expr)(html);
+  assert.match(body, /id="app"/); assert.ok(!/move\.js/.test(body));
+});

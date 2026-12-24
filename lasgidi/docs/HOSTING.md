@@ -31,6 +31,12 @@ You have to own the domain first. `.app` domains cost money at any registrar (Na
 3. Open **Settings → Pages**, enter `gidilife.app` as the custom domain and tick **Enforce HTTPS** once the certificate is ready. That can take up to a day. `.app` domains only work over HTTPS, and GitHub provides it for free.
 4. Run the workflow again. The game is then at `https://gidilife.app`.
 
+## The live address: lasgidiapp.pages.dev (Cloudflare Pages)
+
+The game is served at **https://lasgidiapp.pages.dev**. Cloudflare Pages is connected to this repository's `gh-pages` branch (production branch `gh-pages`, no build command, output directory `/`), so every run of the GitHub Pages workflow also updates it within a few minutes.
+
+The old address, `https://ade0605.github.io/skills/`, forwards there (`src/move.js`). A player who had a game saved on the old address takes it with them: the game rides in the link's `#fragment`, which is never sent to a server, and it is only kept if that device has no game on the new address yet. The single-file copy (`play.html`) is not forwarded.
+
 ## Option 2: Netlify or Cloudflare Pages (free, drag and drop)
 
 1. In `lasgidi/`, run `npm ci && npm run build`.
