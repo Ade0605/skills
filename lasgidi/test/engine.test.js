@@ -4119,3 +4119,10 @@ test('rules 69: story chapters need the goal, record the choice, carry flags for
   t.story = { ch: D.STORY.length, picks: [], flags: { family: 1, kemi: 1, quiet: 1, wise: 1, own: 1, scholar: 1, saver: 1 } };
   const end = L.storyView(t); assert.ok(end.done); assert.equal(end.end.length, 7); assert.match(end.end[0], /sister/);
 });
+
+test('ui.js: no two top-level functions or vars share a name (one would silently replace the other)', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../src/ui.js'), 'utf8');
+  const names = (src.match(/^  (function|var) [A-Za-z0-9_$]+/gm) || []).map(x => x.replace(/^  (function|var) /, '')), seen = new Set(), dup = [];
+  names.forEach(n => { if (seen.has(n)) dup.push(n); seen.add(n); });
+  assert.deepEqual(dup, []);
+});
