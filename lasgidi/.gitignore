@@ -1,3 +1,4 @@
 dist/
 *.png
 server/data/
+!img/*.png
