@@ -4148,3 +4148,27 @@ test('rules 70: weekly break-ins take cash kept at home; guards stop most; dog t
   }
   assert.ok(hits > 0, 'break-ins happen'); assert.equal(old, 0, 'older lives never');
 });
+
+test('rules 69: chapter 1 opens where you are (Lagos or abroad)', () => {
+  const at = (startHome) => { const s = L.newGame({ seed: 2, origin: 'mid', goal: 'freestyle', startHome }); while (s.pending.length) L.resolveChoice(s, 0); return L.storyView(s); };
+  assert.match(at().intro[0][1], /Oshodi/);
+  const ab = at(D.START_ABROAD.ldn.homes.mid); assert.equal(ab.city, 'London'); assert.match(ab.intro[0][1], /\{city\}/); assert.ok(!ab.intro.some(l => /Oshodi/.test(l[1])));
+});
+
+test('random play: lives of every kind survive months of random actions, balance their books and replay', () => {
+  let seed = 5; const R = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }, pick = a => a[Math.floor(R() * a.length)];
+  for (const origin of ['lapo', 'mid', 'nepo']) {
+    const s = L.newGame({ seed: 9100 + origin.length, origin, goal: 'freestyle' });
+    while (L.day(s) < 90 && !s.over) {
+      while (s.pending.length) L.resolveChoice(s, 0);
+      const r = R();
+      if (r < 0.5) { const acts = L.availableActions(s).filter(a => !a.disabled); if (acts.length) L.doAction(s, pick(acts).id); else L.wait(s, 60); }
+      else if (r < 0.6) pick([() => L.storyNext(s, 0), () => L.trainDog(s), () => L.buyPet(s, pick(Object.keys(D.PETS))), () => L.withdraw(s, 20000)])();
+      else L.wait(s, pick([15, 60, 240]));
+    }
+    assert.ok(L.verifyLedger(s), origin + ' ledger');
+    const rp = L.replayLife(JSON.parse(JSON.stringify(s.replay)));
+    assert.equal(rp.cash + rp.bank, s.cash + s.bank, origin + ' replay money'); assert.equal(rp.t, s.t);
+    Object.keys(s.needs).forEach(k => assert.ok(s.needs[k] >= 0 && s.needs[k] <= 100, k));
+  }
+});

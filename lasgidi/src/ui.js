@@ -4719,7 +4719,7 @@
     storyDraw(); ov.querySelector('.story-sheet').focus();
   }
   function storyLine(l) {
-    var c = D.STORY_CAST[l[0]] || D.STORY_CAST.n, t = esc(l[1]).replace(/\{name\}/g, esc(S.name));
+    var c = D.STORY_CAST[l[0]] || D.STORY_CAST.n, t = esc(l[1]).replace(/\{name\}/g, esc(S.name)).replace(/\{city\}/g, esc(D.CITIES[L.cityOf(S)].name));
     return '<div class="sy-line' + (l[0] === 'n' ? ' narr' : '') + '"><span class="sy-who" aria-hidden="true">' + c.icon + '</span><div>' + (c.name ? '<b>' + esc(c.name) + '</b>' : '') + '<p>' + t + '</p></div></div>';
   }
   function storyDraw() {

@@ -4941,9 +4941,10 @@
     if (c === 'million') return naira(Math.min(s.bank, storyGoal(s))) + ' of ' + naira(storyGoal(s));
     return '';
   }
-  function storyLines(st, lines) {
-    var f = st.flags;
-    return lines.filter(function (l) { return Array.isArray(l) || (l.if ? f[l.if] : !f[l.not]); }).map(function (l) { return Array.isArray(l) ? l : l.l; });
+  // A line may also depend on where you are when you read it ({ lagos: true } or { away: true }); that is only text.
+  function storyLines(st, lines, s) {
+    var f = st.flags, inLagos = !s || cityOf(s) === 'lagos';
+    return lines.filter(function (l) { return Array.isArray(l) || (l.lagos ? inLagos : l.away ? !inLagos : l.if ? f[l.if] : !f[l.not]); }).map(function (l) { return Array.isArray(l) ? l : l.l; });
   }
   function storyView(s) {
     if (!(s.rules >= 69)) return null;
@@ -4951,7 +4952,7 @@
     if (st.ch >= n) return { done: true, n: n, total: n, end: D.STORY_END.map(function (r) { return st.flags[r[0]] ? r[1] : st.flags[r[2]] ? r[3] : null; }).filter(Boolean) };
     var c = D.STORY[st.ch];
     return { n: st.ch, total: n, id: c.id, icon: c.icon, title: c.title, goal: c.check === 'million' ? 'Have ' + naira(storyGoal(s)) + ' in the bank' : c.goal, hint: c.hint, go: c.go,
-      ready: STORY_CHECKS[c.check](s), progress: storyProgress(s, c.check), reward: price(s, c.reward), intro: storyLines(st, c.intro), outro: storyLines(st, c.outro), ask: c.ask,
+      ready: STORY_CHECKS[c.check](s), progress: storyProgress(s, c.check), reward: price(s, c.reward), intro: storyLines(st, c.intro, s), outro: storyLines(st, c.outro, s), city: D.CITIES[cityOf(s)].name, ask: c.ask,
       bonus: c.bonus && st.flags[c.bonus.flag] ? price(s, c.bonus.amt) : 0,
       opts: c.opts.map(function (o) { return { t: o.t, cost: o.cost ? price(s, o.cost) : 0 }; }) };
   }
