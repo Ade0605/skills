@@ -134,7 +134,7 @@
   // top-10 board; a run that beats the target score pays a small prize once a game day.
   // 68 adds Friday Quiz Night: a live quiz everyone online plays in sync at 8 PM Lagos time. Places 1–3 (with at least
   // two players) win a prize, once a game week; playing at all is a night out (fun and social).
-  var RULES = 68;
+  var RULES = 69;
 
   var LOANS = {
     lapo: { name: 'Microfinance loan', rate: 0.04, weeks: 8, max: 50000 },
@@ -4920,6 +4920,60 @@
     return finish(s, ok(q.icon + ' ' + q.title + ' done. +' + naira(got) + '.'));
   }
 
+  /* ---------- story chapters (rules 69) ---------- */
+  // One storyline in eight chapters (D.STORY). A chapter's goal is checked from the life as it stands, so a player who
+  // already did the thing can finish it at once. Finishing records the choice, pays the reward and opens the next one.
+  var ISLAND = { lekki: 1, ajah: 1, vi: 1, ikoyi: 1, island: 1 };
+  function storyGoal(s, k) { return Math.round(1000000 * s.econ.infl); }
+  var STORY_CHECKS = {
+    job: function (s) { return !!s.job; },
+    shifts: function (s) { return s.stats.shifts >= 10; },
+    owambe: function (s) { return (s.stats.events || 0) > 0 || !!s.ach.host; },
+    key: function (s) { var h = D.HOMES[s.home]; return !!h && !h.hidden && h.rent >= 6000 && h.type !== 'room' && h.type !== 'share'; },
+    hustle: function (s) { return s.businesses.length > 0 || !!s.shop; },
+    million: function (s) { return s.bank >= storyGoal(s); },
+    island: function (s) { var h = D.HOMES[s.home]; return !!h && !!ISLAND[h.district]; },
+    legacy: function (s) { return s.properties.length > 0; }
+  };
+  function storyProgress(s, c) {
+    if (c === 'shifts') return Math.min(10, s.stats.shifts) + ' of 10 shifts';
+    if (c === 'million') return naira(Math.min(s.bank, storyGoal(s))) + ' of ' + naira(storyGoal(s));
+    return '';
+  }
+  function storyLines(st, lines) {
+    var f = st.flags;
+    return lines.filter(function (l) { return Array.isArray(l) || (l.if ? f[l.if] : !f[l.not]); }).map(function (l) { return Array.isArray(l) ? l : l.l; });
+  }
+  function storyView(s) {
+    if (!(s.rules >= 69)) return null;
+    var st = s.story || { ch: 0, picks: [], flags: {} }, n = D.STORY.length;
+    if (st.ch >= n) return { done: true, n: n, total: n, end: D.STORY_END.map(function (r) { return st.flags[r[0]] ? r[1] : st.flags[r[2]] ? r[3] : null; }).filter(Boolean) };
+    var c = D.STORY[st.ch];
+    return { n: st.ch, total: n, id: c.id, icon: c.icon, title: c.title, goal: c.check === 'million' ? 'Have ' + naira(storyGoal(s)) + ' in the bank' : c.goal, hint: c.hint, go: c.go,
+      ready: STORY_CHECKS[c.check](s), progress: storyProgress(s, c.check), reward: price(s, c.reward), intro: storyLines(st, c.intro), outro: storyLines(st, c.outro), ask: c.ask,
+      bonus: c.bonus && st.flags[c.bonus.flag] ? price(s, c.bonus.amt) : 0,
+      opts: c.opts.map(function (o) { return { t: o.t, cost: o.cost ? price(s, o.cost) : 0 }; }) };
+  }
+  function storyNext(s, pick) {
+    if (!(s.rules >= 69)) return fail('Story chapters are not part of this life.');
+    if (s.pending.length) return fail('Decide on the open event first.');
+    var st = s.story = s.story || { ch: 0, picks: [], flags: {} };
+    if (st.ch >= D.STORY.length) return fail('Your story is complete.');
+    var c = D.STORY[st.ch], o = c.opts[pick];
+    if (!o || Math.floor(pick) !== pick) return fail('Pick one of the choices.');
+    if (!STORY_CHECKS[c.check](s)) return fail('Not yet: ' + c.goal + '.');
+    var cost = o.cost ? price(s, o.cost) : 0;
+    if (cost && !canAfford(s, cost)) return fail('That choice needs ' + naira(cost) + '.');
+    s.alerts = []; advance(s, 15);
+    if (cost) pay(s, cost, 'Story: ' + c.title);
+    var bonus = c.bonus && st.flags[c.bonus.flag] ? earn(s, price(s, c.bonus.amt), c.bonus.memo) : 0;
+    var got = earn(s, price(s, c.reward), 'Story: ' + c.title);
+    if (o.fx) applyFx(s, o.fx);
+    st.flags[o.flag] = 1; st.picks.push(pick); st.ch++;
+    if (st.ch >= D.STORY.length) st.done = day(s);
+    return finish(s, ok(c.icon + ' Chapter ' + st.ch + ', ' + c.title + ', complete. +' + naira(got + bonus) + '.' + (st.ch < D.STORY.length ? ' Next: ' + D.STORY[st.ch].title + '.' : ' Your story is complete.')));
+  }
+
   /* ---------- domestic staff ---------- */
   function staffRoom(s) { return D.STAFF_ROOM[homeDef(s).type || 'room'] || 0; }
   function staffPay(s, id) { return price(s, D.STAFF[id].pay); }
@@ -6211,7 +6265,7 @@
     joinParty: recorded('pj', joinParty),
     hostParty: recorded('hp', hostParty), partyBlock: partyBlock,
     claimStreak: recorded('ds', claimStreak), streakInfo: streakInfo,
-    claimQuest: recorded('qc', claimQuest), questDone: questDone, activeQuests: activeQuests,
+    claimQuest: recorded('qc', claimQuest), storyView: storyView, storyNext: recorded('sy', storyNext), questDone: questDone, activeQuests: activeQuests,
     topUp: recorded('tu', topUp),
     radioBook: recorded('cr', radioBook), radioCost: radioCost, RADIO_MAX: RADIO_MAX,
     sendGift: recorded('gf', sendGift), openGift: recorded('gx', openGift),

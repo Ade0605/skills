@@ -1850,3 +1850,26 @@ body:has(#street-view) .fab-dock { left: auto; right: 112px; transform: none; bo
 .qn-board h4 { margin: 4px 0 0; font-size: 14px; }
 .qz-opt.picked { border-color: #f2b600; background: rgba(242,182,0,.25); }
 .qn-card.live { outline: 2px solid #d0453a; }
+/* Story chapters (rules 69) */
+.story-card { border-radius: 16px; padding: 14px; margin: 10px 0; background: linear-gradient(150deg, #fff7e3, #fde6c4); border: 1px solid #ecc98b; color: #2a1c06; }
+.story-card.hot { box-shadow: 0 0 0 2px #e8b23a; }
+.story-card.done { background: linear-gradient(150deg, #eef6ea, #d7ecd0); border-color: #9cc78f; }
+.story-card h3 { margin: 0; }
+.story-card .label { color: #7a5410; }
+.sy-h { display: flex; gap: 10px; align-items: center; }
+.sy-ic { font-size: 30px; }
+.sy-dots { display: flex; gap: 4px; margin-top: 4px; }
+.sy-dots i { width: 18px; height: 5px; border-radius: 3px; background: rgba(0,0,0,.12); }
+.sy-dots i.on { background: #2fa36b; } .sy-dots i.now { background: #e8b23a; }
+.sy-goal { font-weight: 700; margin: 10px 0 4px; } .sy-goal.ok { color: #1f7a4c; }
+.story-sheet { display: grid; gap: 12px; max-height: 88vh; }
+.sy-lines { display: grid; gap: 10px; overflow-y: auto; max-height: 52vh; cursor: pointer; padding: 2px; }
+.sy-line { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: start; animation: syIn .25s ease-out; }
+.sy-line p { margin: 2px 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: 4px 14px 14px 14px; padding: 9px 12px; line-height: 1.45; }
+.sy-line.narr p { background: none; border: 0; font-style: italic; padding: 4px 0; }
+.sy-who { font-size: 26px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--gold, #e8b23a) 25%, transparent); }
+.sy-goalbox { display: grid; gap: 3px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--gold, #e8b23a) 16%, transparent); }
+.sy-ask { font-weight: 700; margin: 0; }
+.sy-opts { display: grid; gap: 8px; }
+@keyframes syIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sy-line { animation: none; } }
