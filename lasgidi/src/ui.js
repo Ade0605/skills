@@ -3586,7 +3586,7 @@
       loadThree(mountVenue); return;
     }
     var kind = want3d && window.THREE ? '3d' : '2d';
-    if (kind === '3d' && !beachStage) { beachStage = window.LasgidiBeach3D.create(venueCallbacks()); if (!beachStage) kind = '2d'; }
+    if (kind === '3d' && !beachStage) { beachStage = window.LasgidiBeach3D ? window.LasgidiBeach3D.create(venueCallbacks()) : null; if (!beachStage) kind = '2d'; }
     window.__venue = kind === '3d' ? beachStage : flatStage; // handle for tests
     if (kind === '3d' && !beachStage) kind = '2d';
     if (ov && ov.getAttribute('data-kind') !== kind) { if (venueStage) venueStage.stop(); ov.remove(); ov = null; }
@@ -3748,7 +3748,10 @@
     try {
       var inl = document.getElementById('lsg-three'), sc = document.createElement('script');
       if (inl) { setTimeout(function () { try { sc.textContent = inl.textContent; document.head.appendChild(sc); } catch (e) {} setTimeout(function () { done(!!window.THREE); }, 0); }, 0); return; } // its own task, after the first screen
-      sc.src = 'vendor/three.min.js'; sc.onload = function () { done(true); }; sc.onerror = function () { done(false); }; document.head.appendChild(sc);
+      sc.src = 'vendor/three.min.js'; sc.onerror = function () { done(false); };
+      // On the website the beach scene (the biggest 3D file) is fetched with three.js, not at startup; without it places open in 2D.
+      sc.onload = function () { if (window.LasgidiBeach3D) { done(true); return; } var bs = document.createElement('script'); bs.src = 'src/beach3d.js'; bs.onload = bs.onerror = function () { done(true); }; document.head.appendChild(bs); };
+      document.head.appendChild(sc);
     } catch (e) { done(false); }
   }
   function mountAirport() {
