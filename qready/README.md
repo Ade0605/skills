@@ -205,6 +205,23 @@ The plan has one work item per algorithm and kind of change: rotate an exposed k
 
 A prerequisite moves up to the phase of the most urgent item that needs it, and the report says why ("moved up: needed first by ECDH (application code), Critical"). Within a phase, prerequisites come before what needs them, and otherwise the highest score comes first. Rotating an exposed key, investigating unread content, and replacing a hash or TLS version that is already broken need nothing first (except in firmware, where every fix travels through the update channel). Resistant items take no part.
 
+### Migration progress
+
+```bash
+qr progress --bundle scan-2026-03 --bundle scan-2026-06 --bundle scan-2026-09 --target 2027-12-31 --out progress
+```
+
+`qr progress` reads two or more signed scans of the same product, verifies each, and sorts them by date. Between each pair it matches findings by their stable ID:
+
+- **fixed:** a quantum-vulnerable use in one scan and not the next;
+- **new:** one that appeared (a regression);
+- **edited but still there:** an ID gone and another arrived with the same rule, file and algorithm, so neither fixed nor new;
+- **post-quantum added or removed:** resistant uses, counted apart. A removal is flagged, because it can mean a rollback.
+
+It also tracks the migration plan's open work items, which are done once no finding of them is left. With `--target`, it projects when the Critical and High findings reach zero at the pace from the first scan to the last. The projection is a straight line, labelled as such, not a forecast. It says whether that is before the target and what pace the target needs. `progress.json` names every bundle it used, so the same bundles always give the same figures. `progress.pdf` has the verdict, a chart of findings by band at each scan, what changed between scans, new Critical and High findings, and the evidence used.
+
+`python3 examples/progress/make_demo.py OUT` builds a fictional product, "Harbour Gateway", through four quarterly scans: fixes, one edited line that is not a fix, and one regression. `examples/progress/sample/` is its output.
+
 ## How it scores
 
 P = I × V × U for each use, under three Q-Day scenarios (early 2030, central 2033, late 2037). This is the formula and test vectors in section 6 of the engineering spec, plus one confidence weight:
@@ -340,6 +357,7 @@ The tests cover:
 - lockfiles in ten formats, direct versus transitive, the project's own packages, and a 3 MB lockfile;
 - signed review sign-off: two signers passing, one person alone refused for a risk-lowering Critical decision (including a second name with the same key), confirmations needing one signer, unsigned rows, an edited sheet, another scan, the roster (impostor key, unlisted name), the advisory certification check leaving the level unchanged, `--require-signoff`, and tampered sign-offs;
 - the migration plan: a low-scoring library pulled into Phase 1 by a Critical fix, certificates before the settings and signature code that use them, the firmware update key before firmware fixes, key rotation and unread content with no prerequisites, resistant items taking no part, and `plan.json` in the signed bundle;
+- migration progress: the four-scan worked example, edited lines not counted as fixes, post-quantum removals flagged, projections that are on track, too slow, or never reach zero, input order not mattering, and refusal of one scan, duplicate dates, mixed assets and a tampered bundle;
 - the review round trip: IDs stable across line moves, sheet validation, score effects, the CLI flow, carry-forward, and refusal of tampered scans or unknown IDs;
 - endpoint probes against local TLS servers and a fake SSH server, and an endpoint-only scan through the CLI;
 - certificate parsing;
@@ -366,6 +384,7 @@ qready/
     review.py         finding IDs, review sheet, applying decisions
     signoff.py        signed review sign-off and the two-person rule
     plan.py           migration plan: workstreams, prerequisites, order
+    progress.py       migration progress across signed scans
     risk.py           P = I x V x U, three scenarios
     cbom.py           CycloneDX 1.6 CBOM
     evidence.py       manifest, ML-DSA-65 signing and verification
@@ -375,5 +394,6 @@ qready/
     cli.py            the qr command
   examples/qrbd/      a fictional applicant and product for the certification flow
   examples/firmware/  a fictional firmware update package and its signed scan
+  examples/progress/  a fictional product scanned quarterly, and its progress report
   tests/
 ```

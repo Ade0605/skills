@@ -16,6 +16,7 @@ QRbD certification (see certify.py):
     qr register verify --register REGDIR [--issuer-pub FILE]
     qr register withdraw CERT_ID --reason TEXT --register REGDIR
     qr surveil CERT_ID --bundle DIR [...] --register REGDIR
+    qr progress --bundle DIR --bundle DIR [...] [--target YYYY-MM-DD] --out DIR
     qr supply-chain PROGRAMME.json --register REGDIR [--bundle SUPPLIER_ID=DIR ...] --out DIR
 """
 
@@ -31,6 +32,7 @@ from pathlib import Path
 
 from . import __version__, cbom, certify, evidence, probe, report, review, risk, signoff, supply
 from . import plan as migration_plan
+from . import progress
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, AssetProfile, Finding
 from .scanners import binary, code, config, deps, pki
 
@@ -217,6 +219,23 @@ def _cmd_sign_review(args) -> int:
           + (f" for {n} decision{'s' if n != 1 else ''}" if args.role == "reviewer" else "")
           + f" with {doc['signature']['key_id']}; wrote {args.out}")
     print(f"Public key for a roster: {doc['signature']['public_key'][:24]}... (full value in the sign-off)")
+    return 0
+
+
+def _cmd_progress(args) -> int:
+    out = Path(args.out)
+    if out.exists() and any(out.iterdir()):
+        print(f"error: output folder {out} is not empty", file=sys.stderr)
+        return 2
+    trusted = Path(args.pubkey).read_bytes() if args.pubkey else None
+    bundles = [certify.Bundle(Path(b), trusted) for b in args.bundle]
+    view = progress.build(bundles, date.fromisoformat(args.target) if args.target else None)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "progress.json").write_text(json.dumps(view, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    progress.build_pdf(out / "progress.pdf", view)
+    for line in progress.summary_lines(view):
+        print(line)
+    print(f"Wrote progress.pdf and progress.json to {out}")
     return 0
 
 
@@ -443,6 +462,13 @@ def build_parser() -> argparse.ArgumentParser:
     sr.add_argument("--pubkey", help="trusted collector public key to verify the scan with")
     sr.add_argument("--out", required=True, help="sign-off file to write (JSON)")
     sr.set_defaults(func=_cmd_sign_review)
+
+    pg = sub.add_parser("progress", help="migration progress across two or more signed scans of one product")
+    pg.add_argument("--bundle", action="append", required=True, help="a signed scan or reviewed bundle (repeatable)")
+    pg.add_argument("--target", help="date the Critical and High findings must be gone by (YYYY-MM-DD)")
+    pg.add_argument("--pubkey", help="trusted collector public key to verify every bundle with")
+    pg.add_argument("--out", required=True, help="empty output folder")
+    pg.set_defaults(func=_cmd_progress)
 
     vf = sub.add_parser("verify", help="check a scan folder's signature and hashes")
     vf.add_argument("dir")

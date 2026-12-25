@@ -1,0 +1,245 @@
+{
+  "type": "qready-progress",
+  "asset": "Harbour Gateway (fictional)",
+  "scans": [
+    {
+      "as_of": "2026-03-01",
+      "bundle_id": "a34e78c4-994a-46e3-8020-02c3609d7e7b",
+      "manifest_sha384": "2a23391951beaa77aca641689c63251753dce8f545fae1d530780e211643bb08595d934f5cb13f560389c11968ceb2de",
+      "findings": 7,
+      "bands": {
+        "Critical": 6,
+        "High": 1,
+        "Medium": 0,
+        "Low": 0
+      },
+      "status": {
+        "broken": 6,
+        "unknown": 1
+      },
+      "urgent": 7,
+      "open_items": 7,
+      "reviewed": 0
+    },
+    {
+      "as_of": "2026-06-01",
+      "bundle_id": "d9a6cd0a-1ada-492d-8c2c-6b783b42f362",
+      "manifest_sha384": "dcafc228c8519668292fa03f5d1739f55ec3fd5b2c78b2a53fb92e71f565d5036e958bb5d0cfdb11783a0e48bdcfe51b",
+      "findings": 5,
+      "bands": {
+        "Critical": 4,
+        "High": 0,
+        "Medium": 0,
+        "Low": 1
+      },
+      "status": {
+        "broken": 4,
+        "resistant": 1
+      },
+      "urgent": 4,
+      "open_items": 4,
+      "reviewed": 0
+    },
+    {
+      "as_of": "2026-09-01",
+      "bundle_id": "8cb69a2f-dd7a-456a-8f6d-31eb7290428f",
+      "manifest_sha384": "92c57f724da4e45d537959cb31022b9c7fe61ba883d07258c6c0dd849509d98a02c2f7b14bd5b58cec5d729732e87fb9",
+      "findings": 5,
+      "bands": {
+        "Critical": 2,
+        "High": 0,
+        "Medium": 0,
+        "Low": 3
+      },
+      "status": {
+        "broken": 2,
+        "resistant": 3
+      },
+      "urgent": 2,
+      "open_items": 2,
+      "reviewed": 0
+    },
+    {
+      "as_of": "2026-12-01",
+      "bundle_id": "3668573c-112b-4b48-a583-2b2e4187b35a",
+      "manifest_sha384": "854abc763e044d64584190c32533e28a95ce3b519c147fe799cea8c07278c43726f4acefaef2290abb4b6d36b21609a3",
+      "findings": 5,
+      "bands": {
+        "Critical": 1,
+        "High": 0,
+        "Medium": 0,
+        "Low": 4
+      },
+      "status": {
+        "broken": 1,
+        "resistant": 4
+      },
+      "urgent": 1,
+      "open_items": 1,
+      "reviewed": 0
+    }
+  ],
+  "steps": [
+    {
+      "from": "2026-03-01",
+      "to": "2026-06-01",
+      "fixed": [
+        {
+          "id": "d3bc0c07b32e",
+          "band": "Critical",
+          "status": "broken",
+          "algorithm": "prime256v1",
+          "path": "deploy/nginx.conf",
+          "rule_id": "qr.cfg.tls-groups"
+        },
+        {
+          "id": "8dc529f53431",
+          "band": "High",
+          "status": "unknown",
+          "algorithm": "cryptography 41.0.0",
+          "path": "requirements.txt",
+          "rule_id": "qr.dep.pq-upgrade"
+        },
+        {
+          "id": "84f921df2304",
+          "band": "Critical",
+          "status": "broken",
+          "algorithm": "MD5",
+          "path": "src/checksum.py",
+          "rule_id": "qr.py.md5"
+        }
+      ],
+      "new": [],
+      "pq_added": [
+        {
+          "id": "ffb1b7965c40",
+          "band": "Low",
+          "status": "resistant",
+          "algorithm": "X25519MLKEM768",
+          "path": "deploy/nginx.conf",
+          "rule_id": "qr.cfg.tls-groups"
+        }
+      ],
+      "pq_removed": [],
+      "changed": 1,
+      "items_done": [
+        "MD5 (application code)",
+        "cryptography 41.0.0 (library)",
+        "prime256v1 (protocol setting)"
+      ],
+      "items_opened": []
+    },
+    {
+      "from": "2026-06-01",
+      "to": "2026-09-01",
+      "fixed": [
+        {
+          "id": "6e2c1501afcd",
+          "band": "Critical",
+          "status": "broken",
+          "algorithm": "ECC-SECP256R1",
+          "path": "src/session.py",
+          "rule_id": "qr.py.ec-keygen"
+        },
+        {
+          "id": "b3cbe3f18d3a",
+          "band": "Critical",
+          "status": "broken",
+          "algorithm": "ECDH",
+          "path": "src/session.py",
+          "rule_id": "qr.py.ecdh"
+        },
+        {
+          "id": "8d23460e2760",
+          "band": "Critical",
+          "status": "broken",
+          "algorithm": "X25519",
+          "path": "src/session.py",
+          "rule_id": "qr.py.x25519"
+        }
+      ],
+      "new": [
+        {
+          "id": "198f34bcf5a6",
+          "band": "Critical",
+          "status": "broken",
+          "algorithm": "RSA-2048",
+          "path": "src/partner_export.py",
+          "rule_id": "qr.py.rsa-keygen"
+        }
+      ],
+      "pq_added": [
+        {
+          "id": "352fea727efe",
+          "band": "Low",
+          "status": "resistant",
+          "algorithm": "ML-KEM-768",
+          "path": "src/session.py",
+          "rule_id": "qr.py.mlkem"
+        },
+        {
+          "id": "7be08ad798b7",
+          "band": "Low",
+          "status": "resistant",
+          "algorithm": "X25519-hybrid with ML-KEM",
+          "path": "src/session.py",
+          "rule_id": "qr.py.x25519+hybrid"
+        }
+      ],
+      "pq_removed": [],
+      "changed": 0,
+      "items_done": [
+        "ECC-SECP256R1 (application code)",
+        "ECDH (application code)",
+        "X25519 (application code)"
+      ],
+      "items_opened": [
+        "RSA-2048 (application code)"
+      ]
+    },
+    {
+      "from": "2026-09-01",
+      "to": "2026-12-01",
+      "fixed": [
+        {
+          "id": "e402e88e9b0c",
+          "band": "Critical",
+          "status": "broken",
+          "algorithm": "RSA",
+          "path": "src/sign.py",
+          "rule_id": "qr.py.rsa-pss"
+        }
+      ],
+      "new": [],
+      "pq_added": [
+        {
+          "id": "0bd8a0ae9d63",
+          "band": "Low",
+          "status": "resistant",
+          "algorithm": "ML-DSA-65",
+          "path": "src/sign.py",
+          "rule_id": "qr.py.mldsa"
+        }
+      ],
+      "pq_removed": [],
+      "changed": 0,
+      "items_done": [
+        "RSA (application code)"
+      ],
+      "items_opened": []
+    }
+  ],
+  "projection": {
+    "from": "2026-03-01",
+    "to": "2026-12-01",
+    "urgent_start": 7,
+    "urgent_now": 1,
+    "per_90_days": 1.96,
+    "zero_on": "2027-01-16",
+    "target": "2027-12-31",
+    "on_track": true,
+    "needed_per_90_days": 0.23,
+    "note": "At the pace from 2026-03-01 to 2026-12-01 (a straight line, not a forecast), the last Critical or High finding would go by 2027-01-16."
+  },
+  "inputs_sha384": "23df3ad49be30fa42ef68a2322a544ff916c93dde42400e61786475a7a4b6ea8cacf1163dce61ff566a08e8099831420"
+}
