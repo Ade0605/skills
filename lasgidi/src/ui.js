@@ -1323,7 +1323,7 @@
     var list = (online.peerList || []).filter(function (p) { return !online.muted[p.by]; }), here = L.cityOf(S);
     list.sort(function (a, b) { var ca = L.districtCity(a.d) === here ? 0 : 1, cb = L.districtCity(b.d) === here ? 0 : 1; return ca - cb || nameOf(a.by).localeCompare(nameOf(b.by)); });
     var blocked = Object.keys(online.muted).length;
-    var rooms = [['cruise', '🛳️ Lagoon Boat Cruise', 'lagoon_cruise', deckPeers().length]].concat(Object.keys(D.ROOMS).map(function (k) { return [k, '📍 ' + D.ROOMS[k].name, D.ROOMS[k].place, roomPeers(k).length]; }));
+    var rooms = [['cruise', '🛳️ Lagoon Boat Cruise', 'lagoon_cruise', deckPeers().length]].concat(Object.keys(D.ROOMS).filter(function (k) { return familyPlace(placeById(D.ROOMS[k].place) || {}); }).map(function (k) { return [k, '📍 ' + D.ROOMS[k].name, D.ROOMS[k].place, roomPeers(k).length]; }));
     var cityOfPlace = function (pid) { var pl = D.PLACES.filter(function (x) { return x.id === pid; })[0]; return pl ? L.districtCity(pl.district) : 'lagos'; };
     var PP = L.passportInfo(S);
     var roomRow = function (r) { return '<div class="item"><div><h3>' + esc(r[1]) + (PP.rooms[r[0]] != null ? ' <span class="stamp" title="Stamped">🛂 ✓</span>' : ' <span class="stamp new">New</span>') + '</h3><div class="meta"><span>' + (r[3] ? '👥 ' + r[3] + ' here now' : 'Quiet right now') + '</span></div></div><button class="btn sm ghost" id="lr-' + r[0] + '" data-place="' + r[2] + '" data-tab="map">Go</button></div>'; };
@@ -5947,7 +5947,7 @@
   // A list of place acts matching a test, wherever they are in this city, with Do or Go there.
   function actsApp(title, note, test) {
     var here = L.availableActions(S), rows = [];
-    Object.keys(D.PLACE_ACTIONS).forEach(function (d) { if (L.districtCity(d) !== L.cityOf(S)) return; D.PLACE_ACTIONS[d].forEach(function (a) { if (!a.retired && test(a)) rows.push({ a: a, d: d }); }); });
+    Object.keys(D.PLACE_ACTIONS).forEach(function (d) { if (L.districtCity(d) !== L.cityOf(S)) return; D.PLACE_ACTIONS[d].forEach(function (a) { if (!a.retired && test(a) && familyAct(a)) rows.push({ a: a, d: d }); }); }); // Family mode: no bars, shisha or clubs
     return '<div class="section"><h3>' + title + '</h3><p class="note">' + esc(note) + '</p>' + (rows.length ? '<div class="list">' + rows.map(function (r) {
       var av = here.filter(function (x) { return x.id === r.a.id; })[0];
       return '<div class="item"><div><h3>' + esc(r.a.label) + '</h3><div class="meta"><span>' + esc(D.DISTRICTS[r.d].name) + '</span>' + (r.a.cost ? '<span class="cost num">' + N(L.price(S, r.a.cost)) + '</span>' : '') + '</div></div>' +
@@ -6467,7 +6467,7 @@
     return 7 * 1440;
   }
   function roomNightsView() {
-    var here = L.cityOf(S), rows = Object.keys(D.ROOM_NIGHTS).map(function (id) {
+    var here = L.cityOf(S), rows = Object.keys(D.ROOM_NIGHTS).filter(function (id) { return familyPlace(placeById(D.ROOMS[id].place) || {}); }).map(function (id) {
       var R = D.ROOMS[id], pl = D.PLACES.filter(function (x) { return x.id === R.place; })[0], c = L.districtCity(pl.district);
       return { id: id, N: D.ROOM_NIGHTS[id], R: R, city: c, wait: nightNext(id) };
     }).sort(function (a, b) { return (a.wait ? 1 : 0) - (b.wait ? 1 : 0) || (a.city === here ? 0 : 1) - (b.city === here ? 0 : 1) || a.wait - b.wait; });
