@@ -751,7 +751,22 @@
     if (to) { ui.talkTo = null; clearPicks(); ui.chatWith = to; online.unread[to] = 0; ui.tab = 'map'; render(); return; }
     ui.talkOpen = true; ui.talkTo = null; render(); setTimeout(function () { var i = document.getElementById('talk-in'); if (i) i.focus(); }, 30);
   }
+  // If a screen fails to draw, go back Home instead of leaving a frozen screen, and say so once.
+  // A second failure (Home itself breaks) is thrown, so start() can still set a damaged save aside.
+  var rendering = 0;
   function render() {
+    if (rendering) return renderNow();
+    rendering = 1;
+    try { renderNow(); } catch (e) {
+      try { console.error('Lasgidi: a screen failed to draw', e); } catch (e2) {}
+      if (!S || (ui.tab === 'home' && !ui.app && !ui.place && !ui.sel && !ui.board)) { rendering = 0; throw e; }
+      ui.tab = 'home'; ui.app = null; ui.place = null; ui.sel = null; ui.board = null; ui.venueOpen = null;
+      ui.toasts.push({ msg: 'That screen hit a problem, so you are back Home. Your game is safe.', ok: false });
+      try { renderNow(); } catch (e3) { rendering = 0; throw e3; }
+    }
+    rendering = 0;
+  }
+  function renderNow() {
     if (typeof armBack === 'function') try { armBack(); } catch (e) {}
     // Live updates re-render at any moment, so keep what the viewer is typing.
     var kept = {};
