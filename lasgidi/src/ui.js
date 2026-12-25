@@ -22,8 +22,13 @@
     try {
       var code = localStorage.getItem(key || SAVE_KEY);
       if (code) return L.migrate(L.deserialize(code).state);
-    } catch (e) { /* ignore broken save */ }
+    } catch (e) { keepBroken(key || SAVE_KEY, code); } // a broken save: keep a copy before a new life can overwrite it
     return null;
+  }
+  // A save that cannot be opened is copied to <key>.broken (on this device), so it is never silently lost.
+  function keepBroken(key, code) {
+    try { if (code == null) code = localStorage.getItem(key); if (code) localStorage.setItem(key + '.broken', code); } catch (e) {}
+    ui.saveRescued = true;
   }
   function thisWeek() { return L.challengeId(new Date()); }
   // This week's, month's or year's shared Lagos.
@@ -6708,6 +6713,7 @@
       }).join('') + '</div><div class="inline"><button class="btn ghost" id="heir-skip" data-heir="skip">Start someone new</button></div></div>' : '';
     return '<div class="intro">' +
       '<h1>' + brandWord() + '<span>Make it in Lagos. One week of rent at a time.</span></h1><p class="slogan">“If you can make it in Lagos, you can make it anywhere.”</p>' + heirCard +
+      (ui.saveRescued ? '<p class="save-rescued" role="status">⚠️ Your saved life could not be opened on this device, so you start fresh here. A copy of it was kept, in case Support can help.</p>' : '') +
       '<p class="lede">Work, hustle, sleep through NEPA, take the danfo or the ferry, join an ajo, dodge the loan apps and the Ponzi schemes. Rent is due every Saturday at noon.</p>' +
       onboardView(o) +
       (lives().length ? '<div class="field"><span class="label">Your past lives · best scores</span>' + livesView(5) + '</div>' : '') +
@@ -7706,7 +7712,13 @@
     if (S && !(data && data.state) && !(navigator.webdriver && !/welcome/.test(location.hash))) ui.welcome = true; // welcome back on a saved life (automated test browsers skip it unless #welcome)
     if (data && data.ui) Object.assign(ui, data.ui, { toasts: [] });
     if (S && /^#(dashboard|owner)$/i.test(location.hash || '')) { ui.welcome = false; ui.tab = 'phone'; ui.app = 'owner'; } // a direct link to the owner's Dashboard (it shows only to the owner)
-    render();
+    try { render(); } catch (e) {
+      if (!S || (data && data.state)) throw e;
+      // The saved life opened but cannot be shown (damaged or missing parts): keep a copy and start at the welcome screen, never stuck on loading.
+      keepBroken(S.challenge ? runKey(S.challenge.id) : SAVE_KEY); try { localStorage.removeItem(S.challenge ? runKey(S.challenge.id) : SAVE_KEY); } catch (e2) {}
+      if (S.challenge) prefs.mode = 'life';
+      S = null; ui.welcome = false; ui.tab = 'do'; ui.app = null; render();
+    }
     initOnline();
     initShop();
     // Run-ending reminders: once in the game, and on this device while the tab is in the background (if allowed).

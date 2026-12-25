@@ -1943,3 +1943,6 @@ body:has(#street-view) .fab-dock { left: auto; right: 112px; transform: none; bo
 .intro h1 .wreath-word, .intro h1 .wreath-word span { font: inherit; color: inherit; margin: 0; }
 .intro h1 .wreath-word > span { display: inline-block; }
 .st-id code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; word-break: break-all; user-select: all; }
+/* Shown on the welcome screen when a saved life could not be opened (a copy is kept). */
+.save-rescued { margin: 12px 0; padding: 10px 12px; border-radius: 12px; background: #fff4d6; border: 1px solid #e0b000; color: #4a3800; font-size: 14px; line-height: 1.4; }
+:root[data-theme="dark"] .save-rescued { background: #3a2f0a; border-color: #8a6d00; color: #ffe9a8; }
