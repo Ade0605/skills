@@ -55,3 +55,10 @@ test('chat: three refused messages in ten minutes pause chat, then it opens agai
   assert.match(C.canSend([], now, [now - 1000, now - 2000, now - 3000]), /paused/);
   assert.equal(C.canSend([], now + 601000, [now - 1000, now - 2000, now - 3000]), '');
 });
+
+test('chat: social handles, "snap me", hooking up and olosho are refused; everyday look-alikes pass', () => {
+  for (const t of ['instagram @hotgirl', 'my ig: @x', 'tiktok @someone', 'snap me', 'Whatsapp me later', 'hook up tonight', 'wanna hook up', 'olosho'])
+    assert.equal(C.clean(t).ok, false, t);
+  for (const t of ['thanks @chiomaobi', 'hook me up with a job abeg', 'I snapped a photo at the beach', 'see you on the island', 'big snap of the lagoon'])
+    assert.equal(C.clean(t).ok, true, t);
+});
