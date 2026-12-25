@@ -6718,7 +6718,9 @@
   /* ---------- new-player setup: Profile, Look, Personality, Dream, Birth lottery, Home ---------- */
   // Your identity is your claude.ai account: there is no password or email field anywhere in the game.
   var ONB_STEPS = ['Profile', 'Look', 'Personality', 'Dream', 'Where you start', 'Birth lottery', 'Home'];
-  function onb() { return ui.onb || (ui.onb = { step: 0, name: ui.draftName || 'Ade', adult: false, look: { skin: 2, hair: 0, shape: 1 }, outfit: { top: 'st_tee', bottom: 'st_jeans' }, traits: [], goal: null, home: null }); }
+  function onb() { return ui.onb || (ui.onb = { step: 0, name: ui.draftName || '', adult: false, look: { skin: 2, hair: 0, shape: 1 }, outfit: { top: 'st_tee', bottom: 'st_jeans' }, traits: [], goal: null, home: null }); }
+  // The handle shown on the first sign-up step; a placeholder until a name is typed.
+  function onbHandle(n) { return !String(n || '').trim() ? '@yourname' : window.LasgidiChat ? window.LasgidiChat.handle(n) : n; }
   function onbValid(o, step) {
     if (step === 0) return o.name.trim().length > 0 && (o.adult || familyOn()); // under 18: Family mode
     if (step === 2) return o.traits.length === 2;
@@ -6732,8 +6734,8 @@
   function onboardView(orig) {
     var o = onb(), st = o.step, body = '';
     if (st === 0) body = '<h2>Who are you in Lagos?</h2>' +
-      '<div class="field"><label class="label" for="pname">Your name in the game</label><input id="pname" maxlength="24" value="' + esc(o.name) + '" autocomplete="off"></div>' +
-      '<p class="note">Other players see you as <b id="onb-handle">' + esc(window.LasgidiChat ? window.LasgidiChat.handle(o.name) : o.name) + '</b>. There is no sign-up: your game is saved on this device. Lasgidi never asks for a password or an email.</p>' +
+      '<div class="field"><label class="label" for="pname">Your name in the game</label><input id="pname" maxlength="24" value="' + esc(o.name) + '" placeholder="Type your name, e.g. Ade" autocomplete="off"></div>' +
+      '<p class="note">Other players see you as <b id="onb-handle">' + esc(onbHandle(o.name)) + '</b>. There is no sign-up: your game is saved on this device. Lasgidi never asks for a password or an email.</p>' +
       '<label class="onb-check"><input type="checkbox" id="onb-adult"' + (o.adult ? ' checked' : '') + '> I am 18 or older</label>' +
       '<label class="onb-check"><input type="checkbox" id="onb-family"' + (familyOn() ? ' checked' : '') + '> Play in Family mode: for all ages, no chat with other players and no nightlife (you can change it in Settings)</label>';
     else if (st === 1) body = '<h2>Your look</h2><div class="onb-look"><canvas id="onb-av" width="180" height="220" aria-label="Your avatar"></canvas><div>' +
@@ -7490,7 +7492,7 @@
     if (e.target && e.target.id === 'sea-cap') { ui.seaCap = e.target.value; return; }
     if (e.target && e.target.id === 'sea-link') { ui.seaLink = e.target.value; return; }
     if (e.target && e.target.id === 'chat-in') { ui.chatDraft = e.target.value; return; }
-    if (e.target && e.target.id === 'pname' && !S) { onb().name = e.target.value.slice(0, 24); var oh = document.getElementById('onb-handle'); if (oh && window.LasgidiChat) oh.textContent = window.LasgidiChat.handle(onb().name); var nb = document.getElementById('onb-next'); if (nb) nb.disabled = !onbValid(onb(), onb().step); return; }
+    if (e.target && e.target.id === 'pname' && !S) { onb().name = e.target.value.slice(0, 24); var oh = document.getElementById('onb-handle'); if (oh) oh.textContent = onbHandle(onb().name); var nb = document.getElementById('onb-next'); if (nb) nb.disabled = !onbValid(onb(), onb().step); return; }
     if (e.target && e.target.id === 'chop-q') {
       ui.chopQ = e.target.value.slice(0, 40); render();
       var q = document.getElementById('chop-q'); if (q) { q.focus(); try { q.setSelectionRange(q.value.length, q.value.length); } catch (x) {} }
