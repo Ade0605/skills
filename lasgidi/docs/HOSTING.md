@@ -60,7 +60,7 @@ Hall of Fame, the weekly board, chat, live players on the map, the governor race
 6. **Deploy.** Run the **Lasgidi on GitHub Pages** workflow. The site now has online features.
 7. **Make yourself the editor**, so you can review ads, sea-plot pictures, photos and reports.
    - Open your site once.
-   - Find your id in the Supabase dashboard under **Authentication → Users** (the newest anonymous user is you).
+   - Find your id at the bottom of **Phone → Settings** ("Your player id", with a Copy button), or in the Supabase dashboard under **Authentication → Users** (the newest anonymous user is you).
    - In the SQL editor run `insert into public.admins values ('<your id>');`.
 
 **Good to know**

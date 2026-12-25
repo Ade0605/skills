@@ -1942,3 +1942,4 @@ body:has(#street-view) .fab-dock { left: auto; right: 112px; transform: none; bo
 }
 .intro h1 .wreath-word, .intro h1 .wreath-word span { font: inherit; color: inherit; margin: 0; }
 .intro h1 .wreath-word > span { display: inline-block; }
+.st-id code { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; word-break: break-all; user-select: all; }
