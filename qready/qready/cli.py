@@ -30,6 +30,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 from . import __version__, cbom, certify, evidence, probe, report, review, risk, signoff, supply
+from . import plan as migration_plan
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, AssetProfile, Finding
 from .scanners import binary, code, config, deps, pki
 
@@ -105,6 +106,9 @@ def _emit(out, findings, asset, as_of, meta, key, started, options, target, endp
         for f in findings:
             fh.write(json.dumps(f.to_dict(), sort_keys=True, ensure_ascii=False) + "\n")
     (out / "cbom.json").write_text(json.dumps(cbom.build(findings, asset.name), indent=2) + "\n", encoding="utf-8")
+    work = migration_plan.build([f for f in findings if not f.dismissed])
+    (out / "plan.json").write_text(json.dumps({"asset": asset.name, "as_of": as_of.isoformat(), "items": work},
+                                              indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for name, text in (extra or {}).items():
         (out / name).write_text(text, encoding="utf-8")
     meta = dict(meta, key_id=evidence.key_id(evidence.public_raw(key)),
@@ -120,7 +124,7 @@ def _print_summary(label, findings, out, manifest):
     print(f"Scanned {label} -> {len(live)} findings "
           f"(Critical {bands['Critical']}, High {bands['High']}, Medium {bands['Medium']}, Low {bands['Low']})"
           + (f", {dismissed} dismissed" if dismissed else ""))
-    print(f"Wrote report.pdf, cbom.json, findings.jsonl to {out}; signed manifest {manifest['bundle_id']} "
+    print(f"Wrote report.pdf, cbom.json, plan.json, findings.jsonl to {out}; signed manifest {manifest['bundle_id']} "
           f"with {manifest['collector']['key_id']}")
 
 

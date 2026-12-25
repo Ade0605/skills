@@ -1,0 +1,235 @@
+{
+  "asset": "RC-7 radio controller (fictional)",
+  "as_of": "2026-12-23",
+  "items": [
+    {
+      "label": "ECDSA-secp256r1 private key",
+      "stream": "rotate-key",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 0,
+      "top": 8.0,
+      "band": "Critical",
+      "phase": "Phase 1",
+      "fix": "A private key built into firmware is shared by every device that runs it: anyone who extracts it can impersonate them all. Remove it, give each device its own key (ideally in a secure element), and rotate.",
+      "status": "broken",
+      "needs": [],
+      "needed_by": [],
+      "moved_up": null
+    },
+    {
+      "label": "mbed TLS 2.28.8",
+      "stream": "library",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 0,
+      "top": 2.24,
+      "band": "High",
+      "phase": "Phase 1",
+      "fix": "Check whether this mbed TLS version supports ML-KEM and ML-DSA. Find the product code that calls this library and plan the move to ML-KEM / ML-DSA.",
+      "status": "unknown",
+      "needs": [],
+      "needed_by": [
+        "RSA-2048 (trust anchor)",
+        "ECDSA-secp256r1 (trust anchor)",
+        "ECC-P-256 (firmware)",
+        "ECDH (firmware)",
+        "ECDSA (firmware)",
+        "RSA (firmware)"
+      ],
+      "moved_up": null
+    },
+    {
+      "label": "ECDSA-secp256r1",
+      "stream": "trust-anchor",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 0,
+      "top": 8.0,
+      "band": "Critical",
+      "phase": "Phase 1",
+      "fix": "Plan a post-quantum certificate hierarchy (ML-DSA, with SLH-DSA for long-lived roots); issue hybrid or dual certificates during transition.",
+      "status": "broken",
+      "needs": [
+        "mbed TLS 2.28.8 (library)"
+      ],
+      "needed_by": [],
+      "moved_up": null
+    },
+    {
+      "label": "RSA-2048",
+      "stream": "trust-anchor",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 0,
+      "top": 8.0,
+      "band": "Critical",
+      "phase": "Phase 1",
+      "fix": "An embedded public key often verifies firmware updates or secure boot. If a quantum attacker can forge signatures under it, they can install their own firmware. Plan a post-quantum update-signing key (ML-DSA-65, or LMS/XMSS or SLH-DSA for long-lived roots) and a way to roll it out to devices in the field.",
+      "status": "broken",
+      "needs": [
+        "mbed TLS 2.28.8 (library)"
+      ],
+      "needed_by": [
+        "ECC-P-256 (firmware)",
+        "ECDH (firmware)",
+        "ECDSA (firmware)",
+        "RSA (firmware)",
+        "SHA-1 (firmware)",
+        "AES (firmware)",
+        "SHA-256 (firmware)"
+      ],
+      "moved_up": null
+    },
+    {
+      "label": "ECC-P-256",
+      "stream": "firmware",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 0,
+      "top": 8.0,
+      "band": "Critical",
+      "phase": "Phase 1",
+      "fix": "Implemented in this binary. Find the product code that calls it and plan the migration: Elliptic-curve keys are broken by a large quantum computer: move signatures to ML-DSA-65 and key agreement to ML-KEM-768.",
+      "status": "broken",
+      "needs": [
+        "RSA-2048 (trust anchor)",
+        "mbed TLS 2.28.8 (library)"
+      ],
+      "needed_by": [],
+      "moved_up": null
+    },
+    {
+      "label": "ECDH",
+      "stream": "firmware",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 0,
+      "top": 8.0,
+      "band": "Critical",
+      "phase": "Phase 1",
+      "fix": "Implemented in this binary. Find the product code that calls it and plan the migration: Move key establishment to ML-KEM-768 (FIPS 203), hybrid with X25519 (X25519MLKEM768) during transition.",
+      "status": "broken",
+      "needs": [
+        "RSA-2048 (trust anchor)",
+        "mbed TLS 2.28.8 (library)"
+      ],
+      "needed_by": [],
+      "moved_up": null
+    },
+    {
+      "label": "ECDSA",
+      "stream": "firmware",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 0,
+      "top": 8.0,
+      "band": "Critical",
+      "phase": "Phase 1",
+      "fix": "Implemented in this binary. Find the product code that calls it and plan the migration: Plan migration to ML-DSA-65 (FIPS 204), run hybrid with the current algorithm during transition; use SLH-DSA (FIPS 205) for long-lived roots.",
+      "status": "broken",
+      "needs": [
+        "RSA-2048 (trust anchor)",
+        "mbed TLS 2.28.8 (library)"
+      ],
+      "needed_by": [],
+      "moved_up": null
+    },
+    {
+      "label": "RSA",
+      "stream": "firmware",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 0,
+      "top": 8.0,
+      "band": "Critical",
+      "phase": "Phase 1",
+      "fix": "Implemented in this binary. Find the product code that calls it and plan the migration: RSA is broken by a large quantum computer: move signatures to ML-DSA-65 and key establishment to ML-KEM-768.",
+      "status": "broken",
+      "needs": [
+        "RSA-2048 (trust anchor)",
+        "mbed TLS 2.28.8 (library)"
+      ],
+      "needed_by": [],
+      "moved_up": null
+    },
+    {
+      "label": "SHA-1",
+      "stream": "firmware",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 0,
+      "top": 8.0,
+      "band": "Critical",
+      "phase": "Phase 1",
+      "fix": "Implemented in this binary. Find the product code that calls it and plan the migration: Already broken without a quantum computer: replace with SHA-384 or SHA3-384.",
+      "status": "broken",
+      "needs": [
+        "RSA-2048 (trust anchor)"
+      ],
+      "needed_by": [],
+      "moved_up": null
+    },
+    {
+      "label": "AES",
+      "stream": "firmware",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 0,
+      "top": 3.2,
+      "band": "High",
+      "phase": "Phase 1",
+      "fix": "Implemented in this binary. Find the product code that calls it and plan the migration: Confirm the key length; use AES-256 for data that must stay secret beyond the 2030s.",
+      "status": "weakened",
+      "needs": [
+        "RSA-2048 (trust anchor)"
+      ],
+      "needed_by": [],
+      "moved_up": null
+    },
+    {
+      "label": "SHA-256",
+      "stream": "firmware",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 0,
+      "top": 3.2,
+      "band": "High",
+      "phase": "Phase 1",
+      "fix": "Implemented in this binary. Find the product code that calls it and plan the migration: Acceptable for most uses; prefer SHA-384 or stronger for long-lived signatures and evidence.",
+      "status": "weakened",
+      "needs": [
+        "RSA-2048 (trust anchor)"
+      ],
+      "needed_by": [],
+      "moved_up": null
+    },
+    {
+      "label": "unchecked content",
+      "stream": "investigate",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 0,
+      "top": 2.24,
+      "band": "High",
+      "phase": "Phase 1",
+      "fix": "Q-Ready could not open this: cryptography inside it has not been checked. Scan the unpacked or decrypted image (for example after unsquashfs or the vendor's extraction tool), or ask the supplier for its own Q-Ready evidence.",
+      "status": "unknown",
+      "needs": [],
+      "needed_by": [],
+      "moved_up": null
+    }
+  ]
+}

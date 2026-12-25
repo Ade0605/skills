@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import Counter, OrderedDict
+from collections import Counter
 from datetime import date
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -16,7 +16,8 @@ from reportlab.graphics.shapes import Drawing, Line, Rect, String
 from reportlab.platypus import CondPageBreak, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from . import __version__
-from .models import AssetProfile, Finding, band_for
+from . import plan as migration_plan
+from .models import AssetProfile, Finding
 from .risk import BASE, CONFIDENCE, EXPOSURE, MODEL_VERSION, SCENARIO_YEAR
 
 BANDS = ("Critical", "High", "Medium", "Low")
@@ -56,27 +57,6 @@ def _table(rows, widths, header=True) -> Table:
 
 def _location(f: Finding) -> str:
     return f"{f.path}:{f.line}" if f.line else f.path
-
-
-def _plan(findings: list[Finding]) -> list[dict]:
-    """Group by algorithm, order by highest central score: a first-cut migration plan."""
-    groups: "OrderedDict[tuple[str, bool], list[Finding]]" = OrderedDict()
-    for f in findings:  # already sorted by score
-        groups.setdefault((f.label, f.rule_id.startswith("qr.any.")), []).append(f)
-    plan = []
-    for (label, key_in_source), items in groups.items():
-        if key_in_source:
-            label += " private key in source"
-        top = max(i.scores["central"] for i in items)
-        band = band_for(top)
-        phase = {"Critical": "Phase 1", "High": "Phase 1", "Medium": "Phase 2"}.get(band, "Phase 3: monitor")
-        plan.append({"label": label, "count": len(items), "files": len({i.path for i in items}),
-                     "tests": sum(i.in_tests for i in items),
-                     "accepted": sum(1 for i in items if i.review and i.review["decision"] == "accept-risk"),
-                     "top": top, "band": band, "phase": phase, "fix": items[0].fix_hint,
-                     "status": items[0].quantum_status})
-    plan.sort(key=lambda r: (-r["top"], r["label"]))
-    return plan
 
 
 def _review_note(f: Finding) -> str:
@@ -166,11 +146,16 @@ def _qday_timeline(asset: AssetProfile, as_of: date) -> Drawing:
             d.add(Line(px(yr), axis_y - 2, px(yr), axis_y, strokeColor=MUTED, strokeWidth=0.5))
             d.add(String(px(yr), axis_y - 9, str(yr), fontName="Helvetica", fontSize=6.5, fillColor=MUTED,
                          textAnchor="middle"))
-    for name, yr in SCENARIO_YEAR.items():  # behind the bar
+    # Early, central and late are only a few years apart: label the first to the left of its line,
+    # the middle one centred and the last to the right, so the labels never overlap.
+    anchors = ("end", "middle", "start")
+    for n, (name, yr) in enumerate(sorted(SCENARIO_YEAR.items(), key=lambda kv: kv[1])):  # behind the bar
         colour = BAND_COLOUR["Critical"] if end > yr else BAND_COLOUR["Low"]
         d.add(Line(px(yr), axis_y, px(yr), H - 8, strokeColor=colour, strokeWidth=1, strokeDashArray=[3, 2]))
-        d.add(String(px(yr), H - 6, f"Q-Day {name} {yr}", fontName="Helvetica-Bold", fontSize=6.5,
-                     fillColor=colour, textAnchor="middle"))
+        anchor = anchors[min(n, 2)]
+        nudge = {"end": 2, "middle": 0, "start": -2}[anchor]
+        d.add(String(px(yr) + nudge, H - 6, f"Q-Day {name} {yr}", fontName="Helvetica-Bold", fontSize=6.5,
+                     fillColor=colour, textAnchor=anchor))
     d.add(Rect(px(now), bar_y, px(now + y) - px(now), bar_h, fillColor=colors.HexColor("#98a2b3"), strokeColor=None))
     d.add(Rect(px(now + y), bar_y, px(end) - px(now + y), bar_h, fillColor=colors.HexColor("#344054"), strokeColor=None))
     exposed_from = max(central, now + y)
@@ -237,7 +222,7 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
     review_text, footer_text = _review_summary(all_findings, meta.get("signoff"))
     bands = Counter(f.band for f in findings)
     status = Counter(f.quantum_status for f in findings)
-    plan = _plan(findings)
+    plan = migration_plan.build(findings)
     to_replace = len({r["label"] for r in plan if r["band"] in ("Critical", "High") and r["status"] != "resistant"})
     reviewed = sum(1 for f in all_findings if f.review)
 
@@ -264,8 +249,11 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
     first = [r for r in plan if r["phase"] == "Phase 1"][:3]
     if first:
         for n, r in enumerate(first, 1):
+            before = (f" <i>First needs: {escape(', '.join(r['needs']))}.</i>" if r["needs"] else "")
             story.append(_p(f"<b>{n}. {escape(r['label'])}</b> ({r['count']} use{'s' if r['count'] != 1 else ''}, "
-                            f"top P {r['top']:.2f}): {escape(r['fix'])}"))
+                            f"top P {r['top']:.2f}"
+                            + (f", {escape(r['moved_up'])}" if r["moved_up"] else "") + f"): {escape(r['fix'])}"
+                            + before))
             story.append(Spacer(1, 3))
     else:
         story.append(_p("Nothing needs a first-phase migration. Keep the remaining items under review."))
@@ -293,9 +281,12 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
     story += [Spacer(1, 6), _table(status_rows, [32 * mm, 116 * mm, 26 * mm])]
 
     story += [CondPageBreak(70 * mm), _p("Recommended migration order", H2),
-              _p("Algorithms ordered by their highest central score. Phase 1 holds Critical and High, Phase 2 "
-                 "Medium, Phase 3 is monitoring. Dependencies between components (for example PKI before the "
-                 "services that use it) are not yet modelled.", NOTE),
+              _p("One work item per algorithm and kind of change. Phase 1 holds Critical and High, Phase 2 "
+                 "Medium, Phase 3 is monitoring. Within a phase, items come in the order to do them: a library "
+                 "without post-quantum algorithms before the code, settings, certificates and firmware that "
+                 "need it; certificates before the services that present or check them; a firmware "
+                 "update-signing key before other firmware changes. A prerequisite moves up to the phase of "
+                 "the most urgent item that needs it.", NOTE),
               Spacer(1, 4)]
     plan_rows = [["Algorithm", "Uses", "Top P", "What to do"]]
     group_rows = []
@@ -308,12 +299,14 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
                           "", "", ""])
         for r in rows_in:
             colour = BAND_COLOUR[r["band"]].hexval()
-            plan_rows.append([_p(f"<b>{escape(r['label'])}</b><br/><font color='{colour}'>{r['band']}</font> · "
-                                 f"{r['status']}", SMALL),
+            order = ((f"<br/><i>Needs first: {escape(', '.join(r['needs']))}</i>" if r["needs"] else "")
+                     + (f"<br/><i>Moved up: {escape(r['moved_up'])}</i>" if r["moved_up"] else ""))
+            plan_rows.append([_p(f"<b>{escape(r['label'])}</b><br/>{migration_plan.WORKSTREAMS[r['stream']]}"
+                                 f"<br/><font color='{colour}'>{r['band']}</font> · {r['status']}", SMALL),
                               _p(f"{r['count']} in {r['files']} file{'s' if r['files'] != 1 else ''}"
                                  + (f"<br/>({r['tests']} in test code)" if r['tests'] else "")
                                  + (f"<br/>({r['accepted']} risk accepted)" if r['accepted'] else ""), SMALL),
-                              f"{r['top']:.2f}", _p(escape(r["fix"]), SMALL)])
+                              f"{r['top']:.2f}", _p(escape(r["fix"]) + order, SMALL)])
     if plan:
         plan_table = _table(plan_rows, [42 * mm, 26 * mm, 14 * mm, 92 * mm])
         plan_table.setStyle(TableStyle([("SPAN", (0, i), (-1, i)) for i in group_rows]

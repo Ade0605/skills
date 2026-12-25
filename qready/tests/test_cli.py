@@ -22,7 +22,7 @@ def scanned(tmp_path):
 
 def test_outputs(scanned):
     out, _ = scanned
-    assert {p.name for p in out.iterdir()} == {"findings.jsonl", "cbom.json", "report.pdf", "manifest.json",
+    assert {p.name for p in out.iterdir()} == {"findings.jsonl", "cbom.json", "plan.json", "report.pdf", "manifest.json",
                                                "manifest.sig", "collector.pub"}
     assert (out / "report.pdf").read_bytes().startswith(b"%PDF")
 

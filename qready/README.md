@@ -184,14 +184,26 @@ The view names the register head it was built from, and the same inputs always g
 
 | File | Contents |
 |---|---|
-| `report.pdf` | Summary by priority band, asset profile and method, first-cut migration order, top 25 findings |
+| `report.pdf` | Summary by priority band, asset profile and method, migration order with prerequisites, top 25 findings |
 | `findings.jsonl` | Every finding: rule, algorithm, parameters, location, file hash, snippet (at most 5 lines), scores under the early, central and late Q-Day scenarios |
 | `cbom.json` | CycloneDX 1.6 CBOM, one cryptographic asset per algorithm, with every occurrence as evidence |
+| `plan.json` | The migration plan: work items in order, each with its workstream, phase, prerequisites, what needs it, and why it moved up |
+| `binaries.json` | Only when binaries were scanned: each file read, its SHA-384 and whether all of it could be read |
 | `manifest.json` | SHA-384 hash of every file above |
 | `manifest.sig` | ML-DSA-65 (FIPS 204) signature over the manifest |
 | `collector.pub` | The collector's public key |
 
 `qr verify` checks the signature and every hash, so any change after the scan is caught. Pass `--pubkey` to check against a key you trust rather than the one inside the folder.
+
+### Migration order
+
+The plan has one work item per algorithm and kind of change: rotate an exposed key, upgrade a library, replace a trust anchor (certificates, embedded public keys), change a protocol setting, change application code, change firmware, or investigate content the scan could not read. The phase comes from the score: Phase 1 for Critical and High, Phase 2 for Medium, Phase 3 to monitor. Three rules then decide what has to come first:
+
+1. **Libraries first.** A library without post-quantum algorithms comes before the code, settings, certificates and firmware that use public-key cryptography through it.
+2. **Trust anchors before what relies on them.** Certificates come before the TLS and SSH settings that present them and the code that checks signatures.
+3. **The firmware update key first.** Devices must trust a post-quantum update-signing key, delivered by an update still signed the old way, before other firmware changes can be delivered safely.
+
+A prerequisite moves up to the phase of the most urgent item that needs it, and the report says why ("moved up: needed first by ECDH (application code), Critical"). Within a phase, prerequisites come before what needs them, and otherwise the highest score comes first. Rotating an exposed key, investigating unread content, and replacing a hash or TLS version that is already broken need nothing first (except in firmware, where every fix travels through the update channel). Resistant items take no part.
 
 ## How it scores
 
@@ -307,6 +319,7 @@ A classical key exchange in the same file as ML-KEM is treated as half of a hybr
 - An endpoint probe records one reply at scan time, seen from where the scan ran: a proxy or load balancer in the path can change it.
 - Binary scanning finds standard tables, symbols, version strings, keys and certificates. A binary written without them (an in-house cipher, tables computed at start-up, obfuscated or encrypted code) can hide its cryptography. It does not disassemble code, so it cannot tell whether the product calls an algorithm a library implements. SquashFS, CramFS and UBI images and encrypted firmware are reported as unchecked, not opened.
 - Dependency findings name the library, not the code path that reaches it: whether the project calls the classical functions of a transitive library is not checked.
+- The migration order works from what one scan can see. It links work items by kind (library, certificate, setting, code, firmware), not by tracing which code uses which library or which service presents which certificate, so a prerequisite may be listed for an item that does not in fact depend on it. Dependencies across products or suppliers are not modelled: the supply-chain view covers those by certificate level.
 - Review sign-off proves which key signed each decision, and a roster ties names to keys, but the roster itself is a file the applicant supplies. An accredited scheme would need reviewer keys issued and held by the scheme, ideally in hardware. Signed sign-off is advisory in v0.9, so an unsigned review still reaches every level.
 - QRbD certification is a prototype of the QRbD v0.9 consultation draft, not an accredited scheme. The standard has not been through a steering group. One issuer key signs both certificates and register entries, and it is a file, not held in an HSM. Names of assessors and panel members are free text. Requirements the tool cannot see, such as the abstraction layer and the swap test, are checked only as declared references for the assessor to examine. Some v0.9 rules are left to people, not the tool: notifying a change of scope (7.6), appeals against a suspension (6.6 covers refusals only in the tool), assessor competence (6.5), and the default schedule's "level 3 at contract award" (10.2), which a programme file can only express as a date. Certification cannot find undeclared binary components: they count only if the application declares them, although a scan lists every binary it read in `binaries.json`.
 - Findings in test code are labelled and ranked below production code at the same score, but they are not excluded.
@@ -326,6 +339,7 @@ The tests cover:
 - dependency manifests in five ecosystems, version comparison and unpinned versions;
 - lockfiles in ten formats, direct versus transitive, the project's own packages, and a 3 MB lockfile;
 - signed review sign-off: two signers passing, one person alone refused for a risk-lowering Critical decision (including a second name with the same key), confirmations needing one signer, unsigned rows, an edited sheet, another scan, the roster (impostor key, unlisted name), the advisory certification check leaving the level unchanged, `--require-signoff`, and tampered sign-offs;
+- the migration plan: a low-scoring library pulled into Phase 1 by a Critical fix, certificates before the settings and signature code that use them, the firmware update key before firmware fixes, key rotation and unread content with no prerequisites, resistant items taking no part, and `plan.json` in the signed bundle;
 - the review round trip: IDs stable across line moves, sheet validation, score effects, the CLI flow, carry-forward, and refusal of tampered scans or unknown IDs;
 - endpoint probes against local TLS servers and a fake SSH server, and an endpoint-only scan through the CLI;
 - certificate parsing;
@@ -351,6 +365,7 @@ qready/
     probe.py          live TLS and SSH endpoint probe
     review.py         finding IDs, review sheet, applying decisions
     signoff.py        signed review sign-off and the two-person rule
+    plan.py           migration plan: workstreams, prerequisites, order
     risk.py           P = I x V x U, three scenarios
     cbom.py           CycloneDX 1.6 CBOM
     evidence.py       manifest, ML-DSA-65 signing and verification
