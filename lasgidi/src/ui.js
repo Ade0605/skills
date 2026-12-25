@@ -12,7 +12,10 @@
   // Two slots: your life, and this week's Lagos. They never overwrite each other.
   function save() {
     if (!S) return;
-    try { localStorage.setItem(S.challenge ? runKey(S.challenge.id) : SAVE_KEY, L.serialize(S)); } catch (e) { /* storage unavailable */ }
+    try { localStorage.setItem(S.challenge ? runKey(S.challenge.id) : SAVE_KEY, L.serialize(S)); ui.saveWarned = 0; } catch (e) {
+      // Storage full or blocked (private browsing, site data off): say so (again every 2 minutes while it lasts), instead of losing the life silently on reload.
+      if (Date.now() - (ui.saveWarned || 0) > 120000 && ui.toasts) { ui.saveWarned = Date.now(); ui.toasts.push({ msg: '⚠️ Your progress could not be saved on this device. Free up some phone storage, or turn off private browsing, so you do not lose this life.', ok: false }); try { renderToasts(); } catch (e2) {} }
+    }
     publishHome();
   }
   function load(key) {
