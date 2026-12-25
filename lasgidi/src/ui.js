@@ -7709,7 +7709,9 @@
   if (hot && hot.snapshot) hot.snapshot(function () { return { state: S, ui: { tab: ui.tab, sel: ui.sel } }; });
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data ? hot.data : {});
 
-  if ('serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href) && !hot) {
+  // The single-file build only has an sw.js beside it on the website (play.html); elsewhere (claude.ai) there is none to register.
+  var swHere = !document.getElementById('lsg-three') || /\/play(\.html)?$/.test(location.pathname);
+  if ('serviceWorker' in navigator && swHere && /^https:|^http:\/\/localhost/.test(location.href) && !hot) {
     try {
       var hadSW = !!navigator.serviceWorker.controller, reloaded = false;
       navigator.serviceWorker.register('sw.js').then(function (reg) { try { reg.update(); } catch (e) {} }).catch(function () {});

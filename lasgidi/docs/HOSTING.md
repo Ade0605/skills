@@ -2,6 +2,8 @@
 
 Lasgidi is static files, so free hosts can serve it. The repository has a GitHub Pages workflow ready to use: `.github/workflows/lasgidi-pages.yml`.
 
+**Live today:** the game is at **https://lasgidiapp.pages.dev** (Cloudflare Pages, serving the `gh-pages` branch that the workflow builds; see [the section below](#the-live-address-lasgidiapppagesdev-cloudflare-pages)). The GitHub Pages address only forwards players there.
+
 ## What works where
 
 | | claude.ai artifact | Your own site (GitHub Pages, Netlify, Cloudflare Pages) |
@@ -17,7 +19,7 @@ Without the online setup below, the game on your own site runs alone in each pla
 1. Merge the pull request into `main`.
 2. Open **Actions → "Lasgidi on GitHub Pages" → Run workflow**, or push any change under `lasgidi/`. The workflow builds the game, runs the tests and pushes the site to the `gh-pages` branch.
 3. GitHub usually turns Pages on for `gh-pages` by itself. If the address below shows a 404 after a few minutes, open **Settings → Pages** and under *Build and deployment* set **Source** to **Deploy from a branch**, branch **gh-pages**, folder **/ (root)**, then Save.
-4. The site goes live at `https://ade0605.github.io/skills/`. `play.html` is the single-file build.
+4. GitHub Pages serves it at `https://ade0605.github.io/skills/`, which now forwards to the live address, lasgidiapp.pages.dev (`src/move.js`). `play.html` is the single-file build.
 
 ### Use your own domain, such as gidilife.app
 
