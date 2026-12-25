@@ -4623,7 +4623,7 @@
   function rdecCard() {
     var r = rdecNow(); if (!r || !S || S.challenge) return '';
     var here = Math.max(1, playerCount().now), go = r.go && L.cityOf(S) === 'lagos' ? '<button class="btn sm" id="rdec-go" data-venue="' + r.go + '">📍 ' + esc(r.goLabel) + '</button>' : '';
-    var cd = r.day === 31 ? '<p class="rdec-cd" id="rdec-cd" aria-live="off">' + (r.msLeft > 3 * 3600000 ? 'Midnight in ' + Math.ceil(r.msLeft / 3600000) + ' hours' : '⏳ ' + rdecCount(r.msLeft)) + '</p><p class="note">' + here + (here === 1 ? ' player' : ' players') + ' in the game right now. Stay for midnight Lagos time.</p>' : r.day >= 27 && r.day <= 30 ? '<p class="note">Crossover in ' + (31 - r.day + 1) + ' days.</p>' : '';
+    var cd = r.day === 31 ? '<p class="rdec-cd" id="rdec-cd" aria-live="off">' + (r.msLeft > 3 * 3600000 ? 'Midnight in ' + Math.ceil(r.msLeft / 3600000) + ' hours' : '⏳ ' + rdecCount(r.msLeft)) + '</p><p class="note">' + here + (here === 1 ? ' player' : ' players') + ' in the game right now. Stay for midnight Lagos time' + yourTime(Date.now() + r.msLeft) + '.</p>' : r.day >= 27 && r.day <= 30 ? '<p class="note">Crossover in ' + (31 - r.day + 1) + ' days.</p>' : '';
     return '<section class="rdec-card' + (r.ny ? ' ny' : '') + '" aria-label="Detty December"><div class="sy-h"><span class="sy-ic" aria-hidden="true">' + r.icon + '</span><div><span class="label">' + (r.ny ? 'New Year · ' + r.year : 'Detty December · real life · ' + r.day + ' Dec') + '</span><h3>' + esc(r.title) + '</h3></div></div><p>' + esc(r.text) + '</p>' + cd +
       '<div class="inline">' + go + '<button class="btn sm ghost" id="rdec-share" data-rdecshare="1">📸 Share card</button></div></section>';
   }
@@ -4931,7 +4931,7 @@
     var T = qnNow(), joined = ui.qnJoined === T.id, waiting = (online.qnHere || []).length, ms = T.start - T.now;
     var when = T.phase === 'soon' ? (ms > 864e5 ? Math.floor(ms / 864e5) + 'd ' : '') + Math.floor(ms % 864e5 / 3600000) + 'h ' + Math.floor(ms % 3600000 / 60000) + 'm' : '';
     var Qn = S.quizNights;
-    var line = T.phase === 'soon' ? 'Every Friday at 8:00 PM Lagos time. Starts in ' + when + '. The lobby opens 15 minutes before.'
+    var line = T.phase === 'soon' ? 'Every Friday at 8:00 PM Lagos time' + yourTime(T.start) + '. Starts in ' + when + '. The lobby opens 15 minutes before.'
       : T.phase === 'lobby' ? 'The lobby is open: starts in ' + Math.max(1, Math.ceil((T.start - T.now) / 60000)) + ' min. ' + (waiting ? waiting + ' other player' + (waiting > 1 ? 's' : '') + ' waiting.' : 'Be the first in.')
       : T.phase === 'live' ? '🔴 Live now: question ' + Math.min(QN.n, T.q + 1) + ' of 10. Jump in: you can still score.' : 'Tonight\'s show has ended. Results are in.';
     var btn = T.phase === 'soon' ? '' : T.phase === 'lobby' ? (joined ? '<button class="btn" disabled>✓ In the lobby</button>' : '<button class="btn go" id="qn-join" data-qnjoin="1">Join the lobby</button>') : T.phase === 'live' ? '<button class="btn go" id="qn-join" data-qnjoin="1">▶ Play now</button>' : (ui.qnSave && ui.qnSave.id === T.id ? '<button class="btn" id="qn-join" data-qnjoin="1">See the results</button>' : '');
@@ -4950,6 +4950,10 @@
   // One mini-game a real day gets a changed rule (L.twistOf picks it from the Lagos date), on a seed everyone shares.
   // Three tries a day on this device; your best goes on a shared board (daily/{you}) that only counts today's rows.
   var TWIST_KEY = 'lasgidi.twist.v1', TWIST_TRIES = 3;
+  // For players abroad: the same moment on their own clock, e.g. " (Fri 7:00 PM your time)". Empty on Lagos time.
+  function yourTime(ms) {
+    try { var d = new Date(ms); if (d.getTimezoneOffset() === -60) return ''; return ' (' + d.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' your time)'; } catch (e) { return ''; }
+  }
   function lagosDay() { return new Date(Date.now() + 3600000).toISOString().slice(0, 10); } // WAT is UTC+1, no DST
   function twistToday() { var d = lagosDay(); return { day: d, t: L.twistOf(d), seed: L.twistSeed(d) }; }
   function twistMine() { var d = lagosDay(), v = readJSON(TWIST_KEY, null); return v && v.day === d ? v : { day: d, tries: 0, best: null }; }
