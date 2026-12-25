@@ -752,6 +752,7 @@
     ui.talkOpen = true; ui.talkTo = null; render(); setTimeout(function () { var i = document.getElementById('talk-in'); if (i) i.focus(); }, 30);
   }
   function render() {
+    if (typeof armBack === 'function') try { armBack(); } catch (e) {}
     // Live updates re-render at any moment, so keep what the viewer is typing.
     var kept = {};
     Array.prototype.forEach.call(app.querySelectorAll('input[id], textarea[id]:not([readonly])'), function (el) {
@@ -7563,6 +7564,32 @@
   }, true);
   // Remember which map drop-downs are open across re-renders.
   document.addEventListener('toggle', function (e) { var d = e.target; if (d && d.getAttribute && d.getAttribute('data-dd')) { ui.ddOpen = ui.ddOpen || {}; ui.ddOpen[d.getAttribute('data-dd')] = d.open; } }, true);
+  // Phone Back button (and browser Back): close what is open, step back to Home, and only then leave, after a second press.
+  // One extra history entry ("guard") stays on top while playing; Back pops it, we handle it, then put it back.
+  // Website only: inside a frame (claude.ai) the history belongs to the page around the game.
+  var backGuard = false, backTop = false;
+  function backOk() { try { return window.self === window.top && !!(history && history.pushState); } catch (e) { return false; } }
+  function atTop() { return (ui.tab === 'home' || ui.tab === 'map') && !ui.app && !ui.place && !ui.sel; }
+  function armBack() { if (backGuard || !S || !backOk()) return; if (backTop) { if (atTop()) return; backTop = false; } /* after "press again", the next Back leaves */ try { history.pushState({ lsgBack: 1 }, ''); backGuard = true; } catch (e) {} }
+  function backSig() { return [ui.tab, ui.app, ui.place, ui.sel, ui.board, ui.welcome, ui.huntFound, document.body.childElementCount, app.innerHTML.length].join('|'); }
+  function visibleLast(sel) { var all = document.querySelectorAll(sel); for (var i = all.length - 1; i >= 0; i--) if (all[i].offsetParent || getComputedStyle(all[i]).position === 'fixed') return all[i]; return null; }
+  function handleBack() {
+    var before = backSig(), t = document.activeElement && document.activeElement !== document.body ? document.activeElement : document;
+    try { t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); } catch (e) {}
+    if (backSig() !== before) return true; // a popup, mini-game, scene or the welcome card closed
+    var close = visibleLast('[aria-label="Close"],[aria-label^="Close the"],[aria-label="Leave the scene"],[aria-label="Back to the map"],[data-closeplace]');
+    if (close) { close.click(); return true; }
+    if (ui.tab === 'phone' && ui.app) { ui.app = null; render(); return true; }
+    if (ui.tab !== 'home' && ui.tab !== 'map') { ui.tab = 'home'; ui.app = null; render(); try { window.scrollTo(0, 0); } catch (e) {} return true; }
+    return false;
+  }
+  if (backOk()) window.addEventListener('popstate', function () {
+    if (!backGuard) return; backGuard = false;
+    if (!S) return;
+    if (handleBack()) { backTop = false; armBack(); return; }
+    // At Home with nothing open: no guard now, so the next Back leaves the game (or closes the installed app).
+    backTop = true; try { save(); } catch (e) {} ui.toasts.push({ msg: 'Press back again to leave Lasgidi. Your game is saved.', ok: true }); renderToasts();
+  });
   // Escape closes the welcome card and the letter-found screen.
   document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || mini) return; if (ui.huntFound) { ui.huntFound = null; render(); } else if (ui.welcome) { ui.welcome = false; ui.confirmSignout = false; ui.flash = ''; render(); } });
   document.addEventListener('keydown', function (e) {
