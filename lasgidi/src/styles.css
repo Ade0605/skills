@@ -1128,7 +1128,8 @@ body:has(#cruise-view) .toasts, body:has(#room-view) .toasts, body:has(#airport-
 /* Profile: header, tabs and the Goals cards. */
 .me-panel { display: grid; gap: 10px; }
 .me-head { display: flex; gap: 12px; align-items: center; }
-.me-head h2 { margin: 0; font-size: 1.25rem; }
+.me-head > div { min-width: 0; }
+.me-head h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; } /* a long name with no spaces wraps instead of widening the page */
 .me-head small { color: var(--muted, #6b7280); }
 .me-face { width: 52px; height: 52px; border-radius: 50%; background: #eef2f7; flex: none; }
 .me-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
