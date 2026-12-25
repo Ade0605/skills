@@ -205,6 +205,22 @@ The plan has one work item per algorithm and kind of change: rotate an exposed k
 
 A prerequisite moves up to the phase of the most urgent item that needs it, and the report says why ("moved up: needed first by ECDH (application code), Critical"). Within a phase, prerequisites come before what needs them, and otherwise the highest score comes first. Rotating an exposed key, investigating unread content, and replacing a hash or TLS version that is already broken need nothing first (except in firmware, where every fix travels through the update channel). Resistant items take no part.
 
+### CI gate
+
+```bash
+qr gate scan-change --baseline scan-main --policy .qready/policy.json --out gate
+```
+
+`qr gate` is the secure-by-design check: run it on every pull request so new quantum-vulnerable cryptography is stopped before it merges, not found at the next assessment. It compares the change's signed scan with a signed baseline, usually the base branch, and exits 1 if the policy is broken:
+
+- **new Critical or High use** (bands set by `fail_on_new`). It matches findings the same way as `qr progress`, so an edited line that keeps the same use is not new;
+- **post-quantum use removed** (`fail_on_pq_removed`, on by default), which may be a rollback;
+- **too many open** in a band (`max_open`, for example `{"Critical": 3}`), to ratchet a legacy product down.
+
+An `allow` list accepts a named finding for a while. Each entry matches by `id` or `rule_id` (with an optional `path` glob) and must give a `reason`, `approved_by` and `expires`. An expired exception stops applying, and the gate says so. An exception that matched nothing is reported, so it can be removed. Findings in test code are ignored unless `ignore_tests` is false. With no baseline, every open finding counts, which suits a product that starts clean.
+
+`gate.sarif` (SARIF 2.1.0) puts the findings into GitHub code scanning. Only what fails the gate is an `error`. Other findings are warnings or notes by band, and allowed findings are marked suppressed, with the reason. `examples/ci/qready-gate.yml` is a GitHub Actions workflow that scans the base branch and the change and uploads the SARIF. `examples/ci/policy.json` is a sample policy, and `python3 examples/ci/make_demo.py OUT` runs the gate on the Harbour Gateway scans: one regression fails, the same change passes with an approved exception, and a scan with no baseline fails on every open finding.
+
 ### Migration progress
 
 ```bash
@@ -357,6 +373,7 @@ The tests cover:
 - lockfiles in ten formats, direct versus transitive, the project's own packages, and a 3 MB lockfile;
 - signed review sign-off: two signers passing, one person alone refused for a risk-lowering Critical decision (including a second name with the same key), confirmations needing one signer, unsigned rows, an edited sheet, another scan, the roster (impostor key, unlisted name), the advisory certification check leaving the level unchanged, `--require-signoff`, and tampered sign-offs;
 - the migration plan: a low-scoring library pulled into Phase 1 by a Critical fix, certificates before the settings and signature code that use them, the firmware update key before firmware fixes, key rotation and unread content with no prerequisites, resistant items taking no part, and `plan.json` in the signed bundle;
+- the CI gate: a new Critical use failing, an approved exception passing it, an expired exception no longer applying, fixes and edited lines passing, ceilings, post-quantum removal, test code ignored unless the policy says otherwise, SARIF with only violations as errors, malformed policies refused, and the workflow example parsing;
 - migration progress: the four-scan worked example, edited lines not counted as fixes, post-quantum removals flagged, projections that are on track, too slow, or never reach zero, input order not mattering, and refusal of one scan, duplicate dates, mixed assets and a tampered bundle;
 - the review round trip: IDs stable across line moves, sheet validation, score effects, the CLI flow, carry-forward, and refusal of tampered scans or unknown IDs;
 - endpoint probes against local TLS servers and a fake SSH server, and an endpoint-only scan through the CLI;
@@ -385,6 +402,7 @@ qready/
     signoff.py        signed review sign-off and the two-person rule
     plan.py           migration plan: workstreams, prerequisites, order
     progress.py       migration progress across signed scans
+    gate.py           CI gate: policy, exceptions, SARIF
     risk.py           P = I x V x U, three scenarios
     cbom.py           CycloneDX 1.6 CBOM
     evidence.py       manifest, ML-DSA-65 signing and verification
@@ -395,5 +413,6 @@ qready/
   examples/qrbd/      a fictional applicant and product for the certification flow
   examples/firmware/  a fictional firmware update package and its signed scan
   examples/progress/  a fictional product scanned quarterly, and its progress report
+  examples/ci/        CI gate policy, GitHub Actions workflow and demo
   tests/
 ```

@@ -1,0 +1,15 @@
+{
+  "fail_on_new": ["Critical", "High"],
+  "fail_on_pq_removed": true,
+  "max_open": {"Critical": 3},
+  "ignore_tests": true,
+  "allow": [
+    {
+      "rule_id": "qr.py.rsa-keygen",
+      "path": "src/partner_export.py",
+      "reason": "Partner's HSM accepts only RSA until its 2027 refresh (ticket SEC-412)",
+      "approved_by": "J. Mensah (fictional), product security",
+      "expires": "2027-06-30"
+    }
+  ]
+}

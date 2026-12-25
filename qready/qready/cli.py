@@ -16,6 +16,7 @@ QRbD certification (see certify.py):
     qr register verify --register REGDIR [--issuer-pub FILE]
     qr register withdraw CERT_ID --reason TEXT --register REGDIR
     qr surveil CERT_ID --bundle DIR [...] --register REGDIR
+    qr gate SCAN [--baseline DIR] [--policy POLICY.json] [--out DIR]
     qr progress --bundle DIR --bundle DIR [...] [--target YYYY-MM-DD] --out DIR
     qr supply-chain PROGRAMME.json --register REGDIR [--bundle SUPPLIER_ID=DIR ...] --out DIR
 """
@@ -32,7 +33,7 @@ from pathlib import Path
 
 from . import __version__, cbom, certify, evidence, probe, report, review, risk, signoff, supply
 from . import plan as migration_plan
-from . import progress
+from . import gate, progress
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, AssetProfile, Finding
 from .scanners import binary, code, config, deps, pki
 
@@ -220,6 +221,22 @@ def _cmd_sign_review(args) -> int:
           + f" with {doc['signature']['key_id']}; wrote {args.out}")
     print(f"Public key for a roster: {doc['signature']['public_key'][:24]}... (full value in the sign-off)")
     return 0
+
+
+def _cmd_gate(args) -> int:
+    trusted = Path(args.pubkey).read_bytes() if args.pubkey else None
+    current = certify.Bundle(Path(args.scan), trusted)
+    baseline = certify.Bundle(Path(args.baseline), trusted) if args.baseline else None
+    policy = gate.load_policy(Path(args.policy) if args.policy else None)
+    on = date.fromisoformat(args.as_of) if args.as_of else date.today()
+    result = gate.evaluate(current, baseline, policy, on)
+    if args.out:
+        gate.write(Path(args.out), current, result)
+    for line in gate.summary_lines(result):
+        print(line)
+    if args.out:
+        print(f"Wrote gate.json and gate.sarif to {args.out}")
+    return 0 if result["passed"] else 1
 
 
 def _cmd_progress(args) -> int:
@@ -462,6 +479,15 @@ def build_parser() -> argparse.ArgumentParser:
     sr.add_argument("--pubkey", help="trusted collector public key to verify the scan with")
     sr.add_argument("--out", required=True, help="sign-off file to write (JSON)")
     sr.set_defaults(func=_cmd_sign_review)
+
+    gt = sub.add_parser("gate", help="CI gate: fail on new quantum-vulnerable cryptography against a baseline")
+    gt.add_argument("scan", help="the signed scan of this change")
+    gt.add_argument("--baseline", help="signed scan to compare with, usually the main branch's last scan")
+    gt.add_argument("--policy", help="policy JSON: fail_on_new, fail_on_pq_removed, max_open, ignore_tests, allow")
+    gt.add_argument("--pubkey", help="trusted collector public key to verify both scans with")
+    gt.add_argument("--as-of", help="date to judge exception expiry by (default today)")
+    gt.add_argument("--out", help="folder for gate.json and gate.sarif")
+    gt.set_defaults(func=_cmd_gate)
 
     pg = sub.add_parser("progress", help="migration progress across two or more signed scans of one product")
     pg.add_argument("--bundle", action="append", required=True, help="a signed scan or reviewed bundle (repeatable)")

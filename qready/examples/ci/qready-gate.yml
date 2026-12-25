@@ -1,0 +1,53 @@
+# Q-Ready gate for GitHub Actions: copy to .github/workflows/qready-gate.yml.
+#
+# On every pull request it scans the base branch and the change, fails the check if the change adds
+# Critical or High quantum-vulnerable cryptography (or removes post-quantum cryptography), and
+# uploads SARIF so the findings appear as code scanning alerts on the changed lines.
+#
+# Adjust: how Q-Ready is installed, the asset profile (impact, secrecy years, exposure), and the
+# policy file. To keep the scans as signed evidence for QRbD, store a collector key as a repository
+# secret instead of creating one per run, and upload the scan folders as artifacts.
+name: Q-Ready gate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  security-events: write   # to upload SARIF
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: change
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Q-Ready
+        run: pip install ./change/tools/qready   # or wherever your copy lives
+
+      - name: Scan base and change
+        run: |
+          PROFILE="--asset MyProduct --impact 4 --secrecy-years 15 --exposure external"
+          qr scan base   $PROFILE --key "$RUNNER_TEMP/collector.key" --out "$RUNNER_TEMP/scan-base"
+          qr scan change $PROFILE --key "$RUNNER_TEMP/collector.key" --out "$RUNNER_TEMP/scan-change"
+
+      - name: Gate
+        id: gate
+        run: |
+          qr gate "$RUNNER_TEMP/scan-change" --baseline "$RUNNER_TEMP/scan-base" \
+            --policy change/.qready/policy.json --out "$RUNNER_TEMP/gate"
+
+      - name: Upload SARIF
+        if: always() && steps.gate.outcome != 'skipped'
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ runner.temp }}/gate/gate.sarif
+          category: qready
