@@ -760,8 +760,8 @@ html.lite *, html.lite *::before, html.lite *::after { animation: none !importan
 
 /* Player card and chat */
 .player-card { display: grid; gap: 10px; }
-.pc-head { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; }
-.pc-head h3 { margin: 0; }
+.pc-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.pc-head h3 { margin: 0; overflow-wrap: anywhere; } /* another player's long name wraps inside the card */
 .pc-photo { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--sunk); display: grid; place-items: center; font-size: 26px; }
 .pc-handle { font: 700 13px var(--font-body); color: var(--lagoon, #1f7a9a); }
 .chat-log { display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; padding: 10px; border-radius: 14px; background: var(--sunk); }
