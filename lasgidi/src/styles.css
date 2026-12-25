@@ -1947,3 +1947,11 @@ body:has(#street-view) .fab-dock { left: auto; right: 112px; transform: none; bo
 /* Shown on the welcome screen when a saved life could not be opened (a copy is kept). */
 .save-rescued { margin: 12px 0; padding: 10px 12px; border-radius: 12px; background: #fff4d6; border: 1px solid #e0b000; color: #4a3800; font-size: 14px; line-height: 1.4; }
 :root[data-theme="dark"] .save-rescued { background: #3a2f0a; border-color: #8a6d00; color: #ffe9a8; }
+/* A phone held sideways has little height: the top bar scrolls away with the page,
+   and the bottom menu sets icon and label side by side, so the game keeps most of the screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .strip { position: relative; top: auto; }
+  .bnav { padding-top: 3px; padding-bottom: calc(3px + env(safe-area-inset-bottom)); }
+  .bn { grid-auto-flow: column; justify-content: center; align-items: center; gap: 6px; padding: 3px 0; }
+  .bn span { font-size: 18px; }
+}
