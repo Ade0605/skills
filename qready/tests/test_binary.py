@@ -9,7 +9,6 @@ import json
 import lzma
 import os
 import struct
-import tarfile
 import zipfile
 from pathlib import Path
 

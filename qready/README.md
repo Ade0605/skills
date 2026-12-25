@@ -72,6 +72,30 @@ Finding IDs come from the rule, the file and the text of the matching line, not 
 
 Malformed sheets are refused with the row number: an unknown decision or exposure, or a finding listed twice. `apply-review` also refuses rows that name findings not in the scan.
 
+### Signed sign-off and the two-person rule
+
+The `reviewer` column is free text, so on its own anyone could type a name. Each person who made decisions can sign the sheet with their own ML-DSA-65 key:
+
+```bash
+qr sign-review scan-out review.csv --name "R. Okafor" --key ~/.qready/okafor.key --out okafor.json
+```
+
+```bash
+qr sign-review scan-out review.csv --name "M. Hughes" --role checker --key ~/.qready/hughes.key --out hughes.json
+```
+
+```bash
+qr apply-review scan-out review.csv --signoff okafor.json --signoff hughes.json --out scan-reviewed
+```
+
+- A sign-off binds the signer's name to one scan (bundle ID and manifest hash), to the exact sheet (SHA-384) and, for a reviewer, to the findings whose `reviewer` cell names them. Editing the sheet after signing, or applying the sign-off to another scan, is refused.
+- Given any `--signoff` (or `--require-signoff`), `apply-review` refuses the review unless every decision is signed for by the person named in its row.
+- **Two-person rule:** a decision that lowers risk (`false-positive` or `accept-risk`) on a Critical or High finding also needs someone else to sign as `checker`, with a different name and a different key. Confirming a finding needs only its reviewer.
+- `--roster roster.json` pins names to keys: `{"reviewers": [{"name": "R. Okafor", "public_key": "<base64>"}]}`. The public key is in each sign-off. A name not on the roster, or signed with another key, is refused.
+- The sign-offs go into the reviewed bundle as `signoffs.json`, covered by its signed manifest. The manifest records each signer's name, role and key ID, and the report says who signed.
+- Certification checks the sign-offs again from the bundle. In QRbD v0.9 the result is an advisory check at level 2: the assessor and panel see it, but it does not change the level. It is proposed as a level 2 requirement for v1.0. Unsigned reviews still work as before.
+
+
 ## QRbD certification
 
 Q-Ready's scans are the evidence. This part is the independent proof: a named assessor checks the evidence against the five QRbD levels, a separate panel decides, and the certificate goes on a public register that buyers can check and that surveillance keeps current.
@@ -283,7 +307,7 @@ A classical key exchange in the same file as ML-KEM is treated as half of a hybr
 - An endpoint probe records one reply at scan time, seen from where the scan ran: a proxy or load balancer in the path can change it.
 - Binary scanning finds standard tables, symbols, version strings, keys and certificates. A binary written without them (an in-house cipher, tables computed at start-up, obfuscated or encrypted code) can hide its cryptography. It does not disassemble code, so it cannot tell whether the product calls an algorithm a library implements. SquashFS, CramFS and UBI images and encrypted firmware are reported as unchecked, not opened.
 - Dependency findings name the library, not the code path that reaches it: whether the project calls the classical functions of a transitive library is not checked.
-- Review decisions are single-assessor: there is no second sign-off or approval workflow yet, and the reviewer name is free text, not an authenticated identity.
+- Review sign-off proves which key signed each decision, and a roster ties names to keys, but the roster itself is a file the applicant supplies. An accredited scheme would need reviewer keys issued and held by the scheme, ideally in hardware. Signed sign-off is advisory in v0.9, so an unsigned review still reaches every level.
 - QRbD certification is a prototype of the QRbD v0.9 consultation draft, not an accredited scheme. The standard has not been through a steering group. One issuer key signs both certificates and register entries, and it is a file, not held in an HSM. Names of assessors and panel members are free text. Requirements the tool cannot see, such as the abstraction layer and the swap test, are checked only as declared references for the assessor to examine. Some v0.9 rules are left to people, not the tool: notifying a change of scope (7.6), appeals against a suspension (6.6 covers refusals only in the tool), assessor competence (6.5), and the default schedule's "level 3 at contract award" (10.2), which a programme file can only express as a date. Certification cannot find undeclared binary components: they count only if the application declares them, although a scan lists every binary it read in `binaries.json`.
 - Findings in test code are labelled and ranked below production code at the same score, but they are not excluded.
 
@@ -301,6 +325,7 @@ The tests cover:
 - the lexer, key-size resolution and the weak-key warning;
 - dependency manifests in five ecosystems, version comparison and unpinned versions;
 - lockfiles in ten formats, direct versus transitive, the project's own packages, and a 3 MB lockfile;
+- signed review sign-off: two signers passing, one person alone refused for a risk-lowering Critical decision (including a second name with the same key), confirmations needing one signer, unsigned rows, an edited sheet, another scan, the roster (impostor key, unlisted name), the advisory certification check leaving the level unchanged, `--require-signoff`, and tampered sign-offs;
 - the review round trip: IDs stable across line moves, sheet validation, score effects, the CLI flow, carry-forward, and refusal of tampered scans or unknown IDs;
 - endpoint probes against local TLS servers and a fake SSH server, and an endpoint-only scan through the CLI;
 - certificate parsing;
@@ -325,6 +350,7 @@ qready/
     scanners/binary.py compiled code and firmware scanner
     probe.py          live TLS and SSH endpoint probe
     review.py         finding IDs, review sheet, applying decisions
+    signoff.py        signed review sign-off and the two-person rule
     risk.py           P = I x V x U, three scenarios
     cbom.py           CycloneDX 1.6 CBOM
     evidence.py       manifest, ML-DSA-65 signing and verification

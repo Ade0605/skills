@@ -90,7 +90,7 @@ def _review_note(f: Finding) -> str:
     return "<br/>".join(bits)
 
 
-def _review_summary(all_findings: list[Finding]) -> tuple[str, str]:
+def _review_summary(all_findings: list[Finding], signed: dict | None = None) -> tuple[str, str]:
     """Return (paragraph for the top of the report, footer text)."""
     reviewed = [f for f in all_findings if f.review]
     if not reviewed:
@@ -107,6 +107,15 @@ def _review_summary(all_findings: list[Finding]) -> tuple[str, str]:
             + (f", {overrides} exposure overrides" if overrides else "") + ". "
             + ("Findings without a decision are still automated output." if len(reviewed) < len(all_findings)
                else "Every finding has an assessor decision."))
+    if signed:
+        tp = signed["two_person"]
+        text += (" Signed with their own ML-DSA-65 keys by "
+                 + escape(", ".join(f"{s['name']} ({s['role']})" for s in signed["signers"]))
+                 + (f"; {tp['met']} risk-lowering decision{'s' if tp['met'] != 1 else ''} on Critical or High "
+                    "findings checked by a second person" if tp["required"] else "")
+                 + ". The sign-offs are in signoffs.json.")
+        return text, f"assessor reviewed {len(reviewed)}/{len(all_findings)}, signed"
+    text += " The decisions are not signed by the reviewers."
     return text, f"assessor reviewed {len(reviewed)}/{len(all_findings)}"
 
 
@@ -225,7 +234,7 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
     all_findings = findings
     dismissed = [f for f in all_findings if f.dismissed]
     findings = [f for f in all_findings if not f.dismissed]
-    review_text, footer_text = _review_summary(all_findings)
+    review_text, footer_text = _review_summary(all_findings, meta.get("signoff"))
     bands = Counter(f.band for f in findings)
     status = Counter(f.quantum_status for f in findings)
     plan = _plan(findings)
@@ -372,7 +381,7 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
                  "file, not that the product calls it; a binary written without standard tables or symbols can "
                  "hide its cryptography, and anything listed as unchecked content was not read. Endpoint probes "
                  "record one server reply at scan time, as seen from where the scan ran (a proxy or load "
-                 "balancer in the path can change it). Multi-assessor sign-off is planned for a later version.",
+                 "balancer in the path can change it). Signed reviewer sign-off is advisory in QRbD v0.9.",
                  NOTE)]
 
     doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,

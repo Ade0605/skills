@@ -2,7 +2,8 @@
 
     qr scan [PATH] [--endpoint tls://host:443 ...] --asset NAME [--impact 4 --secrecy-years 25 --exposure external ...] --out DIR
     qr review-sheet DIR [--out sheet.csv]
-    qr apply-review DIR sheet.csv --out NEWDIR
+    qr sign-review DIR sheet.csv --name NAME [--role reviewer|checker] --out SIGNOFF.json
+    qr apply-review DIR sheet.csv --out NEWDIR [--signoff SIGNOFF.json ... --roster ROSTER.json --require-signoff]
     qr verify DIR [--pubkey FILE]
     qr keygen [--key FILE]
 
@@ -28,7 +29,7 @@ from collections import Counter
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import __version__, cbom, certify, evidence, probe, report, review, risk, supply
+from . import __version__, cbom, certify, evidence, probe, report, review, risk, signoff, supply
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, AssetProfile, Finding
 from .scanners import binary, code, config, deps, pki
 
@@ -153,7 +154,18 @@ def _cmd_apply_review(args) -> int:
         return 2
     manifest, manifest_bytes, findings = _load_bundle(scan_dir, args.pubkey)
     sheet = Path(args.sheet).read_text(encoding="utf-8")
-    counts = review.apply(findings, review.read_sheet(sheet))
+    rows = review.read_sheet(sheet)
+    signed = None
+    if args.signoff or args.require_signoff:
+        # Check against the scan's own bands, before the decisions change any score.
+        roster_doc = certify.load_json(Path(args.roster)) if args.roster else None
+        docs = [certify.load_json(Path(p)) for p in args.signoff or []]
+        signed = signoff.check(sheet, rows, findings, manifest["bundle_id"],
+                               hashlib.sha384(manifest_bytes).hexdigest(), docs,
+                               signoff.load_roster(roster_doc) if roster_doc else None)
+        if signed["problems"]:
+            raise ValueError("review sign-off incomplete: " + "; ".join(signed["problems"]))
+    counts = review.apply(findings, rows)
     if counts.get("unmatched"):
         raise ValueError(f"{counts['unmatched']} review rows name findings that are not in this scan")
     opts = manifest["options"]
@@ -166,17 +178,41 @@ def _cmd_apply_review(args) -> int:
     tgt = manifest["target"]
     label = ", ".join(([tgt["locator"]] if tgt.get("locator") else []) + tgt.get("endpoints", []))
     parent = {"bundle_id": manifest["bundle_id"], "manifest_sha384": hashlib.sha384(manifest_bytes).hexdigest()}
-    options = dict(opts, model_version=risk.MODEL_VERSION,
-                   review={k: counts.get(k, 0) for k in ("reviewed", "total", *review.DECISIONS, "exposure")})
-    meta = {"target": label, "commit": tgt.get("git_commit")}
+    review_opts = {k: counts.get(k, 0) for k in ("reviewed", "total", *review.DECISIONS, "exposure")}
+    review_opts["signed"] = signed is not None
+    if signed:
+        review_opts.update(signers=signed["signers"], two_person=signed["two_person"], rostered=signed["rostered"])
+    options = dict(opts, model_version=risk.MODEL_VERSION, review=review_opts)
+    meta = {"target": label, "commit": tgt.get("git_commit"), "signoff": signed}
     extra = {"reviews.csv": sheet}
     if (scan_dir / "binaries.json").exists():  # verified with the parent bundle above
         extra["binaries.json"] = (scan_dir / "binaries.json").read_text(encoding="utf-8")
+    if signed:
+        extra[signoff.SIGNOFF_FILE] = json.dumps({"signoffs": docs, "roster": roster_doc}, indent=2,
+                                                 ensure_ascii=False) + "\n"
     new = _emit(out, findings, asset, as_of, meta, key, datetime.now(timezone.utc), options,
                 tgt.get("locator"), tgt.get("endpoints", []), extra, parent)
     print(f"Applied {counts.get('reviewed', 0)} decisions and {counts.get('exposure', 0)} exposure overrides "
           f"to {counts['total']} findings")
+    print("Review " + (signoff.summary_line(signed) if signed else "not signed (no --signoff given)"))
     _print_summary(label, findings, out, new)
+    return 0
+
+
+def _cmd_sign_review(args) -> int:
+    manifest, manifest_bytes, _ = _load_bundle(Path(args.scan), args.pubkey)
+    sheet = Path(args.sheet).read_text(encoding="utf-8")
+    key, created = evidence.load_or_create_key(Path(args.key))
+    if created:
+        print(f"Created a new reviewer key at {args.key}")
+    on = date.fromisoformat(args.as_of) if args.as_of else date.today()
+    doc = signoff.sign(sheet, review.read_sheet(sheet), manifest, manifest_bytes, args.name, args.role, key, on)
+    certify.write_json(Path(args.out), doc)
+    n = len(doc["payload"]["decided"])
+    print(f"{doc['payload']['signer']} signed the sheet as {args.role}"
+          + (f" for {n} decision{'s' if n != 1 else ''}" if args.role == "reviewer" else "")
+          + f" with {doc['signature']['key_id']}; wrote {args.out}")
+    print(f"Public key for a roster: {doc['signature']['public_key'][:24]}... (full value in the sign-off)")
     return 0
 
 
@@ -225,7 +261,8 @@ def _cmd_assess(args) -> int:
           + (f" ({certify.LEVELS[payload['level_met']]})" if payload["level_met"] else ""))
     for c in payload["checks"]:
         if c["level"] <= max(sought, payload["level_met"] + 1):
-            print(f"  L{c['level']} {'ok  ' if c['met'] else 'GAP '} {c['requirement']}"
+            flag = ("ok  " if c["met"] else "note") if c.get("advisory") else ("ok  " if c["met"] else "GAP ")
+            print(f"  L{c['level']} {flag} {c['requirement']}"
                   + (f": {c['detail']}" if c["detail"] else ""))
     print(f"Signed assessment written to {args.out}. A panel member (not {args.assessor}) decides with qr certify.")
     return 0
@@ -384,7 +421,24 @@ def build_parser() -> argparse.ArgumentParser:
     ar.add_argument("--out", required=True, help="empty output folder for the reviewed bundle")
     ar.add_argument("--pubkey", help="trusted collector public key to verify the scan with")
     ar.add_argument("--key", default=str(evidence.DEFAULT_KEY), help="signing key for the reviewed bundle")
+    ar.add_argument("--signoff", action="append", help="a reviewer's or checker's signed sign-off (repeatable)")
+    ar.add_argument("--require-signoff", action="store_true",
+                    help="refuse the review unless every decision is signed for")
+    ar.add_argument("--roster", help="JSON pinning reviewer names to public keys")
     ar.set_defaults(func=_cmd_apply_review)
+
+    sr = sub.add_parser("sign-review", help="sign a filled-in review sheet with your own key (reviewer or checker)")
+    sr.add_argument("scan", help="the scan the sheet reviews")
+    sr.add_argument("sheet", help="the filled-in review sheet (CSV), exactly as it will be applied")
+    sr.add_argument("--name", required=True, help="your name, as written in the sheet's reviewer column")
+    sr.add_argument("--role", choices=signoff.ROLES, default="reviewer",
+                    help="reviewer: you made decisions in the sheet; checker: you checked someone else's")
+    sr.add_argument("--key", default=str(evidence.DEFAULT_KEY.with_name("reviewer_mldsa65.key")),
+                    help="your personal signing key (created on first use)")
+    sr.add_argument("--as-of", help="date of the sign-off (YYYY-MM-DD)")
+    sr.add_argument("--pubkey", help="trusted collector public key to verify the scan with")
+    sr.add_argument("--out", required=True, help="sign-off file to write (JSON)")
+    sr.set_defaults(func=_cmd_sign_review)
 
     vf = sub.add_parser("verify", help="check a scan folder's signature and hashes")
     vf.add_argument("dir")

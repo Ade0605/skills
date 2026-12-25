@@ -151,6 +151,8 @@ class Bundle:
         self.secrecy_years = self.manifest["options"]["asset_profile"]["secrecy_years"]
         inv = self.path / "binaries.json"  # signed with the bundle: the binaries this scan read
         self.binaries = json.loads(inv.read_text(encoding="utf-8")) if inv.exists() else []
+        from . import signoff
+        self.signoff = signoff.bundle_check(self)  # None if the review carries no sign-offs
 
     @property
     def live(self) -> list[Finding]:
@@ -159,7 +161,8 @@ class Bundle:
     def ref(self) -> dict:
         return {"asset": self.asset, "bundle_id": self.manifest["bundle_id"], "manifest_sha384": self.manifest_sha384,
                 "as_of": self.as_of.isoformat(), "collector": self.manifest["collector"]["key_id"],
-                "findings": len(self.findings), "reviewed": self.review.get("reviewed", 0)}
+                "findings": len(self.findings), "reviewed": self.review.get("reviewed", 0),
+                "review_signed": bool(self.signoff) and not self.signoff["problems"]}
 
 
 def resample(bundle: Bundle, path: Path) -> dict:
@@ -181,8 +184,12 @@ def resample(bundle: Bundle, path: Path) -> dict:
 
 # ---------------------------------------------------------------- level requirements
 
-def _check(level: int, cid: str, requirement: str, met: bool, detail: str = "") -> dict:
-    return {"level": level, "id": cid, "requirement": requirement, "met": bool(met), "detail": detail}
+def _check(level: int, cid: str, requirement: str, met: bool, detail: str = "", advisory: bool = False) -> dict:
+    """advisory: shown to the assessor and panel, but not yet required for the level (a v1.0 proposal)."""
+    out = {"level": level, "id": cid, "requirement": requirement, "met": bool(met), "detail": detail}
+    if advisory:
+        out["advisory"] = True
+    return out
 
 
 def evaluate(app: dict, bundles: list[Bundle], on: date, samples: list[dict],
@@ -214,6 +221,19 @@ def evaluate(app: dict, bundles: list[Bundle], on: date, samples: list[dict],
                   for b in bundles if any(not (f.review or {}).get("reviewer") for f in b.findings)]
     checks.append(_check(2, "cbom-reviewed", "Complete CBOM: every finding reviewed, with the reviewer named",
                          not unreviewed, "reviewed: " + "; ".join(unreviewed) if unreviewed else ""))
+    unsigned = []
+    for b in bundles:
+        r = b.signoff
+        if r is None:
+            unsigned.append(f"{b.asset}: review not signed")
+        elif r["problems"]:
+            unsigned.append(f"{b.asset}: " + "; ".join(r["problems"][:2]))
+    signed_detail = "; ".join(unsigned) if unsigned else "; ".join(
+        f"{b.asset}: {len(b.signoff['signers'])} signer(s), two-person {b.signoff['two_person']['met']}/"
+        f"{b.signoff['two_person']['required']}" for b in bundles)
+    checks.append(_check(2, "review-signed", "Review decisions signed by the people who made them; risk-lowering "
+                         "decisions on Critical and High findings checked by a second person (proposed for v1.0)",
+                         not unsigned, signed_detail, advisory=True))
     classes = [c for c in app.get("data_classes", []) if c.get("name") and isinstance(c.get("secrecy_years"), int)]
     checks.append(_check(2, "data-classes", "Data classes with a stated secrecy life", classes,
                          ", ".join(f"{c['name']} ({c['secrecy_years']}y)" for c in classes) or "none declared"))
@@ -315,7 +335,7 @@ def exception_summary(app: dict, on: date) -> dict:
 def level_met(checks: list[dict]) -> int:
     met = 0
     for n in LEVELS:
-        if all(c["met"] for c in checks if c["level"] <= n):
+        if all(c["met"] for c in checks if c["level"] <= n and not c.get("advisory")):
             met = n
         else:
             break
@@ -338,7 +358,8 @@ def assess(app: dict, bundles: list[Bundle], assessor: str, on: date, samples: l
             "assessor": assessor, "date": on.isoformat(), "evidence": [b.ref() for b in bundles],
             "samples": samples, "checks": checks, "level_met": met,
             "binary_components_without_evidence": binary_gaps(app, bundles),
-            "gaps": [c for c in checks if not c["met"] and c["level"] <= app["level_sought"]],
+            "gaps": [c for c in checks if not c["met"] and c["level"] <= app["level_sought"] and not c.get("advisory")],
+            "advisories": [c for c in checks if not c["met"] and c.get("advisory")],
             "baseline_critical": baseline}
 
 
