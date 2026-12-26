@@ -439,7 +439,9 @@
     'Furniture shop': 'Furniture shop', 'Clothes shop': 'Cloth shop', 'In storage': 'For store', 'Domestic staff': 'House staff', 'Pets': 'Pets', 'Health plan': 'Hospital plan',
     'Chieftaincy': 'Chieftaincy', 'Phones': 'Phones', 'Lifetime': 'All your life', 'Milestones': 'Big moments', 'Share it': 'Share am', 'Share your life': 'Share your life',
     'Copy': 'Copy am', 'New life': 'New life', 'Copy save code': 'Copy save code', 'Sound on': 'Sound dey', 'Sound off': 'Sound no dey', 'Light at home': 'Light dey house', 'NEPA took light': 'NEPA don take light',
-    'Mini-games': 'Mini-games', 'Biggest blocks': 'Biggest blocks', 'Your block': 'Your block', 'Places': 'Places', 'All': 'Everything', 'Billboards': 'Billboards'
+    'Mini-games': 'Mini-games', 'Biggest blocks': 'Biggest blocks', 'Your block': 'Your block', 'Places': 'Places', 'All': 'Everything', 'Billboards': 'Billboards',
+    // Saving, moving phones and installing.
+    '📤 Share code': '📤 Send the code', 'Load save': 'Load am', 'Continue from a save code': 'Continue with save code', '📲 Install Lasgidi': '📲 Put Lasgidi for your phone'
   };
   function translateDom(root) {
     if (prefs.lang !== 'pcm' || !root) return;
