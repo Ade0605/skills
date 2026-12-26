@@ -12,8 +12,9 @@ import re
 from pathlib import Path
 
 from ..models import Finding
-from ..rules import FIX_KEX, FIX_SIGN, FIX_TLS
+from ..rules import FIX_3DES, FIX_DES, FIX_KEX, FIX_RC4, FIX_SIGN, FIX_TLS
 from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex
+from .ciphers import _RANK, evaluate as evaluate_ciphers
 
 # Hybrid post-quantum key exchanges, as named in OpenSSH and in OpenSSL/IANA TLS group lists.
 SSH_PQ_KEX = {"mlkem768x25519-sha256", "sntrup761x25519-sha512", "sntrup761x25519-sha512@openssh.com"}
@@ -122,23 +123,149 @@ def _scan_ssh(out: _Out, text: str, is_server: bool):
                 FIX_SSH_DEFAULT, confidence="medium")
 
 
+def _apache_protocols(value: str) -> set[str]:
+    """The protocols an Apache SSLProtocol line enables: all, +TLSv1, -TLSv1.1 ..."""
+    enabled: set[str] = set()
+    for t in (t.lower() for t in value.split()):
+        name = t.lstrip("+-")
+        if name == "all":
+            group = {"tlsv1", "tlsv1.1", "tlsv1.2", "tlsv1.3"}
+            enabled = enabled - group if t.startswith("-") else enabled | group
+        elif t.startswith("-"):
+            enabled.discard(name)
+        else:
+            enabled.add(name)
+    return enabled
+
+
 def _legacy_protocols(key: str, value: str) -> list[str]:
-    tokens = [t.lower() for t in value.split()]
-    if key == "sslprotocol":  # Apache: all, +TLSv1, -TLSv1.1 ...
-        enabled: set[str] = set()
-        for t in tokens:
-            name = t.lstrip("+-")
-            if name == "all":
-                group = {"tlsv1", "tlsv1.1", "tlsv1.2", "tlsv1.3"}
-                enabled = enabled - group if t.startswith("-") else enabled | group
-            elif t.startswith("-"):
-                enabled.discard(name)
-            else:
-                enabled.add(name)
-        return sorted(enabled & LEGACY_TLS)
+    if key == "sslprotocol":
+        return sorted(_apache_protocols(value) & LEGACY_TLS)
     if key == "minprotocol":  # OpenSSL: the floor
         return [value] if value.lower() in LEGACY_TLS else []
     return [t for t in value.split() if t.lower() in LEGACY_TLS]  # nginx ssl_protocols
+
+
+# Cipher lists (OpenSSL cipher strings). They govern TLS 1.2 and below only: TLS 1.3 suites are
+# set apart (ssl_conf_command Ciphersuites, SSLCipherSuite TLSv1.3), are all AEAD and never use
+# RSA key transport.
+_CIPHER_KEYS = {"ssl_ciphers", "proxy_ssl_ciphers", "sslciphersuite", "sslproxyciphersuite", "cipherstring",
+                "ssl-default-bind-ciphers", "ssl-default-server-ciphers"}
+_HAPROXY_LINE = re.compile(r"(?:^|\s)ciphers\s+(\S+)")
+_DROPPED_BY_DEFAULT = ("OpenSSL 1.1.0 and later refuse these at security level 1 and above, which is the default, "
+                       "so they are offered only at @SECLEVEL=0 or by older versions and other TLS libraries")
+FIX_CIPHER = {
+    "kRSA": ("Allows static RSA key exchange (TLS 1.2 suites such as AES128-GCM-SHA256), chosen when a client "
+             "offers no ECDHE or DHE suite the server accepts, or when the server's order puts it first. The "
+             "client encrypts the session secret to the server's RSA key, so whoever records such sessions "
+             "and later recovers that one key, with a quantum computer or a leak, can decrypt them all: there "
+             "is no forward secrecy. Add !kRSA (or list only ECDHE suites) and offer TLS 1.3 with "
+             "X25519MLKEM768."),
+    "anon": ("Allows anonymous suites, which authenticate no one and are open to a man in the middle today. "
+             f"{_DROPPED_BY_DEFAULT}. Add !aNULL."),
+    "NULL": f"Allows suites with no encryption at all. {_DROPPED_BY_DEFAULT}. Add !eNULL.",
+    "EXPORT": ("Allows export-grade suites (40- or 56-bit), broken today (FREAK, Logjam). OpenSSL removed them "
+               "in 1.1.0, so they matter only on older versions or other TLS libraries. Add !EXPORT."),
+    "DES": "Allows single-DES suites. OpenSSL removed them in 1.1.0. " + FIX_DES + " Add !DES.",
+    "3DES": (FIX_3DES + " OpenSSL 1.1.1 and 3.x build 3DES suites only with enable-weak-ssl-ciphers, and "
+             "refuse them at security level 3. Add !3DES."),
+    "RC4": (FIX_RC4 + " OpenSSL 1.1.1 and 3.x build RC4 suites only with enable-weak-ssl-ciphers, and refuse "
+            "them at security level 2 and above. Add !RC4."),
+}
+# rule, algorithm, primitive for each kind reported
+_CIPHER_RULES = {
+    "kRSA": ("qr.cfg.tls-cipher-rsa-kex", "RSA key exchange", "pke"),
+    "anon": ("qr.cfg.tls-cipher-anon", "Anonymous key exchange", "key-agree"),
+    "NULL": ("qr.cfg.tls-cipher-null", "No encryption (NULL)", "other"),
+    "EXPORT": ("qr.cfg.tls-cipher-export", "Export-grade TLS", "other"),
+    "DES": ("qr.cfg.tls-cipher-des", "DES", "block-cipher"),
+    "3DES": ("qr.cfg.tls-cipher-3des", "Triple DES", "block-cipher"),
+    "RC4": ("qr.cfg.tls-cipher-rc4", "RC4", "stream-cipher"),
+}
+
+
+def _cipher_confidence(kind: str, how: str, seclevel: int | None) -> str:
+    if kind == "kRSA":  # security levels 1 and 2 keep it; level 3 removed it before this point
+        return {"named": "high", "broad": "high", "possibly named": "medium"}.get(how, "low")
+    if kind in ("anon", "NULL"):
+        return "high" if seclevel == 0 and how in ("named", "broad") else "low"
+    if kind in ("EXPORT", "DES"):
+        return "low"
+    return "medium" if how == "named" else "low"  # 3DES, RC4: present only in some builds
+
+
+_KIND_WORDS = {"kRSA": "static RSA key exchange", "anon": "anonymous", "NULL": "unencrypted (NULL)",
+               "EXPORT": "export-grade", "DES": "single-DES", "3DES": "3DES", "RC4": "RC4"}
+_HOW = {
+    "named": "",
+    "broad": "",
+    "possibly named": " on OpenSSL builds that have such suites",
+    "possible": " on OpenSSL builds that have such suites (weak ciphers enabled, or before 1.1.0)",
+}
+
+
+def _cipher_findings(out: _Out, spec: str, line: int, tls13_only: int | None = None):
+    result = evaluate_ciphers(spec)
+    kinds, source = dict(result["kinds"]), dict(result["source"])
+    anon = [k for k in ("ADH", "AECDH") if k in kinds]
+    if anon:
+        best = max(anon, key=lambda k: _RANK[kinds[k]])
+        kinds["anon"], source["anon"] = kinds[best], source[best]
+    for kind in ("kRSA", "anon", "NULL", "EXPORT", "DES", "3DES", "RC4"):
+        if kind in kinds:
+            rule, algorithm, primitive = _CIPHER_RULES[kind]
+            how = kinds[kind]
+            why = f"{source[kind]} brings in {_KIND_WORDS[kind]} suites{_HOW[how]}. "
+            fix, confidence = why + FIX_CIPHER[kind], _cipher_confidence(kind, how, result["seclevel"])
+            if tls13_only:
+                fix = (f"Line {tls13_only} allows only TLS 1.3, which does not use this list; it matters only "
+                       "where another block or a default allows TLS 1.2. " + fix)
+                confidence = "low"
+            out.add(rule, algorithm, primitive, "broken", None, line, fix, confidence=confidence)
+
+
+# mod_ssl appends this to every SSLCipherSuite, SSLProxyCipherSuite and SSLOpenSSLConfCmd
+# CipherString (ssl_engine_config.c, httpd 2.4 and trunk: "always disable null and export ciphers").
+_APACHE_SUFFIX = ":!aNULL:!eNULL:!EXP"
+
+
+def _cipher_spec(key: str, value: str, apache_cmd: bool = False) -> str | None:
+    """The OpenSSL cipher string a directive sets, or None (not a cipher list, or TLS 1.3 only)."""
+    if key in ("sslciphersuite", "sslproxyciphersuite"):
+        # Apache: [protocol] cipher-spec; the protocol is SSL (TLS 1.2 and below) or TLSv1.3
+        parts = value.split(None, 1)
+        if len(parts) == 2:
+            if parts[0] != "SSL":
+                return None  # TLSv1.3 list, or a protocol Apache refuses
+            value = parts[1].strip("\"'")
+        return value + _APACHE_SUFFIX
+    if key == "cipherstring":
+        return value + (_APACHE_SUFFIX if apache_cmd else "")
+    if key in _CIPHER_KEYS:
+        return value
+    if key in ("bind", "server", "default-server"):  # HAProxy: ... ciphers <list>
+        m = _HAPROXY_LINE.search(value)
+        return m.group(1) if m else None
+    return None
+
+
+def _allows_tls12(key: str, value: str) -> bool | None:
+    """Whether a protocol directive allows TLS 1.2 or below (None: not a protocol directive)."""
+    low = value.lower()
+    if key == "ssl_protocols":
+        return any(t in LEGACY_TLS | {"tlsv1.2"} for t in low.split())
+    if key == "sslprotocol":
+        return bool(_apache_protocols(value) & (LEGACY_TLS | {"tlsv1.2"}))
+    if key == "minprotocol":
+        return low != "tlsv1.3"
+    if key in ("ssl-default-bind-options", "ssl-default-server-options", "bind", "server", "default-server"):
+        # HAProxy: ... ssl-min-ver TLSv1.3 ... or force-tlsv13
+        m = re.search(r"(?:^|\s)ssl-min-ver\s+(\S+)", value, re.I)
+        if m:
+            return m.group(1).lower() != "tlsv1.3"
+        if re.search(r"(?:^|\s)force-tlsv13(?:\s|$)", value, re.I):
+            return False
+    return None
 
 
 _GROUP_KEYS = {"ssl_ecdh_curve", "groups", "curves", "ecdhparameters"}
@@ -148,13 +275,23 @@ _TLS_ON = {"ssl_certificate", "sslcertificatefile", "listen"}
 
 def _scan_tls(out: _Out, text: str):
     groups_set, first_tls_line = False, None
+    cipher_lines: list[tuple[int, str]] = []
+    protocol_rules: list[tuple[int, bool]] = []
     for no, key, value in _lines(text):
+        apache_cmd = key == "sslopensslconfcmd"
         if key in ("ssl_conf_command", "sslopensslconfcmd"):
             sub = value.split(None, 1)
-            if len(sub) == 2 and sub[0].lower() in ("groups", "curves", "ecdhparameters"):
+            if len(sub) == 2 and sub[0].lower() in ("groups", "curves", "ecdhparameters", "cipherstring",
+                                                    "minprotocol"):
                 key, value = sub[0].lower(), sub[1]
             else:
                 continue
+        spec = _cipher_spec(key, value, apache_cmd)
+        if spec:
+            cipher_lines.append((no, spec))
+        allows = _allows_tls12(key, value)
+        if allows is not None:
+            protocol_rules.append((no, allows))
         if key in _GROUP_KEYS:
             groups_set = True
             _kex_finding(out, "qr.cfg.tls-groups", _split_list(value), TLS_PQ_GROUPS, no, FIX_KEX)
@@ -166,12 +303,20 @@ def _scan_tls(out: _Out, text: str):
         if first_tls_line is None and (key in ("ssl_certificate", "sslcertificatefile")
                                        or key == "listen" and " ssl" in f" {value}"):
             first_tls_line = no
+    # A cipher list governs TLS 1.2 and below. If every protocol setting in the file allows only
+    # TLS 1.3 the list may never be used, but a block without a setting still allows TLS 1.2, so
+    # the findings stay, at low confidence.
+    tls13_only = protocol_rules[0][0] if protocol_rules and not any(a for _, a in protocol_rules) else None
+    for no, spec in cipher_lines:
+        _cipher_findings(out, spec, no, tls13_only)
     if first_tls_line and not groups_set:
         out.add("qr.cfg.tls-groups-default", "TLS default key exchange", "key-agree", "unknown", None,
                 first_tls_line, FIX_TLS_DEFAULT, confidence="medium")
 
 
-_TLS_HINT = re.compile(r"^\s*(?:ssl_\w+|SSL(?:Engine|Protocol|CertificateFile|OpenSSLConfCmd)\b|Groups\s*=|Curves\s*=|MinProtocol\s*=)",
+_TLS_HINT = re.compile(r"^\s*(?:ssl_\w+|proxy_ssl_ciphers\b|SSL(?:Engine|Protocol|CertificateFile|OpenSSLConfCmd|CipherSuite|ProxyCipherSuite)\b|"
+                       r"Groups\s*=|Curves\s*=|MinProtocol\s*=|CipherString\s*=|ssl-default-(?:bind|server)-ciphers\b|"
+                       r"(?:bind|server|default-server)\b.*\sciphers\s)",
                        re.M | re.I)
 
 
