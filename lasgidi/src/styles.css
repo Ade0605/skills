@@ -866,8 +866,8 @@ html.lite *, html.lite *::before, html.lite *::after { animation: none !importan
 .onb-steps li.now { color: #1a1500; background: #fff1c2; } .onb-steps li.now span { background: #f2b600; color: #1a1500; }
 .onb-steps li.done span { background: #2fd27a; color: #06301a; }
 .onb-body h2 { margin: 0 0 8px; }
-.onb-check { display: flex; gap: 10px; align-items: center; font-weight: 600; }
-.onb-check input { width: 22px; height: 22px; }
+.onb-check { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; }
+.onb-check input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; } /* a long label must not squeeze the box */
 .onb-look { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: start; }
 .onb-look canvas { width: 180px; height: 220px; border-radius: 18px; background: linear-gradient(180deg, #ffe9a8, #f6c95c); }
 .onb-look .pick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
@@ -1956,3 +1956,11 @@ body:has(#street-view) .fab-dock { left: auto; right: 112px; transform: none; bo
   .bn span { font-size: 18px; }
 }
 .live-users .net-off { font-weight: 700; }
+/* Short phone screens: tighten the welcome screen so the name box and Next fit without scrolling. Nothing is hidden. */
+@media (max-width: 480px) and (max-height: 760px) {
+  .intro { padding-block: 12px 48px; gap: 12px; }
+  .intro h1 { font-size: 40px; }
+  .intro h1 span { font-size: 15px; margin-top: 6px; }
+  .intro .slogan { margin: 0; font-size: 13px; }
+  .intro .lede { font-size: 14.5px; line-height: 1.4; }
+}
