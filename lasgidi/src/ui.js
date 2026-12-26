@@ -6788,7 +6788,7 @@
       (online.db && online.fame.length ? '<div class="field">' + fameView().replace('<div class="section">', '<div>') + '</div>' : '') +
       '<div class="lottery weekly"><span class="label">Weekly Lagos ' + esc(thisWeek()) + '</span><b>Same Lagos for everybody</b><p style="margin:0">One shared seed this week: the same start, the same events. 4 weeks, highest net worth wins, and every run is replayed to check it.</p>' +
       '<div class="inline"><button class="btn go" id="w-play-intro" data-wplay="1">' + (weeklyRun() ? 'Resume this week\'s Lagos' : 'Play this week\'s Lagos') + '</button></div></div>' +
-      '<details class="import"><summary>Continue from a save code</summary><textarea id="import-code" aria-label="Paste save code" placeholder="LSG1...."></textarea><div class="inline"><button class="btn sm" id="import" data-import="1">Load save</button><span class="note">' + esc(ui.importMsg) + '</span></div></details>' +
+      '<details class="import"' + (ui.importMsg ? ' open' : '') + '><summary>Continue from a save code</summary><textarea id="import-code" aria-label="Paste save code" placeholder="LSG1...."></textarea><div class="inline"><button class="btn sm" id="import" data-import="1">Load save</button><span class="note">' + esc(ui.importMsg) + '</span></div></details>' +
       '<details class="import"><summary>🛡️ Safety and privacy</summary>' + safetyCard() + '</details>' +
       '<p class="note">Lasgidi is a work of fiction. In-game naira has no real value and cannot be bought or cashed out.</p>' +
       '</div>';
@@ -6957,7 +6957,11 @@
     }
     if (ds.import) {
       try {
-        var r = L.deserialize(document.getElementById('import-code').value);
+        // A code sent through a chat app can arrive in quotes, after a message, or with invisible spaces: take the code out of it.
+        var rawCode = String(document.getElementById('import-code').value || '').replace(/[\s\u00a0\u200b-\u200f\u2060\ufeff]+/g, '');
+        var found = rawCode.match(/LSG\d+\.[A-Za-z0-9+\/=_-]+\.[A-Za-z0-9]+/);
+        if (!found && /LSG\d+\./.test(rawCode)) throw new Error('cut off'); // it starts like a code but the end is missing
+        var r = L.deserialize(found ? found[0] : rawCode);
         S = r.state;
         if (!r.tampered && S.replay) {
           var re = L.replayLife(S.replay);
@@ -6966,7 +6970,7 @@
         if (r.tampered) { S.tampered = true; }
         ui.importMsg = ''; ui.flash = r.tampered ? 'This save was edited outside the game. It loads, but it is marked as tampered.' : 'Save loaded.';
         save(); render();
-      } catch (err) { ui.importMsg = err.message; render(); }
+      } catch (err) { ui.importMsg = /Lasgidi save code/.test(err && err.message || '') ? err.message : 'That code looks cut off or changed. Copy the whole code again and paste it here.'; render(); }
       return;
     }
     if (ds.notifyask) { askNotify(); return; }
