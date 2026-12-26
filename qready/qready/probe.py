@@ -255,8 +255,9 @@ def ssh_findings(host: str, port: int, r: SshResult) -> list[Finding]:
     # not matter: what matters is whether it still accepts a classical-only exchange.
     if not pq:
         out.append(_finding(loc, "qr.ep.ssh-kex", kex[0] if kex else "unknown", "key-agree", "broken", None,
-                            "Server offers no hybrid post-quantum key exchange. Upgrade OpenSSH to 9.9 or later "
-                            "or enable mlkem768x25519-sha256.", kex_line))
+                            "Server offers no hybrid post-quantum key exchange. Enable mlkem768x25519-sha256 "
+                            "(OpenSSH 9.9 or later; the default from 10.0) or, on 8.5 to 9.8, "
+                            "sntrup761x25519-sha512@openssh.com.", kex_line))
     elif len(pq) == len(kex):
         out.append(_finding(loc, "qr.ep.ssh-kex", pq[0], "key-agree", "resistant", None,
                             "No action: only hybrid post-quantum key exchanges are accepted.", kex_line))

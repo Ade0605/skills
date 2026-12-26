@@ -21,10 +21,11 @@ TLS_PQ_GROUPS = {"x25519mlkem768", "secp256r1mlkem768", "secp384r1mlkem1024", "m
 LEGACY_TLS = {"sslv2", "sslv3", "tlsv1", "tlsv1.0", "tlsv1.1"}
 
 FIX_SSH_KEX = ("Add mlkem768x25519-sha256 to KexAlgorithms, first in client configs since the client's order "
-               "decides (OpenSSH 9.9 or later; "
-               "sntrup761x25519-sha512 from 9.0) and remove classical-only exchanges once clients support it.")
-FIX_SSH_DEFAULT = ("Key exchange is left to the OpenSSH default: hybrid post-quantum by default from 9.0 "
-                   "(sntrup761) and 9.9 (ML-KEM). Confirm the installed version, or set KexAlgorithms explicitly.")
+               "decides (OpenSSH 9.9 or later; on 8.5 to 9.8 use sntrup761x25519-sha512@openssh.com), and remove "
+               "classical-only exchanges once clients support it.")
+FIX_SSH_DEFAULT = ("Key exchange is left to the OpenSSH default, which is hybrid post-quantum from 9.0 "
+                   "(sntrup761x25519) and uses ML-KEM (mlkem768x25519-sha256) first from 10.0. Before 9.0 "
+                   "the default is classical. Confirm the installed version, or set KexAlgorithms explicitly.")
 FIX_TLS_DEFAULT = ("Key exchange groups are left to the TLS library default: OpenSSL offers X25519MLKEM768 "
                    "by default only from 3.5. Confirm the version, or set the groups explicitly.")
 FIX_FALLBACK = "Hybrid post-quantum exchange is offered, but a classical-only fallback is still allowed: remove it once all peers support the hybrid."

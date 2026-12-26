@@ -171,7 +171,7 @@
       "top": 8.0,
       "band": "Critical",
       "phase": "Phase 1",
-      "fix": "Implemented in this binary. Find the product code that calls it and plan the migration: Already broken without a quantum computer: replace with SHA-384 or SHA3-384.",
+      "fix": "Implemented in this binary. Find the product code that calls it and plan the migration: Collisions are practical today, without a quantum computer: replace with SHA-384 or SHA3-384 wherever it protects something (signatures, integrity checks, key derivation). For stored passwords use a password-hashing function such as Argon2id, scrypt or PBKDF2, not any plain hash. Used only as an identifier, such as a cache key or to find duplicate files, it carries no cryptographic risk: mark it a false positive in review.",
       "status": "broken",
       "needs": [
         "RSA-2048 (trust anchor)"

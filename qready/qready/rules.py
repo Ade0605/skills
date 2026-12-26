@@ -26,11 +26,27 @@ FIX_KEX = "Move key establishment to ML-KEM-768 (FIPS 203), hybrid with X25519 (
 FIX_RSA_ENC = "Replace RSA key transport with ML-KEM-768 (FIPS 203) key establishment, hybrid during transition."
 FIX_RSA_KEYGEN = "RSA is broken by a large quantum computer: move signatures to ML-DSA-65 and key establishment to ML-KEM-768."
 FIX_EC_KEYGEN = "Elliptic-curve keys are broken by a large quantum computer: move signatures to ML-DSA-65 and key agreement to ML-KEM-768."
-FIX_WEAK_HASH = "Already broken without a quantum computer: replace with SHA-384 or SHA3-384."
+FIX_WEAK_HASH = ("Collisions are practical today, without a quantum computer: replace with SHA-384 or SHA3-384 "
+                 "wherever it protects something (signatures, integrity checks, key derivation). For stored "
+                 "passwords use a password-hashing function such as Argon2id, scrypt or PBKDF2, not any plain "
+                 "hash. Used only as an identifier, such as a cache key or to find duplicate files, it carries "
+                 "no cryptographic risk: mark it a false positive in review.")
 FIX_SHA256 = "Acceptable for most uses; prefer SHA-384 or stronger for long-lived signatures and evidence."
 FIX_AES128 = "Use AES-256 for data that must stay secret beyond the 2030s."
 FIX_AES_UNKNOWN = "Confirm the key length; use AES-256 for data that must stay secret beyond the 2030s."
 FIX_TLS = "Require TLS 1.3 and enable the hybrid X25519MLKEM768 key exchange."
+FIX_TLS_NEGOTIATED = ("Negotiates the highest version both sides support. Python turns off SSL 2 and 3, but whether "
+                      "TLS 1.0 and 1.1 can still be negotiated depends on the OpenSSL build and its configuration. "
+                      "Use PROTOCOL_TLS_CLIENT or PROTOCOL_TLS_SERVER (PROTOCOL_TLS and PROTOCOL_SSLv23 are "
+                      "deprecated), set minimum_version to TLSVersion.TLSv1_3 where peers allow, and enable the "
+                      "hybrid X25519MLKEM768 key exchange.")
+FIX_RC4 = ("Already broken without a quantum computer: RC4 output has exploitable biases and RFC 7465 "
+           "prohibits it in TLS. Replace with AES-256-GCM or ChaCha20-Poly1305.")
+FIX_DES = ("Already broken without a quantum computer: a 56-bit key can be searched exhaustively. "
+           "Replace with AES-256-GCM.")
+FIX_3DES = ("Already weak without a quantum computer: NIST disallowed Triple DES for encryption after 2023 "
+            "(SP 800-131A Rev. 2), and its 64-bit block is open to Sweet32 attacks. Replace with AES-256-GCM.")
+FIX_DSS = "DSA or ECDSA, depending on the key: both are broken by a large quantum computer. " + FIX_SIGN
 
 
 def _pem(kind: str) -> str:
@@ -74,7 +90,15 @@ RULES: tuple[Rule, ...] = (
     R("qr.py.rsa-oaep", "RSA", "pke", "broken", PY, r"\bpadding\.OAEP\(", FIX_RSA_ENC),
     R("qr.py.rsa-pss", "RSA", "signature", "broken", PY, r"\bpadding\.PSS\(", FIX_SIGN),
     R("qr.py.ec-keygen", "ECC", "signature", "broken", PY,
-      r"\bec\.generate_private_key\(\s*(?:curve\s*=\s*)?ec\.(?P<params>SECP\w+|BrainpoolP\w+)", FIX_EC_KEYGEN),
+      r"\bec\.generate_private_key\(\s*(?:curve\s*=\s*)?(?:\bec\.)?(?P<params>SECP\w+|BrainpoolP\w+)", FIX_EC_KEYGEN),
+    # Keys built from their numbers (JWK and other key formats) or derived from a secret
+    R("qr.py.rsa-numbers", "RSA", "pke", "broken", PY, r"\brsa\.RSAPrivateNumbers\(|\brsa\.RSAPublicNumbers\(", FIX_RSA_KEYGEN),
+    R("qr.py.ec-numbers", "ECC", "signature", "broken", PY, r"\bec\.EllipticCurvePrivateNumbers\(|\bec\.EllipticCurvePublicNumbers\(",
+      FIX_EC_KEYGEN),
+    R("qr.py.ec-derive", "ECC", "signature", "broken", PY, r"\bec\.derive_private_key\(", FIX_EC_KEYGEN),
+    # A curve object on its own (loading, deriving or checking keys) still means elliptic-curve keys.
+    R("qr.py.ec-curve", "ECC", "signature", "broken", PY,
+      r"\bec\.(?P<params>SECP\d+[RK]1|BrainpoolP\d+R1)\(\)", FIX_EC_KEYGEN, "medium"),
     R("qr.py.ecdsa", "ECDSA", "signature", "broken", PY, r"\bec\.ECDSA\(", FIX_SIGN),
     R("qr.py.ecdh", "ECDH", "key-agree", "broken", PY, r"\bec\.ECDH\(\)", FIX_KEX),
     R("qr.py.ed25519", "Ed25519", "signature", "broken", PY, r"\bEd25519PrivateKey\b", FIX_SIGN),
@@ -82,14 +106,29 @@ RULES: tuple[Rule, ...] = (
     R("qr.py.x25519", "X25519", "key-agree", "broken", PY, r"\bX25519PrivateKey\b", FIX_KEX),
     R("qr.py.dh", "DH", "key-agree", "broken", PY, r"\bdh\.generate_parameters\(", FIX_KEX),
     R("qr.py.dsa", "DSA", "signature", "broken", PY, r"\bdsa\.generate_private_key\(", FIX_SIGN),
-    R("qr.py.md5", "MD5", "hash", "broken", PY, r"\bhashlib\.md5\b|\bhashes\.MD5\(", FIX_WEAK_HASH),
-    R("qr.py.sha1", "SHA-1", "hash", "broken", PY, r"\bhashlib\.sha1\b|\bhashes\.SHA1\(", FIX_WEAK_HASH),
-    R("qr.py.sha256", "SHA-256", "hash", "weakened", PY, r"\bhashlib\.sha256\b|\bhashes\.SHA256\(", FIX_SHA256, "medium"),
+    R("qr.py.md5", "MD5", "hash", "broken", PY, r"\bhashlib\.md5\b|\bhashes\.MD5\(|\bMD5\.new\(", FIX_WEAK_HASH),
+    R("qr.py.sha1", "SHA-1", "hash", "broken", PY, r"\bhashlib\.sha1\b|\bhashes\.SHA1\(|\bSHA1\.new\(", FIX_WEAK_HASH),
+    R("qr.py.sha256", "SHA-256", "hash", "weakened", PY,
+      r"\bhashlib\.sha256\b|\bhashes\.SHA256\(|\bSHA256\.new\(", FIX_SHA256, "medium"),
+    R("qr.py.rc4", "RC4", "stream-cipher", "broken", PY, r"\balgorithms\.ARC4\(|\bARC4\.(?:new|ARC4Cipher)\(", FIX_RC4),
+    R("qr.py.des", "DES", "block-cipher", "broken", PY, r"\bDES\.new\(", FIX_DES),
+    R("qr.py.3des", "Triple DES", "block-cipher", "broken", PY, r"\balgorithms\.TripleDES\(|\bDES3\.new\(", FIX_3DES),
+    # PyCryptodome (Crypto.* and Cryptodome.*)
+    R("qr.py.pycryptodome-ecc", "ECC", "signature", "broken", PY, r"\bECC\.generate\(", FIX_EC_KEYGEN),
+    R("qr.py.pycryptodome-dsa", "DSA", "signature", "broken", PY, r"\bDSA\.generate\(\s*(?P<bits>\d+)?", FIX_SIGN),
+    R("qr.py.pycryptodome-rsa-cipher", "RSA", "pke", "broken", PY, r"\bPKCS1_OAEP\.new\(|\bPKCS1_v1_5\.new\(", FIX_RSA_KEYGEN),
+    R("qr.py.pycryptodome-rsa-sig", "RSA", "signature", "broken", PY, r"\bpkcs1_15\.new\(|\bpss\.new\(", FIX_SIGN),
+    R("qr.py.pycryptodome-dss", "ECDSA or DSA", "signature", "broken", PY, r"\bDSS\.new\(", FIX_DSS),
     R("qr.py.aes", "AES", "block-cipher", "weakened", PY, r"\balgorithms\.AES\(|\bAES\.new\(|\bAESGCM\(", FIX_AES_UNKNOWN, "medium"),
     R("qr.py.mlkem", "ML-KEM", "kem", "resistant", PY, r"\bMLKEM(?P<params>512|768|1024)(?:PrivateKey|PublicKey)\b", "No action: post-quantum key establishment."),
     R("qr.py.mldsa", "ML-DSA", "signature", "resistant", PY, r"\bMLDSA(?P<params>44|65|87)(?:PrivateKey|PublicKey)\b", "No action: post-quantum signature."),
     R("qr.py.legacy-tls", "TLS < 1.2", "other", "broken", PY,
-      r"\bssl\.PROTOCOL_(?:TLSv1|TLSv1_1|SSLv23|SSLv3)\b|\bTLSVersion\.(?:TLSv1|TLSv1_1)\b", FIX_TLS),
+      r"\bssl\.PROTOCOL_TLSv1\b|\bssl\.PROTOCOL_TLSv1_1\b|\bssl\.PROTOCOL_SSLv3\b|\bssl\.PROTOCOL_SSLv2\b"
+      r"|\bTLSVersion\.TLSv1\b|\bTLSVersion\.TLSv1_1\b|\bTLSVersion\.SSLv3\b", FIX_TLS),
+    # PROTOCOL_SSLv23 is an alias of PROTOCOL_TLS: it negotiates the highest version both sides
+    # support, so it is not a pin to an old version. What it allows depends on OpenSSL's settings.
+    R("qr.py.tls-negotiated", "TLS (version negotiated)", "other", "unknown", PY,
+      r"\bssl\.PROTOCOL_SSLv23\b|\bssl\.PROTOCOL_TLS\b", FIX_TLS_NEGOTIATED, "medium"),
 
     # ---- Java / JVM (JCA) ----
     R("qr.java.rsa-keygen", "RSA", "pke", "broken", JAVA, r'\bKeyPairGenerator\.getInstance\(\s*"RSA"', FIX_RSA_KEYGEN),

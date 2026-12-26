@@ -186,7 +186,7 @@ The view names the register head it was built from, and the same inputs always g
 |---|---|
 | `report.pdf` | Summary by priority band, asset profile and method, migration order with prerequisites, top 25 findings |
 | `findings.jsonl` | Every finding: rule, algorithm, parameters, location, file hash, snippet (at most 5 lines), scores under the early, central and late Q-Day scenarios |
-| `cbom.json` | CycloneDX 1.6 CBOM, one cryptographic asset per algorithm, with every occurrence as evidence |
+| `cbom.json` | CycloneDX 1.6 CBOM: one cryptographic asset per algorithm, libraries as library components, unreadable content as a file component, each with every occurrence as evidence. A NIST quantum security level is given only where the parameter set is known. The tests validate it against the official CycloneDX 1.6 schema |
 | `plan.json` | The migration plan: work items in order, each with its workstream, phase, prerequisites, what needs it, and why it moved up |
 | `binaries.json` | Only when binaries were scanned: each file read, its SHA-384 and whether all of it could be read |
 | `manifest.json` | SHA-384 hash of every file above |
@@ -250,7 +250,7 @@ P runs from 0 to 10. The bands are Critical (4 or more), High (2 to 3.99), Mediu
 
 ## What it detects
 
-There are about 75 rules covering Python, Java/Kotlin, Go, C/C++ (OpenSSL), JavaScript/TypeScript and C#, plus private keys committed to source. They cover RSA, ECC, ECDSA, ECDH, EdDSA, X25519, DH, DSA, MD5, SHA-1, SHA-256, AES, legacy TLS, and the post-quantum ML-KEM, ML-DSA and X25519MLKEM768. A certificate scanner reads PEM and DER certificates, and a binary scanner reads compiled code and firmware images (see below).
+There are 88 rules covering Python (the `cryptography` package, PyCryptodome, `hashlib` and `ssl`), Java/Kotlin, Go, C/C++ (OpenSSL), JavaScript/TypeScript and C#, plus private keys committed to source. They cover RSA, ECC, ECDSA, ECDH, EdDSA, X25519, DH, DSA, MD5, SHA-1, SHA-256, AES, the classically broken RC4, DES and Triple DES, legacy TLS, and the post-quantum ML-KEM, ML-DSA and X25519MLKEM768. A certificate scanner reads PEM and DER certificates, and a binary scanner reads compiled code and firmware images (see below).
 
 ### Binaries and firmware
 
@@ -325,7 +325,7 @@ A configuration scanner reads the settings that decide key exchange whatever the
 
 A key exchange list with only hybrid post-quantum entries (`mlkem768x25519-sha256`, `sntrup761x25519-sha512`, `X25519MLKEM768`, ...) is resistant. One that still allows a classical fallback is resistant at medium confidence, with a note to remove the fallback. A list with no hybrid is broken.
 
-Where nothing is set, the result depends on the installed version. For example, OpenSSH is hybrid by default from 9.0, and OpenSSL 3.5 offers X25519MLKEM768 by default. The scanner can't see the version, so it reports "unknown" at medium confidence: an SSH server config without `KexAlgorithms`, or a TLS server block without groups.
+Where nothing is set, the result depends on the installed version. For example, OpenSSH is hybrid by default from 9.0 (with ML-KEM first from 10.0), and OpenSSL 3.5 offers X25519MLKEM768 by default. The scanner can't see the version, so it reports "unknown" at medium confidence: an SSH server config without `KexAlgorithms`, or a TLS server block without groups.
 
 ### How it avoids false positives
 
@@ -339,7 +339,13 @@ Private-key rules still read the raw text, so a key pasted into a string is caug
 
 Module-qualified patterns need a word boundary, so `myrsa.generate_private_key(` does not match. ML-KEM and ML-DSA need a key class name, so a class called `MLKEM768X25519Test` does not match.
 
-A bare class name inside `isinstance`, `issubclass` or a type annotation is kept at low confidence, because it is a type check rather than a key operation. It counts for 0.4 of a key operation in the score (see "How it scores").
+A bare class name inside `isinstance`, `issubclass`, a type annotation or a typing subscript such as `Union[...]` is kept at low confidence, because it is a type check rather than a key operation. This holds however many lines the brackets span. It counts for 0.4 of a key operation in the score (see "How it scores").
+
+Python imports are read, so `from cryptography.hazmat.primitives.asymmetric.ec import ECDSA` followed by `ECDSA(...)` is found, as are aliases such as `import hashlib as hl`. Only imports from the real packages count (`cryptography`, `Crypto`/`Cryptodome`, `hashlib`, `ssl`), so a module of your own called `ec` does not trigger a rule. A bare imported function must be called to count, so a variable that happens to be named `md5` is not reported.
+
+A hash called with `usedforsecurity=False` is kept at low confidence. The flag is Python's way of saying the hash is not for security (cache keys, checksums), but some code sets it only to run on FIPS-mode systems, so the hint asks the reviewer to check what it protects.
+
+`ssl.PROTOCOL_SSLv23` and `ssl.PROTOCOL_TLS` negotiate the highest version both sides support, so they are reported as "unknown", not as legacy TLS. A version constant used as a lookup-table key or in a comparison, rather than set on a context, is kept at low confidence.
 
 Key sizes are read from the call, from a single integer constant in the same file (`key_size=KEY_BITS`), or from Java's `initialize(n)` after `KeyPairGenerator.getInstance("RSA")`. RSA, DSA or DH below 2048 bits gets a warning that it is weak already, before any quantum computer.
 
@@ -356,6 +362,9 @@ A classical key exchange in the same file as ML-KEM is treated as half of a hybr
 - Review sign-off proves which key signed each decision, and a roster ties names to keys, but the roster itself is a file the applicant supplies. An accredited scheme would need reviewer keys issued and held by the scheme, ideally in hardware. Signed sign-off is advisory in v0.9, so an unsigned review still reaches every level.
 - QRbD certification is a prototype of the QRbD v0.9 consultation draft, not an accredited scheme. The standard has not been through a steering group. One issuer key signs both certificates and register entries, and it is a file, not held in an HSM. Names of assessors and panel members are free text. Requirements the tool cannot see, such as the abstraction layer and the swap test, are checked only as declared references for the assessor to examine. Some v0.9 rules are left to people, not the tool: notifying a change of scope (7.6), appeals against a suspension (6.6 covers refusals only in the tool), assessor competence (6.5), and the default schedule's "level 3 at contract award" (10.2), which a programme file can only express as a date. Certification cannot find undeclared binary components: they count only if the application declares them, although a scan lists every binary it read in `binaries.json`.
 - Findings in test code are labelled and ranked below production code at the same score, but they are not excluded.
+- The code scanner does not see a cipher written by hand (pdfminer's own RC4, for example), an algorithm named in a variable (`hashlib.new(name)`), or calls inside f-string expressions. It does not read names re-exported through your own modules.
+- It reports that an algorithm is used, not what for: a SHA-1 used only to name image files is reported like one used in a signature, and the reviewer marks it a false positive.
+- The configuration scanner reads key exchange, host key and protocol settings, but not TLS cipher lists (`ssl_ciphers`, `SSLCipherSuite`).
 
 ## Tests
 
@@ -367,6 +376,8 @@ python3 -m pytest -q
 The tests cover:
 - the spec's risk test vectors and score bounds;
 - every rule family, against fixtures in each language;
+- real code we did not write: the Python scanner was checked by hand, finding by finding, on PyJWT 2.15.0, pypdf 6.17.0, reportlab 5.0.1, pdfminer.six 20260107, requests 2.34.2, urllib3 2.8.0, mcp 2.3.0, httpx2 2.13.1, protobuf 7.36.1, starlette 1.7.0, python-docx 1.2.0, python-pptx 1.0.2 and mypy 2.3.1. That review found PyJWT's ECDSA signing, pypdf's RC4 and reportlab's PDF encryption missed, and type checks and lookup tables reported at high confidence. All are fixed, with a regression test for each pattern (`tests/test_code_imports.py`), and the tests fail if any of the fixes is undone;
+- CBOM validity: every CBOM is checked against the official CycloneDX 1.6 schema (vendored in `tests/fixtures/cyclonedx-1.6`), and quantum security levels are stated only when known;
 - detection accuracy on a labelled corpus (`tests/fixtures/bench`). It mixes real calls with decoys: the same calls in comments, docstrings, prose strings, imports and look-alike names. The test requires precision and recall of 1.0. The previous scanner scored precision 0.32 and recall 0.78 on it. We wrote this corpus ourselves, so it is a regression guard, not an independent benchmark;
 - the lexer, key-size resolution and the weak-key warning;
 - dependency manifests in five ecosystems, version comparison and unpinned versions;
