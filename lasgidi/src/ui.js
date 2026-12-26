@@ -4650,6 +4650,7 @@
     };
     burst(); burst(); frame(); miniSfx('cheer');
     ov.addEventListener('click', function (e) { if (e.target.id === 'fw-close') ov.remove(); });
+    ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); ov.remove(); } }); // Esc and the phone's Back button close it too
     ov.querySelector('#fw-close').focus();
   }
   setInterval(function () {
@@ -7598,6 +7599,14 @@
     if (backSig() !== before) return true; // a popup, mini-game, scene or the welcome card closed
     var close = visibleLast('[aria-label="Close"],[aria-label^="Close the"],[aria-label="Leave the scene"],[aria-label="Back to the map"],[data-closeplace]');
     if (close) { close.click(); return true; }
+    // The topmost open popup's own dismiss button (never a choice: life events and offers stay until the player picks).
+    var dlgs = document.querySelectorAll('[role="dialog"]'), dlg = null;
+    for (var di = dlgs.length - 1; di >= 0; di--) if (dlgs[di].offsetParent || getComputedStyle(dlgs[di]).position === 'fixed') { dlg = dlgs[di]; break; }
+    if (dlg) {
+      var bs = dlg.querySelectorAll('button'), DISMISS = /^(✕|×|x|close|not now|later|maybe later|got it|done|skip)$/i;
+      for (var bi = bs.length - 1; bi >= 0; bi--) { var bt = bs[bi]; if (bt.disabled || !bt.offsetParent) continue; if (/-close$/.test(bt.id || '') || DISMISS.test((bt.textContent || '').trim()) || /^close/i.test(bt.getAttribute('aria-label') || '')) { bt.click(); return true; } }
+      return true; // a popup that needs a choice: Back does nothing rather than leave the game under it
+    }
     if (ui.tab === 'phone' && ui.app) { ui.app = null; render(); return true; }
     if (ui.tab !== 'home' && ui.tab !== 'map') { ui.tab = 'home'; ui.app = null; render(); try { window.scrollTo(0, 0); } catch (e) {} return true; }
     return false;
