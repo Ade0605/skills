@@ -39,6 +39,8 @@ parts.push(sec('boards', 'Board games', '<ul><li><b>Ludo</b>: 2–4 players; a s
 
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lasgidi game guide</title>
 <meta name="description" content="Every city, place, career, home, recipe, festival and more in Lasgidi, the free West African life game.">
+<meta name="theme-color" content="#f2b600"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="canonical" href="https://lasgidiapp.pages.dev/guide.html">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Lasgidi"><meta property="og:title" content="The Lasgidi game guide"><meta property="og:description" content="Every city, place, career, home, recipe and festival in Lasgidi, the free Lagos life game."><meta property="og:url" content="https://lasgidiapp.pages.dev/guide.html"><meta property="og:image" content="https://lasgidiapp.pages.dev/img/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="LASGIDI: Make it in Lagos. One week of rent at a time."><meta name="twitter:card" content="summary_large_image">
 <style>
 :root{--bg:#f4f3ec;--ink:#17181a;--card:#fff;--muted:#5c6066;--line:rgba(0,0,0,.1);--acc:#f2b600}
 @media (prefers-color-scheme:dark){:root{--bg:#121417;--ink:#ecebe4;--card:#1b1e22;--muted:#a3a7ad;--line:rgba(255,255,255,.12)}}
