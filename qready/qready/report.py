@@ -376,6 +376,14 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
                  "record one server reply at scan time, as seen from where the scan ran (a proxy or load "
                  "balancer in the path can change it). Signed reviewer sign-off is advisory in QRbD v0.9.",
                  NOTE)]
+    skipped = meta.get("skipped") or []
+    if skipped:
+        shown = "; ".join(f"<font face='Courier'>{escape(x['path'])}</font> ({escape(x['reason'])})"
+                          for x in skipped[:20])
+        more = f"; and {len(skipped) - 20} more, listed in the manifest" if len(skipped) > 20 else ""
+        story.append(_p(f"<b>Folders not scanned:</b> {shown}{more}. Third-party code is covered by the "
+                        "dependency findings; build output is skipped only when the source it was made from "
+                        "sits beside it and was scanned.", NOTE))
 
     doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=16 * mm, bottomMargin=16 * mm,

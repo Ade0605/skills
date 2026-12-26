@@ -193,7 +193,13 @@ NOT_FOR_SECURITY_FIX = ("Declared not for security (usedforsecurity=False), for 
                         "for example), so check what it protects before marking it a false positive in review. "
                         "If it does protect something: ")
 # A finding of the key rule on the same line makes the other redundant.
-_SUPERSEDED = {"qr.py.ec-curve": ("qr.py.ec-keygen", "qr.py.ec-derive", "qr.py.ec-numbers")}
+# A broader rule that stays quiet on a line where a more exact rule has already reported the use.
+_SUPERSEDED = {
+    "qr.py.ec-curve": ("qr.py.ec-keygen", "qr.py.ec-derive", "qr.py.ec-numbers"),
+    "qr.java.rsa-sig-name": ("qr.java.rsa-sig",),
+    "qr.java.ecdsa-sig-name": ("qr.java.ecdsa-sig",),
+    "qr.java.dsa-sig-name": ("qr.java.dsa-sig",),
+}
 
 
 _TLS_CONSTANT_RULES = {"qr.py.legacy-tls", "qr.py.tls-negotiated"}
@@ -213,6 +219,46 @@ def _named_not_set(view: str, m: re.Match) -> bool:
         return True
     line_start = view.rfind("\n", 0, m.start()) + 1
     return bool(_COMPARED_BEFORE.search(view[line_start:m.start()]))
+
+
+_HMAC_SAFE = {"MD5", "SHA-1"}
+_HMAC_CALL = re.compile(r"hmac", re.I)
+HMAC_FIX = ("Used as the hash inside HMAC, which does not rely on collision resistance, so practical MD5 and "
+            "SHA-1 collisions do not break it, and a quantum computer only halves the effective key "
+            "strength. NIST still approves HMAC with SHA-1 (SP 800-131A Rev. 2); MD5 is not a NIST-approved "
+            "hash. Move to HMAC-SHA-256 or stronger when this code next changes, and check the key is at "
+            "least 128 bits.")
+
+
+def _names_bare_hash(view: str, m: re.Match) -> bool:
+    """The match names a hash function, as an HMAC takes it (EVP_md5(), hashes.SHA1(), hashlib.sha1),
+    rather than hashing data (hashlib.sha1(pw), createHash('sha1').update(...)), which may be the key."""
+    if "(" in m.group(0):
+        return bool(re.match(r"\s*\)(?!\s*\.)", view[m.end():]))
+    return not re.match(r"\s*[(.]", view[m.end():])
+
+
+def _enclosing_call(view: str, pos: int, limit: int = 400) -> str:
+    """The name of the call whose argument list holds pos (empty if none), e.g. HMAC_Init_ex or hmac.new."""
+    depth, i = 0, pos - 1
+    while i >= max(0, pos - limit):
+        c = view[i]
+        if c == ")":
+            depth += 1
+        elif c == "(":
+            if depth == 0:
+                j = i
+                while j > 0 and view[j - 1] in " \t":
+                    j -= 1
+                k = j
+                while k > 0 and (view[k - 1].isalnum() or view[k - 1] in "_.:"):
+                    k -= 1
+                return view[k:j]
+            depth -= 1
+        elif c in ";{}" and depth == 0:
+            return ""
+        i -= 1
+    return ""
 
 
 def _call_open(m: re.Match) -> int:
@@ -287,6 +333,8 @@ def scan_file(root: Path, path: Path, snippets: bool = True) -> list[Finding]:
     for rule in rules:
         # Language rules read live code only; raw-text rules (keys pasted into files) read everything.
         for m, _ in matches(rule):
+            if "*" in rule.exts and not _key_follows(text, m.end()):
+                continue  # a BEGIN line with no key after it: a PEM parser's constant, not a key
             line_no = _line_of(starts, m.start())
             key = (rule.id, line_no)
             if key in seen or any((other, line_no) in seen for other in _SUPERSEDED.get(rule.id, ())):
@@ -310,13 +358,34 @@ def scan_file(root: Path, path: Path, snippets: bool = True) -> list[Finding]:
             elif rule.primitive == "hash" and suffix.lower() == ".py" and _NOT_FOR_SECURITY.search(
                     _call_args(view, _call_open(m))):
                 confidence, fix = "low", NOT_FOR_SECURITY_FIX + fix
+            rule_id, algorithm, primitive, status = rule.id, rule.algorithm, rule.primitive, rule.status
+            if rule.primitive == "hash" and rule.algorithm in _HMAC_SAFE and _names_bare_hash(view, m) \
+                    and _HMAC_CALL.search(_enclosing_call(view, m.start())):
+                # The hash keys an HMAC (or PBKDF2-HMAC): collisions do not break it.
+                rule_id, algorithm, primitive = rule.id + "+hmac", "HMAC-" + rule.algorithm, "mac"
+                status, fix = "weakened", HMAC_FIX
             out.append(Finding(
-                rule_id=rule.id, module="code", algorithm=rule.algorithm, primitive=rule.primitive,
-                quantum_status=rule.status, params=params, path=rel, line=line_no,
+                rule_id=rule_id, module="code", algorithm=algorithm, primitive=primitive,
+                quantum_status=status, params=params, path=rel, line=line_no,
                 confidence=confidence, fix_hint=fix, file_sha384=digest,
                 snippet=snippet, in_tests=in_tests,
             ))
     return out
+
+
+# What may sit between a PEM BEGIN line and its base64 body: line breaks, real, written as "\n" in
+# a string, or a C line continuation; the quotes, "+" and commas of a key split across string
+# literals; the line prefixes of a key quoted in a comment or a transcript ("#", "*", ">", "//");
+# and the Proc-Type and DEK-Info lines of an encrypted key. Then at least 40 base64 characters.
+_KEY_BODY = re.compile(
+    r"""(?:\s|\\[nr]|\\\r?\n|["'`+,;(#*>]|//|Proc-Type:[^\\\n"']*|DEK-Info:[^\\\n"']*)*"""
+    r"(?P<body>[A-Za-z0-9+/]{40})")
+
+
+def _key_follows(text: str, end: int) -> bool:
+    """True when key material follows a PEM BEGIN line, not a placeholder such as XXXX...XXXX."""
+    m = _KEY_BODY.match(text, end)
+    return bool(m) and len(set(m.group("body"))) >= 8
 
 
 def _line_of(starts: list[int], offset: int) -> int:

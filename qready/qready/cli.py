@@ -35,7 +35,7 @@ from . import __version__, cbom, certify, evidence, probe, report, review, risk,
 from . import plan as migration_plan
 from . import gate, progress
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, AssetProfile, Finding
-from .scanners import binary, code, config, deps, pki
+from .scanners import binary, code, config, deps, pki, skipped_folders
 
 
 def _cmd_keygen(args) -> int:
@@ -92,13 +92,19 @@ def _cmd_scan(args) -> int:
               + (f"; {counts['unmatched']} no longer match a finding (fixed or moved)" if counts.get("unmatched") else ""))
 
     label = ", ".join(([target.resolve().name] if target else []) + endpoints)
-    meta = {"target": label, "commit": evidence.git_commit(target) if target else None}
+    skipped = skipped_folders(target) if target is not None else []
+    meta = {"target": label, "commit": evidence.git_commit(target) if target else None, "skipped": skipped}
     options = {"snippets": snippets, "binaries": not args.no_binaries, "as_of": as_of.isoformat(),
+               "skipped": skipped,
                "model_version": risk.MODEL_VERSION,
                "asset_profile": {"impact": asset.impact, "secrecy_years": asset.secrecy_years,
                                  "exposure": asset.exposure, "component_kind": asset.component_kind}}
     manifest = _emit(out, findings, asset, as_of, meta, key, started, options, target, endpoints, extra)
     _print_summary(label, findings, out, manifest)
+    if skipped:
+        print(f"Not scanned ({len(skipped)} folder(s)): "
+              + "; ".join(f"{s['path']} ({s['reason']})" for s in skipped[:8])
+              + ("; ..." if len(skipped) > 8 else "") + ". The full list is in the report and the manifest.")
     return 0
 
 
@@ -190,7 +196,7 @@ def _cmd_apply_review(args) -> int:
     if signed:
         review_opts.update(signers=signed["signers"], two_person=signed["two_person"], rostered=signed["rostered"])
     options = dict(opts, model_version=risk.MODEL_VERSION, review=review_opts)
-    meta = {"target": label, "commit": tgt.get("git_commit"), "signoff": signed}
+    meta = {"target": label, "commit": tgt.get("git_commit"), "signoff": signed, "skipped": opts.get("skipped", [])}
     extra = {"reviews.csv": sheet}
     if (scan_dir / "binaries.json").exists():  # verified with the parent bundle above
         extra["binaries.json"] = (scan_dir / "binaries.json").read_text(encoding="utf-8")
