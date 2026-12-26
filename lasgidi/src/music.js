@@ -85,10 +85,10 @@
   var SFX = {
     fare: function (ac, o, t) { osc(ac, o, 'sine', 1568, null, t, 0.08, 0.18); osc(ac, o, 'sine', 2093, null, t + 0.07, 0.16, 0.16); },
     fine: function (ac, o, t) { osc(ac, o, 'sawtooth', 160, 120, t, 0.35, 0.12); },
-    pothole: function (ac, o, t) { osc(ac, o, 'sine', 90, 40, t, 0.2, 0.7); noise(ac, o, t, 0.12, 0.25, 'lowpass', 400); },
-    crash: function (ac, o, t) { noise(ac, o, t, 0.45, 0.5, 'lowpass', 1800); osc(ac, o, 'sine', 110, 35, t, 0.3, 0.6); noise(ac, o, t + 0.05, 0.3, 0.2, 'highpass', 4000); },
+    pothole: function (ac, o, t) { osc(ac, o, 'sine', 90, 40, t, 0.2, 0.25); noise(ac, o, t, 0.12, 0.09, 'lowpass', 400); }, // a thud, level with the other sounds
+    crash: function (ac, o, t) { noise(ac, o, t, 0.45, 0.2, 'lowpass', 1800); osc(ac, o, 'sine', 110, 35, t, 0.3, 0.24); noise(ac, o, t + 0.05, 0.3, 0.08, 'highpass', 4000); },
     whistle: function (ac, o, t) { var w = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); w.frequency.value = 2900; l.frequency.value = 28; lg.gain.value = 140; l.connect(lg); lg.connect(w.frequency); env(g, t, 0.01, 0.12, 0.6); w.connect(g); g.connect(o); w.start(t); l.start(t); w.stop(t + 0.7); l.stop(t + 0.7); },
-    brake: function (ac, o, t) { noise(ac, o, t, 0.35, 0.08, 'bandpass', 3200, 6); },
+    brake: function (ac, o, t) { noise(ac, o, t, 0.35, 0.3, 'bandpass', 3200, 6); }, // a narrow squeal needs more gain to be heard
     hit: function (ac, o, t, lane) { osc(ac, o, 'triangle', hz(69 + [0, 4, 7, 12][lane || 0]), null, t, 0.09, 0.12); },
     miss: function (ac, o, t) { osc(ac, o, 'sine', 180, 150, t, 0.12, 0.1); },
     spray: function (ac, o, t) { [0, 4, 7, 12, 16].forEach(function (k, i) { osc(ac, o, 'sine', hz(81 + k), null, t + i * 0.05, 0.12, 0.09); }); },
