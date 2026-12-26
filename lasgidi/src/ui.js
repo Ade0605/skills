@@ -25,6 +25,18 @@
     } catch (e) { keepBroken(key || SAVE_KEY, code); } // a broken save: keep a copy before a new life can overwrite it
     return null;
   }
+  // The same life open in two tabs: when the other tab saves, take its newer save here, so this tab's older copy can
+  // never be saved over it (that lost the other tab's progress). A tab that is still showing the welcome screen is left alone.
+  try {
+    window.addEventListener('storage', function (e) {
+      if (!S || !e.key || e.newValue == null || e.key !== (S.challenge ? runKey(S.challenge.id) : SAVE_KEY)) return;
+      var ns = null; try { ns = L.migrate(L.deserialize(e.newValue).state); } catch (er) { return; }
+      if (!ns) return;
+      S = ns; ui.lastOnce = null;
+      if (ui.toasts && Date.now() - (ui.tabSyncAt || 0) > 60000) { ui.tabSyncAt = Date.now(); ui.toasts.push({ msg: '🔄 You played on in another tab, so this tab now shows that game.' }); }
+      render();
+    });
+  } catch (e) {}
   // A save that cannot be opened is copied to <key>.broken (on this device), so it is never silently lost.
   function keepBroken(key, code) {
     try { if (code == null) code = localStorage.getItem(key); if (code) localStorage.setItem(key + '.broken', code); } catch (e) {}
