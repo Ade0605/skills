@@ -69,7 +69,7 @@
   }
   // Returns { ok, text } with the cleaned text, or { ok: false, why }.
   function clean(text) {
-    var t0 = String(text == null ? '' : text); try { t0 = t0.normalize('NFKC').replace(/\p{Cf}/gu, ''); } catch (e) { /* old browsers */ } // full-width digits become digits; invisible joiners go
+    var t0 = String(text == null ? '' : text); try { t0 = t0.normalize('NFKC').replace(new RegExp('\\p{Cf}', 'gu'), ''); /* built at run time: as a literal, a browser without \p{} rejects the whole file before this try can catch it */ } catch (e) { /* old browsers */ } // full-width digits become digits; invisible joiners go
     var t = t0.replace(/[\u0000-\u001f\u007f​-‏‪-‮]/g, '').replace(/\s+/g, ' ').trim();
     if (!t) return { ok: false, why: 'Type a message.' };
     if (t.length > MAX) return { ok: false, why: 'Keep it under ' + MAX + ' characters.' };
