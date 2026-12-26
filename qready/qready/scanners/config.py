@@ -184,14 +184,16 @@ _CIPHER_RULES = {
 }
 
 
-def _cipher_confidence(kind: str, how: str, seclevel: int | None) -> str:
+def _cipher_confidence(kind: str, how: str, seclevel: int | None, source: str = "") -> str:
     if kind == "kRSA":  # security levels 1 and 2 keep it; level 3 removed it before this point
         return {"named": "high", "broad": "high", "possibly named": "medium"}.get(how, "low")
     if kind in ("anon", "NULL"):
         return "high" if seclevel == 0 and how in ("named", "broad") else "low"
     if kind in ("EXPORT", "DES"):
         return "low"
-    return "medium" if how == "named" else "low"  # 3DES, RC4: present only in some builds
+    # 3DES, RC4: present only in builds with weak ciphers. Naming them shows intent; MEDIUM is
+    # empty in a default OpenSSL 1.1.1 or 3.x build.
+    return "medium" if how == "named" and "MEDIUM" not in source.split("+") else "low"
 
 
 _KIND_WORDS = {"kRSA": "static RSA key exchange", "anon": "anonymous", "NULL": "unencrypted (NULL)",
@@ -216,7 +218,7 @@ def _cipher_findings(out: _Out, spec: str, line: int, tls13_only: int | None = N
             rule, algorithm, primitive = _CIPHER_RULES[kind]
             how = kinds[kind]
             why = f"{source[kind]} brings in {_KIND_WORDS[kind]} suites{_HOW[how]}. "
-            fix, confidence = why + FIX_CIPHER[kind], _cipher_confidence(kind, how, result["seclevel"])
+            fix, confidence = why + FIX_CIPHER[kind], _cipher_confidence(kind, how, result["seclevel"], source[kind])
             if tls13_only:
                 fix = (f"Line {tls13_only} allows only TLS 1.3, which does not use this list; it matters only "
                        "where another block or a default allows TLS 1.2. " + fix)

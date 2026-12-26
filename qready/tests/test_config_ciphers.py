@@ -162,8 +162,11 @@ def test_build_dependent_static_rsa_is_less_certain(tmp_path):
                                         "that have such suites.")
     found = _scan(tmp_path, "b/site.conf", "ssl_ciphers ECDHE+AESGCM:MEDIUM:!aNULL;\n")
     assert [(f.rule_id, f.confidence) for f in found] == [
-        ("qr.cfg.tls-cipher-rsa-kex", "low"), ("qr.cfg.tls-cipher-3des", "medium"),
-        ("qr.cfg.tls-cipher-rc4", "medium")]
+        ("qr.cfg.tls-cipher-rsa-kex", "low"), ("qr.cfg.tls-cipher-3des", "low"),
+        ("qr.cfg.tls-cipher-rc4", "low")]  # MEDIUM is empty in a default 1.1.1 or 3.x build
+    found = _scan(tmp_path, "c/site.conf", "ssl_ciphers ECDHE+AESGCM:DES-CBC3-SHA:!aNULL;\n")
+    assert [(f.rule_id, f.confidence) for f in found] == [
+        ("qr.cfg.tls-cipher-rsa-kex", "medium"), ("qr.cfg.tls-cipher-3des", "medium")]
 
 
 def test_tls13_only_lowers_confidence(tmp_path):
@@ -234,3 +237,22 @@ def test_agrees_with_openssl():
 def test_min_protocol_through_conf_command(tmp_path):
     (tmp_path / "a.conf").write_text("ssl_conf_command MinProtocol TLSv1;\nSSLOpenSSLConfCmd MinProtocol TLSv1.2\n")
     assert [(f.rule_id, f.line) for f in config.scan(tmp_path)] == [("qr.cfg.legacy-tls", 1)]
+
+
+def test_tls_example():
+    from pathlib import Path
+    ex = Path(__file__).resolve().parent.parent / "examples" / "tls"
+    got = {(f.path, f.line, f.rule_id, f.confidence) for f in config.scan(ex / "edge")}
+    assert got == {
+        ("nginx/gateway.conf", 8, "qr.cfg.tls-cipher-rsa-kex", "high"),
+        ("nginx/gateway.conf", 9, "qr.cfg.tls-groups", "medium"),
+        ("nginx/admin.conf", 8, "qr.cfg.tls-groups", "high"),
+        ("apache/partners.conf", 6, "qr.cfg.tls-cipher-rsa-kex", "high"),
+        ("apache/partners.conf", 6, "qr.cfg.tls-cipher-3des", "low"),
+        ("apache/partners.conf", 6, "qr.cfg.tls-cipher-rc4", "low"),
+        ("apache/partners.conf", 7, "qr.cfg.tls-groups", "medium"),
+        ("haproxy/haproxy.cfg", 12, "qr.cfg.tls-cipher-rsa-kex", "high"),
+    }
+    fixed = config.scan(ex / "edge-fixed")
+    assert {(f.rule_id, f.quantum_status, f.confidence) for f in fixed} == {
+        ("qr.cfg.tls-groups", "resistant", "high")}

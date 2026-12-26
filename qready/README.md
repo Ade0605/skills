@@ -336,10 +336,10 @@ A TLS cipher list (an OpenSSL cipher string) is read the way OpenSSL reads it, w
 | --- | --- | --- |
 | `qr.cfg.tls-cipher-rsa-kex` (RSA key exchange) | static RSA suites remain, e.g. through `HIGH`, `ALL`, `DEFAULT`, `RSA` or `AES128-GCM-SHA256`; they have no forward secrecy, so a recording can be decrypted once the server's RSA key is recovered | high; medium or low when only suites some builds have bring it in (`RC4+RSA`, `DES-CBC3-SHA`, `MEDIUM`) |
 | `qr.cfg.tls-cipher-anon`, `-null` | anonymous or unencrypted suites remain | low, because OpenSSL 1.1.0 and later refuse them at the default security level; high with `@SECLEVEL=0` |
-| `qr.cfg.tls-cipher-3des`, `-rc4` | named, or through `MEDIUM`, `ALL` or `COMPLEMENTOFDEFAULT` | medium when named or through `MEDIUM`, low through `ALL`: OpenSSL 1.1.1 and 3.x build them only with `enable-weak-ssl-ciphers` |
+| `qr.cfg.tls-cipher-3des`, `-rc4` | named, or through `MEDIUM`, `ALL` or `COMPLEMENTOFDEFAULT` | medium when named, low through `MEDIUM` or `ALL`: OpenSSL 1.1.1 and 3.x build them only with `enable-weak-ssl-ciphers`, so `MEDIUM` is empty in a default build |
 | `qr.cfg.tls-cipher-des`, `-export` | single-DES or export suites remain | low: OpenSSL removed them in 1.1.0 |
 
-The finding names the word that brings the suites in (for example "HIGH brings in static RSA key exchange suites"). If every protocol setting in the file allows only TLS 1.3, cipher findings drop to low confidence, since a block without its own setting may still allow TLS 1.2.
+The finding names the word that brings the suites in (for example "HIGH brings in static RSA key exchange suites"). `examples/tls/` has a fictional edge gateway (nginx, Apache and HAProxy) as found and after the fix. If every protocol setting in the file allows only TLS 1.3, cipher findings drop to low confidence, since a block without its own setting may still allow TLS 1.2.
 
 Where nothing is set, the result depends on the installed version. For example, OpenSSH is hybrid by default from 9.0 (with ML-KEM first from 10.0), and OpenSSL 3.5 offers X25519MLKEM768 by default. The scanner can't see the version, so it reports "unknown" at medium confidence: an SSH server config without `KexAlgorithms`, or a TLS server block without groups.
 
