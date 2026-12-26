@@ -794,7 +794,25 @@
       try { renderNow(); } catch (e3) { rendering = 0; throw e3; }
     }
     rendering = 0;
+    compactStrip();
   }
+  // Small phones: once the player scrolls down, the pinned header shrinks to one line (name, clock, cash and bank), so it
+  // no longer covers a third of the screen. The space it gives up stays as margin under it, out of sight above the
+  // content, so nothing on screen jumps. Back at the top, the full header returns.
+  var stripMQ = null;
+  function compactStrip() {
+    try {
+      var st = document.querySelector('.strip'), de = document.documentElement; if (!st) return;
+      if (!stripMQ && window.matchMedia) stripMQ = window.matchMedia('(max-width: 600px) and (max-height: 900px) and (orientation: portrait)');
+      var y = window.scrollY || 0, on = !!(stripMQ && stripMQ.matches) && (de.classList.contains('strip-compact') ? y > 40 : y > 160);
+      if (!on) { de.classList.remove('strip-compact'); st.style.marginBottom = ''; return; }
+      if (de.classList.contains('strip-compact') && st.style.marginBottom) return;
+      de.classList.remove('strip-compact'); var h0 = st.offsetHeight; de.classList.add('strip-compact'); var h1 = st.offsetHeight;
+      st.style.marginBottom = (6 + Math.max(0, h0 - h1)) + 'px';
+    } catch (e) {}
+  }
+  var stripTick = 0;
+  window.addEventListener('scroll', function () { if (stripTick) return; stripTick = requestAnimationFrame(function () { stripTick = 0; compactStrip(); }); }, { passive: true });
   function renderNow() {
     if (typeof armBack === 'function') try { armBack(); } catch (e) {}
     // Live updates re-render at any moment, so keep what the viewer is typing.
