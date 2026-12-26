@@ -4718,7 +4718,12 @@
   function bareN(v) { return N(v).replace(/ ≈.*/, ''); }
   function drawShare(cv, m) {
     var g = cv.getContext('2d'), W = cv.width, H = cv.height, tint = SHARE_TINT[m.kind] || SHARE_TINT.chapter;
-    var wrap = function (t, x, y, w, lh, max) { var words = String(t).split(' '), line = '', n = 0; for (var i = 0; i < words.length; i++) { var test = line ? line + ' ' + words[i] : words[i]; if (g.measureText(test).width > w && line) { if (++n >= (max || 9)) { line += '…'; break; } g.fillText(line, x, y); y += lh; line = words[i]; } else line = test; } if (line) g.fillText(line, x, y); return y + lh; };
+    var chars = function (t) { return window.Intl && Intl.Segmenter ? Array.from(new Intl.Segmenter().segment(t), function (q) { return q.segment; }) : Array.from(t); };
+    // A single word wider than the card (a long name with no spaces) is broken into pieces that fit.
+    var pieces = function (word, w) { if (g.measureText(word).width <= w) return [word]; var out = [], cur = ''; chars(word).forEach(function (c) { if (cur && g.measureText(cur + c).width > w) { out.push(cur); cur = c; } else cur += c; }); if (cur) out.push(cur); return out; };
+    // Cut text to a width with an ellipsis.
+    var fit = function (t, w) { if (g.measureText(t).width <= w) return t; var cs = chars(t); while (cs.length > 1 && g.measureText(cs.join('') + '…').width > w) cs.pop(); return cs.join('') + '…'; };
+    var wrap = function (t, x, y, w, lh, max) { var words = [].concat.apply([], String(t).split(' ').map(function (wd) { return pieces(wd, w); })), line = '', n = 0; for (var i = 0; i < words.length; i++) { var test = line ? line + ' ' + words[i] : words[i]; if (g.measureText(test).width > w && line) { if (++n >= (max || 9)) { line += '…'; break; } g.fillText(line, x, y); y += lh; line = words[i]; } else line = test; } if (line) g.fillText(line, x, y); return y + lh; };
     var gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, tint[0]); gr.addColorStop(1, tint[1]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
     g.fillStyle = 'rgba(255,255,255,.07)'; for (var i = 0; i < 9; i++) { g.beginPath(); g.arc(W * (i % 3) / 2, H * Math.floor(i / 3) / 2, 90 + i * 11, 0, Math.PI * 2); g.fill(); }
     g.fillStyle = 'rgba(10,10,14,.84)'; if (g.roundRect) { g.beginPath(); g.roundRect(26, 26, W - 52, H - 52, 26); g.fill(); } else g.fillRect(26, 26, W - 52, H - 52);
@@ -4733,7 +4738,8 @@
     g.fillStyle = 'rgba(255,255,255,.82)'; g.font = '500 18px "Plus Jakarta Sans", sans-serif'; y += 8;
     (m.lines || []).forEach(function (l) { if (y < H - 150) y = wrap(l, 54, y, W - 108, 26, 2) + 4; });
     g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(54, H - 120, W - 108, 1);
-    g.fillStyle = '#fff'; g.font = '800 20px "Plus Jakarta Sans", sans-serif'; g.fillText(S.name.slice(0, 24), 54, H - 84);
+    g.font = '800 16px "Plus Jakarta Sans", sans-serif'; var playW = g.measureText('Play Lasgidi').width;
+    g.fillStyle = '#fff'; g.font = '800 20px "Plus Jakarta Sans", sans-serif'; g.fillText(fit(S.name.slice(0, 24), W - 108 - playW - 16), 54, H - 84);
     g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '600 15px "Plus Jakarta Sans", sans-serif'; g.fillText(shareDate() + ' · Lagos time', 54, H - 60);
     g.fillStyle = '#f2b600'; g.font = '800 16px "Plus Jakarta Sans", sans-serif'; g.textAlign = 'right'; g.fillText('Play Lasgidi', W - 54, H - 84); g.textAlign = 'left';
   }
