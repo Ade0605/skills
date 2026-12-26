@@ -1970,3 +1970,9 @@ html.strip-compact .strip .chips, html.strip-compact .strip .feed-btn, html.stri
 html.strip-compact .strip-in { padding-block: 5px; flex-wrap: nowrap; }
 html.strip-compact .strip .brand { font-size: 18px; }
 html.strip-compact .strip .clock b { white-space: nowrap; font-size: 16px; }
+/* Narrow phones: the compact bar keeps the clock and the money (big balances must fit); the wordmark and week return at the top. */
+@media (max-width: 420px) {
+  html.strip-compact .strip .brand, html.strip-compact .strip .clock span { display: none; }
+  html.strip-compact .strip .wallet { gap: 10px; }
+  html.strip-compact .strip .wallet b { font-size: 15px; }
+}
