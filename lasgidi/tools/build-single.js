@@ -8,7 +8,8 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const html = read('index.html');
-const fonts = html.match(/<link rel="stylesheet" href="https:\/\/fonts[^>]+>/)[0];
+// The website loads the fonts without blocking the first paint (media="print", switched on by src/boot.js); this build has no boot.js, so it keeps a plain link.
+const fonts = html.match(/<link rel="stylesheet" href="https:\/\/fonts[^>]+>/)[0].replace(' media="print" id="gfonts"', '');
 // The body up to the first script: the loading screen. Head scripts (src/move.js) are website-only; the
 // stylesheet links and comments that sit after the loading screen are dropped, since the CSS is inlined below.
 const body = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script', html.indexOf('<body>'))).replace(/<!--[\s\S]*?-->/g, '').replace(/<link[^>]*>/g, '');

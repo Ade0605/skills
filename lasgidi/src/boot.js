@@ -3,6 +3,14 @@
    there, something stopped the game (a very old browser, a blocked or broken download), so say so and offer a reload
    instead of leaving the player looking at "Loading Lagos..." forever. */
 (function () {
+  // Web fonts load in the background: the game draws at once in the system fonts and switches when Google's arrive,
+  // instead of staying blank on a slow connection (index.html marks the link media="print" so it does not block).
+  var hookFonts = function () {
+    var gf = document.getElementById('gfonts'); if (!gf || gf.media === 'all') return;
+    var on = function () { gf.media = 'all'; }; if (gf.sheet) on(); else { gf.addEventListener('load', on); gf.addEventListener('error', on); }
+  };
+  hookFonts(); document.addEventListener('DOMContentLoaded', hookFonts); // this script runs in the head, before the link exists
+
   // iPhone and iPad Safari zoom the whole page in when a text box with text under 16px is tapped, and stay zoomed.
   // maximum-scale stops that auto-zoom there; iOS still lets players pinch-zoom (it ignores the limit for pinching).
   // Only for iOS: on Android it would block pinch-zoom, and Android does not auto-zoom anyway.
