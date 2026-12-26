@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lasgidi</title>
+<meta name="description" content="Lasgidi: a free Lagos life simulator that runs on any phone, even offline. If you can make it in Lagos, you can make it anywhere.">
+<!-- Security policy for the website: scripts only from this site, no plugins or frames, and online calls only to the
+     game's Supabase project. Inline style attributes are allowed because the game builds its screens from HTML strings. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#f2b600">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="canonical" href="https://lasgidiapp.pages.dev/">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Lasgidi">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!-- Link previews (WhatsApp, X, Facebook, iMessage, Slack) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lasgidi">
+<meta property="og:title" content="Lasgidi: make it in Lagos">
+<meta property="og:description" content="A free Lagos life game for any phone. Work, hustle, pay rent every Saturday, and play with friends.">
+<meta property="og:url" content="https://lasgidiapp.pages.dev/">
+<meta property="og:image" content="https://lasgidiapp.pages.dev/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="LASGIDI: Make it in Lagos. One week of rent at a time.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="src/move.js"></script>
+<script src="src/boot.js"></script>
+<style>/* Loading screen: shown instantly while the game downloads; the game replaces it. */
+.boot{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#f2b600;color:#1a1500;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.boot-logo{font:900 clamp(40px,13vw,76px)/1 "Bungee","Arial Black",Impact,sans-serif;letter-spacing:.02em}
+.boot-road{display:flex;gap:10px}.boot-road span{width:14px;height:14px;border-radius:50%;background:#1a1500;animation:boot-b 1s ease-in-out infinite}
+.boot-road span:nth-child(2){animation-delay:.15s}.boot-road span:nth-child(3){animation-delay:.3s}
+@keyframes boot-b{0%,100%{transform:translateY(0);opacity:.35}50%{transform:translateY(-8px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.boot-road span{animation:none;opacity:.7}}
+.boot-btn{margin-top:4px;padding:12px 28px;border:0;border-radius:999px;background:#1a1500;color:#f2b600;font:800 16px system-ui,sans-serif;cursor:pointer}.boot-err{max-width:320px;font-size:12px;opacity:.7;word-break:break-word}
+.boot-msg{margin:0;font-weight:800;font-size:18px}.boot-tip{margin:0;max-width:300px;font-size:14px;opacity:.8}
+</style>
+</head>
+<body>
+<div id="app"><div class="boot" role="status" aria-live="polite"><div class="boot-logo">LASGIDI</div><div class="boot-road" aria-hidden="true"><span></span><span></span><span></span></div><p class="boot-msg">Loading Lagos&hellip;</p><p class="boot-tip">First visit takes a moment on slow data. After that, it opens instantly, even offline.</p></div><noscript><p class="boot-msg">Lasgidi needs JavaScript to run.</p></noscript></div>
+<!-- Stylesheets sit after the loading screen so it paints at once; the scripts below still wait for them. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Bungee&family=IBM+Plex+Mono:wght@500;600&display=swap" media="print" id="gfonts">
+<link rel="stylesheet" href="src/styles.css">
+<script src="src/data.js"></script>
+<script src="src/engine.js"></script>
+<script src="src/icons.js"></script>
+<script src="src/playground.js"></script>
+<script src="src/gl3d.js"></script>
+<script src="src/music.js"></script>
+<script src="src/interior.js"></script>
+<script src="src/home3d.js"></script>
+<script src="src/avatar.js"></script>
+<script src="src/avatar3d.js"></script>
+<script src="src/models3d.js"></script>
+<script src="src/road3d.js"></script>
+<script src="src/boards.js"></script>
+<script src="src/images.js"></script>
+<script src="src/danfo.js"></script>
+<script src="src/danceoff.js"></script>
+<script src="src/hawker.js"></script>
+<script src="src/bole.js"></script>
+<script src="src/quiz.js"></script>
+<script src="src/gov.js"></script>
+<script src="src/chat.js"></script>
+<script src="src/cruise.js"></script>
+<script src="src/cruise3d.js"></script>
+<script src="src/airport.js"></script>
+<script src="src/airport3d.js"></script>
+<script src="src/city3d.js"></script>
+<script src="src/ride3d.js"></script>
+<script src="src/games3d.js"></script>
+<script src="src/hall3d.js"></script>
+<script src="src/venue.js"></script>
+<script src="src/arcade.js"></script>
+<script src="src/street3d.js"></script>
+<script src="src/online-config.js"></script>
+<script src="src/claude-shim.js"></script>
+<script src="src/ui.js"></script>
+</body>
+</html>
