@@ -1752,7 +1752,7 @@
     return '<header class="strip' + (rdecNow() ? ' festive' : '') + '"><div class="strip-in">' +
       '<div class="brand">' + brandWord() + '</div>' +
       '<div class="clock"><b>' + L.clockLabel(S) + '</b><span>' + 'Week ' + (L.week(S) + 1) + '</span></div>' +
-      '<div class="live-users" title="Players to date, and people in the game right now"><span>👥 <b>' + fmtCount(Math.max(1, pc.total)) + '</b> player' + (Math.max(1, pc.total) === 1 ? '' : 's') + ' to date</span><span><i class="dot-live"></i> <b>' + fmtCount(Math.max(1, pc.now)) + '</b> live now</span></div>' +
+      '<div class="live-users" title="Players to date, and people in the game right now"><span>👥 <b>' + fmtCount(Math.max(1, pc.total)) + '</b> player' + (Math.max(1, pc.total) === 1 ? '' : 's') + ' to date</span>' + (navigator.onLine === false ? '<span class="net-off" title="No internet: chat and other players come back when you reconnect. Your game keeps saving on this device.">📴 Offline · game still saves</span>' : '<span><i class="dot-live"></i> <b>' + fmtCount(Math.max(1, pc.now)) + '</b> live now</span>') + '</div>' +
       (S.challenge ? '' : '<button type="button" class="chip chip-btn wk-btn" id="wk-btn" data-wplay="1" title="Weekly Lagos: everyone plays the same week">🏁 Weekly Lagos</button>') +
       (isTouch() ? '<div class="chips-dd' + (ui.chipsOpen ? ' open' : '') + '"><button type="button" class="chip chip-btn" id="chips-dd" data-chipsdd="1" aria-expanded="' + !!ui.chipsOpen + '">' + (S.power ? '💡' : '🕯️') + ' ' + (S.rentRate ? 'Rent ' + dur(L.minutesUntilRent(S)) : 'Status') + ' ' + (ui.chipsOpen ? '▴' : '▾') + '</button><div class="chips">' + chips.join('') + '</div></div>' : '<div class="chips">' + chips.join('') + '</div>') +
       '<button class="chip chip-btn feed-btn" id="feed-btn" data-tab="phone" data-app="feed" aria-label="Lasgidi feed: what is happening now" title="Lasgidi feed">🌍 Feed' + ((online.spaces || []).length ? ' <i class="dot-live"></i>' : '') + '</button>' +
@@ -7609,6 +7609,8 @@
     // At Home with nothing open: no guard now, so the next Back leaves the game (or closes the installed app).
     backTop = true; try { save(); } catch (e) {} ui.toasts.push({ msg: 'Press back again to leave Lasgidi. Your game is saved.', ok: true }); renderToasts();
   });
+  // Losing or regaining the internet redraws the top bar, so "live now" never shows while offline.
+  try { window.addEventListener('offline', function () { if (S) render(); }); window.addEventListener('online', function () { if (S) render(); }); } catch (e) {}
   // Escape closes the welcome card and the letter-found screen.
   document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || mini) return; if (ui.huntFound) { ui.huntFound = null; render(); } else if (ui.welcome) { ui.welcome = false; ui.confirmSignout = false; ui.flash = ''; render(); } });
   document.addEventListener('keydown', function (e) {
