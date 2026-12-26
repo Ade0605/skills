@@ -4740,7 +4740,7 @@
   function shareMoment(m, host) {
     var old = document.getElementById('share-overlay'); if (old) old.remove();
     var ov = document.createElement('div'); ov.id = 'share-overlay'; ov.className = 'scrim share-scrim'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Share card');
-    var cap = m.caption + ' #Lasgidi';
+    var cap = withLink(m.caption + ' #Lasgidi');
     ov.innerHTML = '<div class="sheet share-sheet" tabindex="-1"><div class="inline" style="justify-content:space-between"><b>📸 Share card</b><button class="btn sm ghost" id="share-close">Close</button></div>' +
       '<canvas id="share-canvas" width="540" height="675" role="img" aria-label="' + esc(m.label + ': ' + m.title + (m.big ? ', ' + m.big : '')) + '"></canvas>' +
       '<p class="sharetext" id="share-cap">' + esc(cap) + '</p><div class="inline"><button class="btn go" id="share-save">⬇ Save picture</button><button class="btn" id="share-copy">Copy caption</button>' +
@@ -4752,7 +4752,7 @@
     ov.addEventListener('click', function (e) {
       e.stopPropagation();
       if (e.target.id === 'share-close' || e.target === ov) { ov.remove(); return; }
-      if (e.target.id === 'share-copy') { try { navigator.clipboard.writeText(cap).then(function () { say('Caption copied.'); }, function () { say('Select the caption above to copy it.'); }); } catch (x) { say('Select the caption above to copy it.'); } return; }
+      if (e.target.id === 'share-copy') { copyText(cap, function () { say('Caption copied.'); }, function () { say('Select the caption above to copy it.'); }); return; }
       if (e.target.id === 'share-save' || e.target.id === 'share-send') {
         var send = e.target.id === 'share-send';
         cv.toBlob(function (blob) {
@@ -5240,8 +5240,25 @@
     }).join('') + '</div>';
   }
 
+  // Every shared message ends with the game's address, so a friend who gets it can find the game.
+  var SITE_URL = 'https://lasgidiapp.pages.dev/';
+  // Copy text for any Copy button. Some in-app browsers and frames refuse the clipboard: then try the older copy
+  // command through a hidden box, and only call fail() if that does not work either.
+  function copyText(text, ok, fail) {
+    var legacy = function () {
+      var prev = document.activeElement, ta = document.createElement('textarea'), done = false;
+      ta.value = text; ta.setAttribute('readonly', ''); ta.setAttribute('aria-hidden', 'true'); ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none';
+      document.body.appendChild(ta);
+      try { ta.select(); ta.setSelectionRange(0, text.length); done = !!(document.execCommand && document.execCommand('copy')); } catch (e) {}
+      ta.remove(); try { if (prev && prev.focus) prev.focus(); } catch (e) {}
+      (done ? ok : fail)();
+    };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(ok, legacy); return; } } catch (e) {}
+    legacy();
+  }
+  function withLink(t) { return t + ' ' + SITE_URL; }
   function shareBlock() {
-    var text = L.shareText(S), enc = encodeURIComponent(text);
+    var text = withLink(L.shareText(S)), enc = encodeURIComponent(text);
     return '<div class="share"><p class="sharetext" id="share-text">' + esc(text) + '</p><div class="inline">' +
       '<button class="btn sm" id="copy-share" data-copyshare="1">Copy</button>' + '<button class="btn sm go" id="life-card" data-lifecard="1">📸 Life card</button>' +
       '<a class="btn sm ghost" href="https://x.com/intent/post?text=' + enc + '" target="_blank" rel="noopener">Post on X</a>' +
@@ -6239,7 +6256,7 @@
     var st = liveStats(), text = '📈 Lasgidi live: ' + st.now.toLocaleString('en') + ' playing now · ' + st.total.toLocaleString('en') + ' players to date · ' + st.today.toLocaleString('en') + ' visits today · ' + st.all.toLocaleString('en') + ' visits all time. Make it in Lagos: https://lasgidiapp.pages.dev/';
     var done = function (m) { ui.toasts.push({ msg: m, ok: true }); renderToasts(); };
     try { if (navigator.share) { navigator.share({ text: text }).then(function () { done('Shared.'); }, function () {}); return; } } catch (e) {}
-    try { navigator.clipboard.writeText(text).then(function () { done('Copied: paste it anywhere.'); }, function () { done(text); }); } catch (e) { done(text); }
+    copyText(text, function () { done('Copied: paste it anywhere.'); }, function () { done(text); });
   }
   function ownerView() {
     var q0 = function (a) { return (a || []).length; };
@@ -7418,7 +7435,7 @@
       ui.huntListenUntil = Date.now() + 45000; syncMusic(); setTimeout(syncMusic, 45500);
       ui.toasts.push({ msg: '🎧 Now playing ' + huntNow().title + ' by ' + huntNow().artist + ' (in the game).', ok: true }); renderToasts(); return;
     }
-    if (ds.copytext) { var ct = ds.copytext; try { navigator.clipboard.writeText(ct).then(function () { ui.toasts.push({ msg: 'Copied.', ok: true }); renderToasts(); }, function () {}); } catch (e) {} return; }
+    if (ds.copytext) { var ct = ds.copytext; copyText(ct, function () { ui.toasts.push({ msg: 'Copied.', ok: true }); renderToasts(); }, function () { ui.toasts.push({ msg: 'Copy it by hand: ' + ct, ok: false }); renderToasts(); }); return; }
     if (ds.shopadult) { ui.shopAdult = !!t.checked; render(); return; }
     if (ds.shopbuy) { var sb = ds.shopbuy.split(':'); shopBuy(sb[0], sb[1]); return; }
     if (ds.shopequip != null && t.hasAttribute('data-shopequip')) { var qk = ds.shopequip.split(':'), qc = online.shop && online.shop.catalog[qk[1]]; if (!qk[1] || (qc && qc.kind === qk[0] && ownedItem(qk[1]))) setWear(qk[0], qk[1] || null); render(); return; }
@@ -7439,7 +7456,7 @@
     if (ds.closechat) { ui.chatWith = null; ui.chatWhy = ''; render(); return; }
     if (ds.chatq != null && t.hasAttribute('data-chatq')) { sendChat(ui.chatWith, CH.QUICK[+ds.chatq]); return; }
     if (ds.chatsend) { var ci = document.getElementById('chat-in'); sendChat(ds.chatsend, ci ? ci.value : ''); return; }
-    if (ds.copyid) { var cid = online.me || '', ok0 = function () { ui.toasts.push({ msg: 'Player id copied.', ok: true }); renderToasts(); }; try { navigator.clipboard.writeText(cid).then(ok0, function () { ui.toasts.push({ msg: 'Copy it by hand: ' + cid, ok: false }); renderToasts(); }); } catch (e) { ui.toasts.push({ msg: 'Copy it by hand: ' + cid, ok: false }); renderToasts(); } return; }
+    if (ds.copyid) { var cid = online.me || '', ok0 = function () { ui.toasts.push({ msg: 'Player id copied.', ok: true }); renderToasts(); }; copyText(cid, ok0, function () { ui.toasts.push({ msg: 'Copy it by hand: ' + cid, ok: false }); renderToasts(); }); return; }
     if (ds.chatmute) { if (online.muted[ds.chatmute]) delete online.muted[ds.chatmute]; else online.muted[ds.chatmute] = 1; try { localStorage.setItem('lasgidi.muted.v1', JSON.stringify(online.muted)); } catch (e) {} render(); return; }
     if (ds.deptab) { ui.depTab = ds.deptab; render(); return; }
     if (ds.depcity) { ui.depCity = ds.depcity; render(); return; }
@@ -7448,7 +7465,7 @@
     if (ds.flyclass) { var fq = ds.flyclass.split(':'); var f0 = S.loc, t0 = S.t; run(function () { var r = L.flyClass(S, fq[0], fq[1], fq[2] === '1'); if (r.ok) { ui.sel = null; ui.place = null; showRide(f0, S.loc, 'flight', t0); } return r; }, 'travel'); return; }
     if (ds.flyjet) { var fj = ds.flyjet.split(':'); var f1 = S.loc, t1 = S.t; run(function () { var r = L.flyJet(S, fj[0], fj[1] === '1'); if (r.ok) { ui.sel = null; ui.place = null; showRide(f1, S.loc, 'jet', t1); } return r; }, 'travel'); return; }
     if (ds.chopper) { var cp = ds.chopper; var f2 = S.loc, t2 = S.t; run(function () { var r = L.chopperTo(S, cp); if (r.ok) { ui.sel = null; ui.place = cp; showRide(f2, S.loc, 'heli', t2); } return r; }, 'travel'); return; }
-    if (ds.shareplace) { var spl = D.PLACES.filter(function (p) { return p.id === ds.shareplace; })[0], stx = 'Meet me at ' + spl.name + ', ' + D.DISTRICTS[spl.district].name + ' in Lasgidi.'; try { navigator.clipboard.writeText(stx).then(function () { t.textContent = '✅ Copied'; }, function () { t.textContent = stx; }); } catch (e) { t.textContent = stx; } return; }
+    if (ds.shareplace) { var spl = D.PLACES.filter(function (p) { return p.id === ds.shareplace; })[0], stx = 'Meet me at ' + spl.name + ', ' + D.DISTRICTS[spl.district].name + ' in Lasgidi. ' + SITE_URL; copyText(stx, function () { t.textContent = '✅ Copied'; }, function () { t.textContent = stx; }); return; }
     if (ds.govtab) { ui.govTab = ds.govtab; online.govStatus = ''; ui.raceQ = ''; render(); return; }
     if (ds.govmotto != null) { ui.govMotto = +ds.govmotto; render(); return; }
     if (ds.govplank) { var pl0 = (ui.govPlanks || (govState(townWeek()).n.candidates.filter(function (c) { return c.id === online.me; })[0] || { planks: [] }).planks).slice(), pi0 = pl0.indexOf(ds.govplank); if (pi0 >= 0) pl0.splice(pi0, 1); else if (pl0.length < 3) pl0.push(ds.govplank); ui.govPlanks = pl0; render(); return; }
@@ -7531,10 +7548,8 @@
     if (ds.storyshare) { saveStory(true); return; }
     if (ds.repok) { S.reportSeen = S.report.w; save(); render(); return; }
     if (ds.copyshare) {
-      var txt = L.shareText(S);
-      try {
-        navigator.clipboard.writeText(txt).then(function () { t.textContent = 'Copied'; }, function () { selectText('share-text'); });
-      } catch (err) { selectText('share-text'); }
+      var txt = withLink(L.shareText(S));
+      copyText(txt, function () { t.textContent = 'Copied'; }, function () { selectText('share-text'); });
       return;
     }
     // Sign out: there is no password account, so signing out copies your save code and then clears this device
