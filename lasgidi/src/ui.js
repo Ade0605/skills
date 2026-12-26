@@ -162,6 +162,8 @@
       mallet(1047, 0, 0.11); mallet(1568, 0.09, 0.12); tone(2093, 0.2, 0.25, 'sine', 0.025);
     },
     debit: function () { tone(440, 0, 0.18, 'triangle', 0.08); },
+    // A soft tap when a scene or the arcade opens.
+    tap: function () { tone(1400, 0, 0.05, 'triangle', 0.07); tone(700, 0.01, 0.06, 'sine', 0.05); },
     horn: function () { tone(370, 0, 0.12, 'square', 0.05); tone(370, 0.17, 0.2, 'square', 0.05); },
     // The train: a deep two-note air horn as it pulls away, then the wheels clicking over the rail joints.
     trainHorn: function () { [[311, 0, 0.55], [370, 0, 0.55], [277, 0.7, 0.9], [330, 0.7, 0.9]].forEach(function (h) { tone(h[0], h[1], h[2], 'sawtooth', 0.035); tone(h[0] * 2, h[1], h[2], 'triangle', 0.012); }); },
