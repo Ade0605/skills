@@ -20,7 +20,7 @@ const byCity = {}; D.PLACES.forEach((p) => { const c = cityOf(p.district); (byCi
 const stats = [['Cities', Object.keys(D.CITIES).length], ['Places', D.PLACES.length], ['Careers', Object.keys(D.CAREERS).length], ['Things to do', acts.size], ['Homes', Object.keys(D.HOMES).filter((k) => !D.HOMES[k].hidden).length], ['Vehicles, boats and jets', Object.keys(D.VEHICLES).length]];
 
 const sec = (id, title, body, note) => `<section id="${id}"><h2>${esc(title)}</h2>${note ? `<p class="note">${esc(note)}</p>` : ''}${body}</section>`;
-const table = (head, rows) => `<div class="tw"><table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const table = (head, rows) => `<div class="tw"><table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td data-label="${esc(head[i] || '')}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
 const parts = [];
 parts.push(sec('cities', 'Cities and places', Object.keys(D.CITIES).map((c) => `<details${c === 'lagos' ? ' open' : ''}><summary>${esc(cityName(c))} · ${(byCity[c] || []).length} places</summary><ul class="cols">${(byCity[c] || []).map((p) => `<li>${esc(p.icon || '📍')} ${esc(p.name)} <small>${esc((D.DISTRICTS[p.district] || {}).name || '')}</small></li>`).join('')}</ul></details>`).join(''), 'Every place you can walk into, by city. Real landmarks keep their names; businesses have made-up ones.'));
@@ -51,6 +51,8 @@ main{max-width:980px;margin:0 auto;padding:16px}nav{display:flex;flex-wrap:wrap;
 section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:14px 0}h2{margin:0 0 6px;font-size:20px}.note{color:var(--muted);margin:0 0 10px}
 details{border-top:1px solid var(--line);padding:6px 0}summary{cursor:pointer;font-weight:700}.cols{columns:3 220px;padding-left:18px}.cols li{break-inside:avoid}small{color:var(--muted)}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:6px 0 10px;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+/* Phones: a table too wide for the screen (marked by the script at the end) becomes cards: each row a card, each value under a small column label (a squeezed table had tall empty rows and hid columns off to the side). */
+@media (max-width:600px){.tw.stack table,.tw.stack tbody,.tw.stack tr,.tw.stack td{display:block;width:auto}.tw.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.tw.stack tr{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 8px;background:var(--card)}.tw.stack td{border:0;padding:3px 0}.tw.stack td:first-child{font-weight:700;font-size:15px}.tw.stack td:not(:first-child)::before{content:attr(data-label);display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}.tw.stack td:empty{display:none}}
 .cta{display:inline-block;background:#17181a;color:#fff;border-radius:999px;padding:10px 18px;font-weight:800;text-decoration:none;margin-top:10px}
 input{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit}
 </style></head><body><header><h1>Lasgidi game guide</h1><p>Everything in the game, straight from its data. Updated every time the game is.</p><a class="cta" href="./">▶ Play Lasgidi free</a></header>
@@ -60,6 +62,7 @@ input{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--lin
 ${parts.join('\n')}
 <p class="note">Lasgidi is a free game. All business, brand, station and person names are made up.</p></main>
 <script>document.getElementById('q').addEventListener('input',function(e){var q=e.target.value.trim().toLowerCase();document.querySelectorAll('section li, section tbody tr').forEach(function(el){el.style.display=!q||el.textContent.toLowerCase().indexOf(q)>=0?'':'none';});document.querySelectorAll('details').forEach(function(d){if(q)d.open=true;});});</script>
+<script>/* Only tables that do not fit the screen become cards: short ones stay tables. Re-checked when the screen turns. */(function(){var w=document.querySelectorAll('.tw'),t;function fit(){w.forEach(function(d){d.classList.remove('stack');});w.forEach(function(d){if(innerWidth<=600&&d.scrollWidth>d.clientWidth+4)d.classList.add('stack');});}fit();addEventListener('resize',function(){clearTimeout(t);t=setTimeout(fit,150);});})();</script>
 </body></html>`;
 fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, html);
 console.log('Wrote ' + out + ' (' + Math.round(html.length / 1024) + ' KB): ' + stats.map((s) => s[1] + ' ' + s[0].toLowerCase()).join(', '));
