@@ -256,3 +256,51 @@ def test_tls_example():
     fixed = config.scan(ex / "edge-fixed")
     assert {(f.rule_id, f.quantum_status, f.confidence) for f in fixed} == {
         ("qr.cfg.tls-groups", "resistant", "high")}
+
+
+def _tree(tmp_path, files):
+    for name, text in files.items():
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text)
+    return sorted((f.path, f.line, f.confidence) for f in config.scan(tmp_path)
+                  if f.rule_id == "qr.cfg.tls-ciphers-default")
+
+
+SITE = "server {\n    listen 80;\n    listen 443 ssl;\n    ssl_certificate /etc/ssl/a.crt;\n}\n"
+
+
+def test_nginx_default_cipher_list(tmp_path):
+    # No ssl_ciphers anywhere: nginx's built-in HIGH:!aNULL:!MD5 applies, and it allows static RSA.
+    assert _tree(tmp_path / "a", {"sites/a.conf": SITE}) == [("sites/a.conf", 3, "medium")]
+    (f,) = [f for f in config.scan(tmp_path / "a") if f.rule_id == "qr.cfg.tls-ciphers-default"]
+    assert (f.algorithm, f.primitive, f.quantum_status) == ("RSA key exchange", "pke", "broken")
+    assert "HIGH:!aNULL:!MD5" in f.fix_hint and "dismiss" in f.fix_hint
+    # A list in the same file, in nginx.conf at the top, or in the same top-level folder covers it.
+    assert _tree(tmp_path / "b", {"a.conf": SITE.replace("}", "ssl_ciphers ECDHE+AESGCM;\n}")}) == []
+    assert _tree(tmp_path / "c", {"nginx.conf": "http {\n ssl_ciphers HIGH:!kRSA;\n}\n", "sites/a.conf": SITE}) == []
+    assert _tree(tmp_path / "d", {"sites/tls.conf": "ssl_ciphers HIGH:!kRSA;\n", "sites/a.conf": SITE}) == []
+    assert _tree(tmp_path / "e", {"a.conf": SITE + "ssl_conf_command CipherString ECDHE+AESGCM;\n"}) == []
+    # A list in another top-level folder does not; nor does a proxy (client-side) list.
+    assert _tree(tmp_path / "f", {"other/tls.conf": "ssl_ciphers HIGH:!kRSA;\n", "sites/a.conf": SITE}) == [
+        ("sites/a.conf", 3, "medium")]
+    assert _tree(tmp_path / "g", {"a.conf": SITE + "proxy_ssl_ciphers ECDHE+AESGCM;\n"}) == [("a.conf", 3, "medium")]
+    # TLS 1.3 only, Apache (its default is the TLS library's, not nginx's) and HAProxy stay quiet.
+    assert _tree(tmp_path / "h", {"a.conf": SITE + "ssl_protocols TLSv1.3;\n"}) == []
+    assert _tree(tmp_path / "i", {"a.conf": "<VirtualHost *:443>\nSSLEngine on\nSSLCertificateFile /x.crt\n"
+                                            "</VirtualHost>\n"}) == []
+    assert _tree(tmp_path / "j", {"h.cfg": "frontend f\n    bind :443 ssl crt /x.pem\n"}) == []
+
+
+def test_nginx_default_per_file_and_apache_listen(tmp_path):
+    a = tmp_path / "a.conf"
+    a.write_text(SITE.replace("}", "ssl_ciphers ECDHE+AESGCM;\n}"))
+    assert not [f for f in config.scan_file(tmp_path, a) if f.rule_id == "qr.cfg.tls-ciphers-default"]
+    # Apache's Listen takes any protocol word; "ssl" there is not an nginx server.
+    assert _tree(tmp_path / "k", {"a.conf": "Listen 8443 ssl\n<VirtualHost *:8443>\nSSLEngine on\n"
+                                            "</VirtualHost>\n"}) == []
+
+
+def test_a_listen_ssl_line_alone_is_read(tmp_path):
+    only_listen = "http {\n    server {\n        listen *:443 default_server ssl;\n    }\n}\n"
+    assert _tree(tmp_path / "a", {"foo.conf": only_listen}) == [("foo.conf", 3, "medium")]
+    assert _tree(tmp_path / "b", {"foo.conf": only_listen.replace(" ssl;", ";") + "# listen 443 ssl;\n"}) == []

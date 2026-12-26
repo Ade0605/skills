@@ -74,6 +74,7 @@ def checksum(blob):
 NGINX_V1 = '''server {
     listen 443 ssl;
     ssl_protocols TLSv1.2;
+    ssl_ciphers ECDHE+AESGCM:ECDHE+CHACHA20;
     ssl_ecdh_curve prime256v1;
 }
 '''

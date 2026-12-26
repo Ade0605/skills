@@ -10,7 +10,7 @@ def _by_place():
 
 
 def test_expected_findings_and_nothing_else():
-    got = {(p, line, f.rule_id, f.quantum_status, f.confidence) for (p, line), f in _by_place().items()}
+    got = {(f.path, f.line, f.rule_id, f.quantum_status, f.confidence) for f in config.scan(FIXTURES)}
     assert got == {
         ("etc/ssh/sshd_config", 3, "qr.cfg.ssh-hostkey", "broken", "high"),
         ("etc/ssh/sshd_config", 4, "qr.cfg.ssh-hostkey", "broken", "high"),
@@ -26,6 +26,10 @@ def test_expected_findings_and_nothing_else():
         ("nginx/site.conf", 5, "qr.cfg.tls-groups", "broken", "high"),
         ("nginx/pq.conf", 5, "qr.cfg.tls-groups", "resistant", "medium"),
         ("legacy-site/default.conf", 2, "qr.cfg.tls-groups-default", "unknown", "medium"),
+        # nginx TLS servers with no ssl_ciphers anywhere in their folder: nginx's default allows static RSA
+        ("legacy-site/default.conf", 2, "qr.cfg.tls-ciphers-default", "broken", "medium"),
+        ("nginx/site.conf", 2, "qr.cfg.tls-ciphers-default", "broken", "medium"),
+        ("split/tls/certificate_files.conf", 1, "qr.cfg.tls-ciphers-default", "broken", "medium"),
         ("apache/ssl.conf", 4, "qr.cfg.legacy-tls", "broken", "high"),
         ("apache/ssl.conf", 5, "qr.cfg.tls-groups", "resistant", "high"),
         ("openssl/openssl.cnf", 3, "qr.cfg.tls-groups", "resistant", "high"),

@@ -27,6 +27,13 @@ FIX_SSH_KEX = ("Add mlkem768x25519-sha256 to KexAlgorithms, first in client conf
 FIX_SSH_DEFAULT = ("Key exchange is left to the OpenSSH default, which is hybrid post-quantum from 9.0 "
                    "(sntrup761x25519) and uses ML-KEM (mlkem768x25519-sha256) first from 10.0. Before 9.0 "
                    "the default is classical. Confirm the installed version, or set KexAlgorithms explicitly.")
+FIX_NGINX_DEFAULT_CIPHERS = (
+    "No ssl_ciphers is set, so nginx uses its built-in default HIGH:!aNULL:!MD5 (NGX_DEFAULT_CIPHERS in "
+    "its source), which allows static RSA key exchange in TLS 1.2: no forward secrecy, so whoever records "
+    "such sessions and later recovers the server's RSA key, with a quantum computer or a leak, can decrypt "
+    "them. Some distribution packages change this default, and a list set in a file outside this scan "
+    "applies too: if so, dismiss this finding. Otherwise set ssl_ciphers ECDHE+AESGCM:ECDHE+CHACHA20 and "
+    "offer TLS 1.3 with X25519MLKEM768.")
 FIX_TLS_DEFAULT = ("Key exchange groups are left to the TLS library default: OpenSSL offers X25519MLKEM768 "
                    "by default only from 3.5. Confirm the version, or set the groups explicitly.")
 FIX_FALLBACK = "Hybrid post-quantum exchange is offered, but a classical-only fallback is still allowed: remove it once all peers support the hybrid."
@@ -65,6 +72,7 @@ class _Out:
         self.digest = sha384_hex(raw)
         self.lines = text.split("\n")
         self.items: list[Finding] = []
+        self.sets_server_ciphers = False  # an nginx/Apache/OpenSSL server cipher list, weak or not
 
     def add(self, rule_id, algorithm, primitive, status, params, line, fix, confidence="high"):
         snippet = self.lines[line - 1].strip() if line and self.snippets else None
@@ -277,6 +285,7 @@ _TLS_ON = {"ssl_certificate", "sslcertificatefile", "listen"}
 
 def _scan_tls(out: _Out, text: str):
     groups_set, first_tls_line = False, None
+    apache, nginx_line = False, None
     cipher_lines: list[tuple[int, str]] = []
     protocol_rules: list[tuple[int, bool]] = []
     for no, key, value in _lines(text):
@@ -291,6 +300,12 @@ def _scan_tls(out: _Out, text: str):
         spec = _cipher_spec(key, value, apache_cmd)
         if spec:
             cipher_lines.append((no, spec))
+        if key in ("ssl_ciphers", "cipherstring", "sslciphersuite"):
+            out.sets_server_ciphers = True
+        if key in ("sslengine", "sslcertificatefile", "sslprotocol", "sslciphersuite"):
+            apache = True
+        if nginx_line is None and (key == "ssl_certificate" or key == "listen" and " ssl" in f" {value}"):
+            nginx_line = no
         allows = _allows_tls12(key, value)
         if allows is not None:
             protocol_rules.append((no, allows))
@@ -311,37 +326,55 @@ def _scan_tls(out: _Out, text: str):
     tls13_only = protocol_rules[0][0] if protocol_rules and not any(a for _, a in protocol_rules) else None
     for no, spec in cipher_lines:
         _cipher_findings(out, spec, no, tls13_only)
+    if nginx_line and not apache and not out.sets_server_ciphers and not tls13_only:
+        # Dropped in scan() if a cipher list is set in another file under the same folder.
+        out.add("qr.cfg.tls-ciphers-default", "RSA key exchange", "pke", "broken", None, nginx_line,
+                FIX_NGINX_DEFAULT_CIPHERS, confidence="medium")
     if first_tls_line and not groups_set:
         out.add("qr.cfg.tls-groups-default", "TLS default key exchange", "key-agree", "unknown", None,
                 first_tls_line, FIX_TLS_DEFAULT, confidence="medium")
 
 
-_TLS_HINT = re.compile(r"^\s*(?:ssl_\w+|proxy_ssl_ciphers\b|SSL(?:Engine|Protocol|CertificateFile|OpenSSLConfCmd|CipherSuite|ProxyCipherSuite)\b|"
+_TLS_HINT = re.compile(r"^\s*(?:ssl_\w+|listen\s[^;#\n]*\bssl\b|proxy_ssl_ciphers\b|SSL(?:Engine|Protocol|CertificateFile|OpenSSLConfCmd|CipherSuite|ProxyCipherSuite)\b|"
                        r"Groups\s*=|Curves\s*=|MinProtocol\s*=|CipherString\s*=|ssl-default-(?:bind|server)-ciphers\b|"
                        r"(?:bind|server|default-server)\b.*\sciphers\s)",
                        re.M | re.I)
 
 
-def scan_file(root: Path, path: Path, snippets: bool = True) -> list[Finding]:
+def _scan_one(root: Path, path: Path, snippets: bool = True) -> _Out | None:
     ssh = _is_ssh(path)
     if not ssh and path.suffix.lower() not in _TLS_SUFFIXES:
-        return []
+        return None
     raw = path.read_bytes()
     if len(raw) > MAX_FILE_BYTES or b"\x00" in raw[:4096]:
-        return []
+        return None
     text = raw.decode("utf-8", errors="replace")
     out = _Out(root, path, raw, text, snippets)
     if ssh:
         _scan_ssh(out, text, is_server=path.name == "sshd_config")
     elif _TLS_HINT.search(text):
         _scan_tls(out, text)
-    return out.items
+    return out
+
+
+def scan_file(root: Path, path: Path, snippets: bool = True) -> list[Finding]:
+    out = _scan_one(root, path, snippets)
+    return out.items if out else []
 
 
 def scan(root: Path, snippets: bool = True) -> list[Finding]:
     findings: list[Finding] = []
+    cipher_tops: set[str] = set()
     for path in iter_files(root):
-        findings.extend(scan_file(root, path, snippets))
+        out = _scan_one(root, path, snippets)
+        if out:
+            findings.extend(out.items)
+            if out.sets_server_ciphers:
+                cipher_tops.add(_top(out.rel))
+    # nginx inherits ssl_ciphers from an enclosing block, often in nginx.conf: a cipher list set
+    # anywhere under the same top-level folder (or at the top) covers the server blocks there.
+    findings = [f for f in findings if not (f.rule_id == "qr.cfg.tls-ciphers-default"
+                                            and (_top(f.path) in cipher_tops or "" in cipher_tops))]
     # A drop-in (sshd_config.d/*.conf) that sets KexAlgorithms overrides the main file's default.
     if any(f.rule_id == "qr.cfg.ssh-kex" and "sshd_config" in f.path for f in findings):
         findings = [f for f in findings if f.rule_id != "qr.cfg.ssh-kex-default"]
