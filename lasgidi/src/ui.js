@@ -7582,7 +7582,7 @@
     }
     if (ds.sharesave) {
       var scode = L.serialize(S);
-      try { navigator.share({ title: 'My Lasgidi save', text: scode }).catch(function () {}); } catch (err) { ui.flash = 'Sharing is not available here: use Copy save code.'; render(); }
+      try { navigator.share({ title: 'My Lasgidi save', text: 'My Lasgidi save. To carry on: open ' + SITE_URL + ', tap "Continue from a save code" and paste this whole message.\n\n' + scode }).catch(function () {}); } catch (err) { ui.flash = 'Sharing is not available here: use Copy save code.'; render(); }
       return;
     }
     if (ds.new) {
