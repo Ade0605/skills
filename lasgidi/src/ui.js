@@ -6840,6 +6840,8 @@
   }
 
   /* ---------- events ---------- */
+  // An empty amount box: say so, rather than the engine's balance message (which read like an error about the balance).
+  function noAmount() { run(function () { return { ok: false, msg: 'Type an amount first.' }; }); var el = document.getElementById('amt'); if (el) el.focus(); }
   function amount() {
     var el = document.getElementById('amt');
     return el ? parseInt(String(el.value).replace(/[^\d]/g, ''), 10) || 0 : 0;
@@ -7299,13 +7301,13 @@
     if (ds.drive) { run(function () { return L.driveVehicle(S, +ds.drive); }); return; }
     if (ds.banktab) { ui.bankTab = ds.banktab; render(); return; }
     if (ds.bondamt) { var el = document.getElementById('amt'); if (el) el.value = ds.bondamt; return; }
-    if (ds.buybond) { var ba = amount(); run(function () { return L.buyBond(S, ba); }); return; }
-    if (ds.topup) { var ta = amount(); run(function () { return L.withdraw(S, ta); }); return; }
-    if (ds.bank) { var a = amount(); run(function () { return ds.bank === 'dep' ? L.deposit(S, a) : L.withdraw(S, a); }); return; }
+    if (ds.buybond) { var ba = amount(); if (!ba) return noAmount(); run(function () { return L.buyBond(S, ba); }); return; }
+    if (ds.topup) { var ta = amount(); if (!ta) return noAmount(); run(function () { return L.withdraw(S, ta); }); return; }
+    if (ds.bank) { var a = amount(); if (!a) return noAmount(); run(function () { return ds.bank === 'dep' ? L.deposit(S, a) : L.withdraw(S, a); }); return; }
     if (ds.arrears) { run(function () { return L.payArrears(S); }); return; }
     if (ds.move) { run(function () { return L.moveHouse(S, ds.move); }); return; }
     if (ds.ajo) { run(function () { return L.joinAjo(S, +ds.ajo); }); return; }
-    if (ds.loan) { var la = amount(); run(function () { return L.takeLoan(S, ds.loan, la); }); return; }
+    if (ds.loan) { var la = amount(); if (!la) return noAmount(); run(function () { return L.takeLoan(S, ds.loan, la); }); return; }
     if (ds.repay) { run(function () { var l = S.loans[+ds.repay]; return L.repayLoan(S, +ds.repay, l ? l.bal : 0); }); return; }
     if (ds.buyb) { var site = ui.bizSite || (D.BUSINESS_SITES[S.loc] ? S.loc : 'surulere'); run(function () { return L.buyBusiness(S, ds.buyb, site); }); return; }
     if (ds.sellb) { run(function () { return L.sellBusiness(S, +ds.sellb); }); return; }
