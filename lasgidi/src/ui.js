@@ -1799,6 +1799,7 @@
     }
     var pc = playerCount();
     return '<header class="strip' + (rdecNow() ? ' festive' : '') + '"><div class="strip-in">' +
+      '<h1 class="sr-only">Lasgidi: ' + ({ do: 'Do', map: 'Map', phone: 'Phone', home: 'Home', work: 'Work', money: 'Money', me: 'Me', gist: 'Gist' }[ui.tab] || 'Home') + '</h1>' + // the page's main heading, for screen readers and search engines
       '<div class="brand">' + brandWord() + '</div>' +
       '<div class="clock"><b>' + L.clockLabel(S) + '</b><span>' + 'Week ' + (L.week(S) + 1) + '</span></div>' +
       '<div class="live-users" title="Players to date, and people in the game right now"><span>👥 <b>' + fmtCount(Math.max(1, pc.total)) + '</b> player' + (Math.max(1, pc.total) === 1 ? '' : 's') + ' to date</span>' + (navigator.onLine === false ? '<span class="net-off" title="No internet: chat and other players come back when you reconnect. Your game keeps saving on this device.">📴 Offline · game still saves</span>' : '<span><i class="dot-live"></i> <b>' + fmtCount(Math.max(1, pc.now)) + '</b> live now</span>') + '</div>' +
