@@ -35,7 +35,7 @@ jobs:
       - name: "Assemble the site (the game only: no server, tests or previews)"
         run: |
           mkdir -p ../_site
-          cp index.html 404.html manifest.webmanifest icon.svg sw.js ../_site/
+          cp index.html 404.html manifest.webmanifest icon.svg sw.js robots.txt sitemap.xml ../_site/
           cp -r src vendor ../_site/
           if [ -d img ]; then cp -r img ../_site/; fi
           cp dist/lasgidi.html ../_site/play.html
