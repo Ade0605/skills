@@ -368,11 +368,28 @@ Key sizes are read from the call, from a single integer constant in the same fil
 
 A classical key exchange in the same file as ML-KEM is treated as half of a hybrid. Its status becomes resistant, but its confidence drops to medium so an assessor confirms it.
 
-## Q-Console and API (`qr serve`)
+## Q-Platform app and API (`qr serve`)
 
-The Q-Console is the web front end of the Q-Platform (strategy section 6.1). Opened on its own, it is a
-guided demo with sample data. Served by `qr serve`, it also shows a live panel that scans real folders
-with this engine:
+The Q-Platform app is the web front end (strategy section 6.1): ten modules for a fictional bank, Albion
+Mutual, following the 20-minute demo script. Its source is in `platform-ui/` (React, TypeScript, Vite);
+`npm run build` there writes it into `qready/web/app/`, which ships in the package. Opened on any static
+host it is a guided demo on sample data. Served by `qr serve`, Q-Scan and Q-Lab gain live panels that run
+this engine. The earlier single-page console is still served at `/classic`.
+
+What is real and what is illustrative in the app:
+- Real: the levels (QRbD v0.9; the progress score never awards one), the dated deadlines and signals with
+  their sources (checked 27 Dec 2026), the Q-Lab byte counts and times (a reference run, or a live one),
+  the SHA-256 seal and PDF in Q-Proof, and everything in the live panels.
+- Illustrative, and labelled so: Albion's assets, suppliers, counts, score history, compatibility
+  percentages and service path.
+
+Rebuild after changing `platform-ui/src`:
+
+```bash
+cd platform-ui && npm ci --ignore-scripts && npm run build
+```
+
+Served by `qr serve`, it scans real folders with this engine:
 
 ```bash
 qr serve --workspace ./qp --scan-root ./estate
@@ -512,11 +529,13 @@ qready/
     cli.py            the qr command
     server.py         qr serve: the Q-Platform JSON API on 127.0.0.1
     lab.py            Q-Lab: classical, hybrid and post-quantum TLS handshakes measured
-    web/index.html    the Starrdam Q-Console, served by qr serve
+    web/app/          the built Q-Platform app, served by qr serve at /
+    web/index.html    the classic single-page console, served at /classic
   examples/qrbd/      a fictional applicant and product for the certification flow
   examples/firmware/  a fictional firmware update package and its signed scan
   examples/progress/  a fictional product scanned quarterly, and its progress report
   examples/ci/        CI gate policy, GitHub Actions workflow and demo
+  platform-ui/        the Q-Platform app's source (React, TypeScript, Vite)
   deploy/             hosting the demo: steps, settings and limits (Dockerfile at the top)
   tests/
 ```

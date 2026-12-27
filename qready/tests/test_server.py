@@ -2,6 +2,7 @@
 
 import http.client
 import json
+import re
 import shutil
 import threading
 import time
@@ -49,9 +50,20 @@ def call(s, method, path, body=None, headers=None, host=None):
 
 def test_console_and_health(srv):
     s, _ = srv
-    st, html, r = call(s, "GET", "/")
+    st, html, r = call(s, "GET", "/")  # the Q-Platform app, built from platform-ui/
+    assert st == 200 and b"Starrdam Q-Platform" in html
+    csp = r.getheader("Content-Security-Policy")
+    assert "frame-ancestors 'none'" in csp and "script-src 'self';" in csp  # no inline script in the app
+    asset = re.search(rb'src="\./assets/([^"]+\.js)"', html).group(1).decode()
+    st, js, r = call(s, "GET", f"/assets/{asset}")
+    assert st == 200 and r.getheader("Content-Type").startswith("text/javascript") and b"/api/health" in js
+    assert "immutable" in r.getheader("Cache-Control")
+    st, html, r = call(s, "GET", "/classic")  # the single-page console stays available
     assert st == 200 and b"Starrdam Q-Console" in html and b"/api/health" in html
-    assert "frame-ancestors 'none'" in r.getheader("Content-Security-Policy")
+    for bad in ("/assets/../../server.py", "/assets/x/../../server.py", "/..%2Fserver.py", "/server.py", "/web/index.html",
+                "/assets/.hidden.js", "/sw.js/x"):
+        assert call(s, "GET", bad)[0] == 404, bad
+    assert call(s, "GET", "/sw.js")[0] == 200
     st, h, _ = call(s, "GET", "/api/health")
     assert st == 200 and h["ok"] is True and h["model_version"] == risk.MODEL_VERSION and h["scans"] == 0
 

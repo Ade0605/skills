@@ -20,7 +20,7 @@ qr = "qready.cli:main"
 include = ["qready*"]
 
 [tool.setuptools.package-data]
-qready = ["web/*.html"]
+qready = ["web/*.html", "web/app/*", "web/app/assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

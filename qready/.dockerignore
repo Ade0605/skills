@@ -11,3 +11,4 @@ examples/progress
 examples/ci
 examples/sample-report.pdf
 tests/fixtures/pki
+platform-ui

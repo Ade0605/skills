@@ -57,7 +57,38 @@ class ApiError(Exception):
 
 
 def console_html() -> bytes:
+    """The classic single-page console, served at /classic."""
     return resources.files(__package__).joinpath("web/index.html").read_bytes()
+
+
+_APP_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+              ".woff2": "font/woff2", ".woff": "font/woff", ".png": "image/png", ".svg": "image/svg+xml",
+              ".webmanifest": "application/manifest+json", ".json": "application/json", ".ico": "image/x-icon"}
+_APP_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; "
+            "img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; "
+            "object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
+_CLASSIC_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' "
+                "https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'")
+
+
+def app_file(parts: list[str]) -> tuple[bytes, str] | None:
+    """A file of the Q-Platform app (built from platform-ui/ into web/app/), or None.
+
+    Only names made of safe characters are looked up, and only inside web/app."""
+    root = resources.files(__package__).joinpath("web/app")
+    if not parts:
+        parts = ["index.html"]
+    if not all(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}", p) for p in parts) or len(parts) > 2:
+        return None
+    if len(parts) == 2 and parts[0] != "assets":
+        return None
+    node = root
+    for p in parts:
+        node = node.joinpath(p)
+    ext = "." + parts[-1].rsplit(".", 1)[-1] if "." in parts[-1] else ""
+    if ext not in _APP_TYPES or not node.is_file():
+        return None
+    return node.read_bytes(), _APP_TYPES[ext]
 
 
 class Workspace:
@@ -296,12 +327,12 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                 raise ApiError(HTTPStatus.TOO_MANY_REQUESTS, "this demo is busy: try again in a minute")
             return body
 
-        def _send(self, status: int, body: bytes, ctype: str, extra: dict | None = None):
+        def _send(self, status: int, body: bytes, ctype: str, extra: dict | None = None, cache: str = "no-store"):
             self.send_response(status)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Cache-Control", "no-store")
+            self.send_header("Cache-Control", cache)
             for k, v in (extra or {}).items():
                 self.send_header(k, v)
             self.end_headers()
@@ -318,11 +349,20 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
             if not self._host_ok():
                 return self._json(HTTPStatus.FORBIDDEN, {"error": "unexpected Host header"})
             try:
-                if method == "GET" and not parts:
+                if method == "GET" and parts == ["classic"]:
                     return self._send(HTTPStatus.OK, console_html(), "text/html; charset=utf-8",
-                                      {"Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; "
-                                       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-                                       "font-src https://fonts.gstatic.com; img-src 'self' data:; frame-ancestors 'none'"})
+                                      {"Content-Security-Policy": _CLASSIC_CSP})
+                if method == "GET" and parts[:1] != ["api"]:
+                    found = app_file(parts)
+                    if found is None and not parts:  # no built app: fall back to the classic console
+                        return self._send(HTTPStatus.OK, console_html(), "text/html; charset=utf-8",
+                                          {"Content-Security-Policy": _CLASSIC_CSP})
+                    if found is None:
+                        raise ApiError(HTTPStatus.NOT_FOUND, "not found")
+                    body, ctype = found
+                    immutable = parts[:1] == ["assets"]  # file names carry a content hash
+                    return self._send(HTTPStatus.OK, body, ctype, {"Content-Security-Policy": _APP_CSP},
+                                      cache="public, max-age=31536000, immutable" if immutable else "no-cache")
                 if parts[:1] != ["api"]:
                     raise ApiError(HTTPStatus.NOT_FOUND, "not found")
                 p = parts[1:]
