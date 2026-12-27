@@ -7654,8 +7654,8 @@
       online.seaStatus = 'Preparing your picture…'; render();
       preparePicture(sf, m.w / m.h).then(function (d) {
         var ci = document.getElementById('sea-cap'), li = document.getElementById('sea-link'), cap = ci ? ci.value.trim() : '', link = li ? li.value.trim() : '';
-        if (cap && !adCap(cap)) throw new Error('That ad line is not allowed. Keep it clean and short.');
-        if (link && !adLink(link)) throw new Error('The link must start with https:// and be a normal web address.');
+        if (cap && !adCap(cap)) throw friendly('That ad line is not allowed. Keep it clean and short.');
+        if (link && !adLink(link)) throw friendly('The link must start with https:// and be a normal web address.');
         var rec = { img: d, x: m.x, y: m.y, w: m.w, h: m.h, at: Date.now() }; if (cap) rec.cap = adCap(cap); if (link) rec.link = adLink(link);
         return online.db.doc('seareview/' + online.me).set(rec);
       }).then(function () { online.seaStatus = 'Sent for review. It goes live once an editor approves it.'; render(); }, function (err) { online.seaStatus = err && err.friendly ? err.message : 'It could not be sent.'; render(); });
