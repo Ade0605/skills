@@ -17,6 +17,23 @@ docker run -p 8080:8080 -e PUBLIC_HOST=localhost q-platform
 
 Open http://localhost:8080/#scan and http://localhost:8080/#lab.
 
+## Google Cloud Run (London)
+
+Once, in the Google Cloud console: create a project, link a billing account to it, and open Cloud Shell
+(the `>_` button). Then, in Cloud Shell:
+
+```bash
+git clone -b claude/dreamy-mayer-glin38 https://github.com/ade0605/skills.git && cd skills/qready
+bash deploy/cloudrun.sh YOUR-PROJECT-ID
+```
+
+The script turns on the services it needs, builds the image with Cloud Build, deploys it as
+`q-platform` in europe-west2 (London) with one instance at most and public access, tells the app its
+address, and prints it. To update, `git pull` and run the script again; the address stays the same.
+Cloud Run can also list a second, older-style address for the service: use the one the script prints,
+as the app answers only on that one. To stop all charges:
+`gcloud run services delete q-platform --region europe-west2`.
+
 ## Settings
 
 | Variable | What it does |
