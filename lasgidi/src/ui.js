@@ -6991,21 +6991,30 @@
       return; // the life starts at the top, not where the sign-up page was scrolled
     }
     if (ds.import) {
+      var importFail = function (err) { ui.importMsg = /Lasgidi save code/.test(err && err.message || '') ? err.message : 'That code looks cut off or changed. Copy the whole code again and paste it here.'; render(); };
       try {
         // A code sent through a chat app can arrive in quotes, after a message, or with invisible spaces: take the code out of it.
         var rawCode = String(document.getElementById('import-code').value || '').replace(/[\s\u00a0\u200b-\u200f\u2060\ufeff]+/g, '');
         var found = rawCode.match(/LSG\d+\.[A-Za-z0-9+\/=_-]+\.[A-Za-z0-9]+/);
         if (!found && /LSG\d+\./.test(rawCode)) throw new Error('cut off'); // it starts like a code but the end is missing
         var r = L.deserialize(found ? found[0] : rawCode);
-        S = r.state;
-        if (!r.tampered && S.replay) {
-          var re = L.replayLife(S.replay);
-          if (!re || re.ledgerHash !== S.ledgerHash) r.tampered = true;
-        }
-        if (r.tampered) { S.tampered = true; }
-        ui.importMsg = ''; ui.flash = r.tampered ? 'This save was edited outside the game. It loads, but it is marked as tampered.' : 'Save loaded.';
-        save(); render();
-      } catch (err) { ui.importMsg = /Lasgidi save code/.test(err && err.message || '') ? err.message : 'That code looks cut off or changed. Copy the whole code again and paste it here.'; render(); }
+        // Checking the code replays the whole life, which takes a few seconds on a cheap phone for a long life: say so first,
+        // and let the screen show it before the check starts, so the game never looks frozen.
+        var ib = t; ib.disabled = true; ib.setAttribute('aria-busy', 'true'); ib.textContent = 'Checking your save code… a long life can take a minute';
+        setTimeout(function () {
+          try {
+            var st = r.state;
+            if (!r.tampered && st.replay) {
+              var re = L.replayLife(st.replay);
+              if (!re || re.ledgerHash !== st.ledgerHash) r.tampered = true;
+            }
+            if (r.tampered) { st.tampered = true; }
+            S = st;
+            ui.importMsg = ''; ui.flash = r.tampered ? 'This save was edited outside the game. It loads, but it is marked as tampered.' : 'Save loaded.';
+            save(); render();
+          } catch (err2) { importFail(err2); }
+        }, 60);
+      } catch (err) { importFail(err); }
       return;
     }
     if (ds.notifyask) { askNotify(); return; }
