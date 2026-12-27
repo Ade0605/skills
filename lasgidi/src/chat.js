@@ -12,7 +12,7 @@
   // Matched against a normalized copy (lower case, look-alike digits and symbols mapped to letters,
   // repeated letters squeezed, separators removed). Kept to whole tokens or clear stems to avoid
   // flagging ordinary words. Includes English and common Nigerian Pidgin and Yoruba insults.
-  var SEXUAL = ['sex', 'sexy', 'nude', 'nudes', 'naked', 'porn', 'boob', 'boobs', 'tits', 'titty', 'dick', 'cock', 'pussy', 'penis', 'vagina', 'horny', 'blowjob', 'handjob', 'orgasm', 'milf', 'onlyfans', 'hookup', 'knack', 'kpekus', 'ashawo', 'olosho', 'prostitute', 'stripper', 'shag', 'boner', 'thong', 'nsfw', 'xxx', 'fuckme', 'sendpic', 'sendpics'];
+  var SEXUAL = ['sex', 'sexy', 'seggs', 'segs', 'secks', 'pron', 'smex', 'nude', 'nudes', 'naked', 'porn', 'boob', 'boobs', 'tits', 'titty', 'dick', 'cock', 'pussy', 'penis', 'vagina', 'horny', 'blowjob', 'handjob', 'orgasm', 'milf', 'onlyfans', 'hookup', 'knack', 'kpekus', 'ashawo', 'olosho', 'prostitute', 'stripper', 'shag', 'boner', 'thong', 'nsfw', 'xxx', 'fuckme', 'sendpic', 'sendpics'];
   var ABUSE = ['fuck', 'fucker', 'fucking', 'fuk', 'fvck', 'fck', 'fcuk', 'phuck', 'fk', 'stfu', 'mf', 'shit', 'bitch', 'bastard', 'asshole', 'arse', 'cunt', 'whore', 'slut', 'dumb', 'idiot', 'stupid', 'moron', 'retard', 'loser', 'ugly', 'fool', 'mumu', 'werey', 'olodo', 'oloshi', 'mugu', 'agbaya', 'oponu', 'didirin', 'yeye', 'rape', 'nigger', 'nigga', 'fag', 'faggot', 'kys', 'ashewo', 'ndiabe', 'tribalist'];
   var MAP = { '0': 'o', '1': 'i', '!': 'i', '3': 'e', '4': 'a', '@': 'a', '5': 's', '$': 's', '7': 't', '8': 'b', '9': 'g', '+': 't' };
 
@@ -29,6 +29,10 @@
   // Phrases, matched on the normalized text with words kept apart (" how old are you "). Safety first: grooming and
   // personal details, moving off the game, scams, threats, and self-harm (answered kindly, with where to get help).
   var PHRASES = [
+    [/\b(come (to|into|inside) my (bed|bedroom)|sleep with (me|you|u)|smash (tonight|me|you|u))\b/, 'Keep it clean: no sexual messages.'],
+    // A phone number or an email spelled out in words: "zero eight zero three…", "ada at gmail dot com".
+    [/\b((zero|oh|one|two|three|four|five|six|seven|eight|nine) ){6,}/, 'No phone numbers or account numbers in chat.'],
+    [/\b(at (gmail|yahoo|hotmail|outlook|icloud|ymail|proton)|dot (com|net|org|ng|io|xyz|me|link))\b/, 'No emails or links in chat.'],
     [/\b(how old (are|r) (you|u)|what (is|s) (your|ur) age|ur age|your age|are (you|u) (a )?(kid|child|minor|underage)|(you|u) (in|go to) (school|primary|jss|ss[1-3]))\b/, 'For your safety: no asking about age.'],
     [/\b(send|show|share|drop) (me )?(a |your |ur |some )?(pic|pics|picture|pictures|photo|photos|selfie|selfies|video|vid|snap)\b/, 'For your safety: no asking for photos.'],
     [/\b(are (you|u) alone|where do (you|u) (live|stay)|(your|ur) (house|home) address|(your|ur) address|which school|(your|ur) (real|full) name|(your|ur) (number|phone|location))\b/, 'For your safety: no asking for personal details.'],
@@ -46,7 +50,7 @@
   function why(text) {
     var raw = String(text == null ? '' : text); raw = raw.replace(/[аеорсухкіѕмтнвαοειкντχАЕОРСУХКІЅМТНВ]/g, function (c) { return LOOK[c.toLowerCase()] || c; });
     if (/[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(raw)) return 'No emails in chat.';
-    if (/(https?:|www\.|\.(com|net|org|ng|io|me|xyz|link)\b|t\.me|wa\.me)/i.test(raw)) return 'No links in chat.';
+    if (/(https?:|www\.|\.(com|net|org|ng|io|me|xyz|link)\b|t\.me|wa\.me)/i.test(raw) || /(\bwww\b|\w\s+\.\s*(com|net|org|ng|io|xyz|ly)\b)/i.test(raw)) return 'No links in chat.';
     if ((raw.replace(/[^0-9]/g, '').length >= 7)) return 'No phone numbers or account numbers in chat.';
     if (/\b(insta(gram)?|ig|snap(chat)?|tiktok|telegram|twitter|discord|facebook|fb)\b\s*[:\-]?\s*@[a-z0-9_.]{2,}/i.test(raw)) return 'For your safety: keep chat in the game.';
     var pw = phraseWhy(raw); if (pw) return pw;
