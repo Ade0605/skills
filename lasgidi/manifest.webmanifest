@@ -62,5 +62,46 @@
       "form_factor": "wide",
       "label": "Lasgidi on a computer"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Phone",
+      "short_name": "Phone",
+      "description": "Open your phone: jobs, bank, messages and games",
+      "url": "./?go=phone",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Map of Lagos",
+      "short_name": "Map",
+      "description": "Go straight to the map",
+      "url": "./?go=map",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Money",
+      "short_name": "Money",
+      "description": "Check your cash, bank and rent",
+      "url": "./?go=money",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
