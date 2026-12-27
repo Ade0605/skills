@@ -168,7 +168,7 @@ def test_evidence_the_scan_missed_is_caught(world):
     assert a["level_met"] == 1 and any(g["id"] == "resample" for g in a["gaps"])
 
 
-def test_level_rules(world):
+def test_level_rules(world, capsys):
     w = world
     _scan(w, w["src"], w["tmp"] / "scan", "2026-12-01")
     _review_all(w, w["tmp"] / "scan", w["tmp"] / "rev")
@@ -180,8 +180,10 @@ def test_level_rules(world):
     assert _assess(w, _app(w, exceptions=late), w["tmp"] / "rev", w["tmp"] / "a.json") == 0
     assert json.loads((w["tmp"] / "a.json").read_text())["payload"]["level_met"] == 3
     # evidence older than 90 days fails level 1
+    capsys.readouterr()
     assert _assess(w, _app(w), w["tmp"] / "rev", w["tmp"] / "a.json", as_of="2027-04-01") == 0
     assert json.loads((w["tmp"] / "a.json").read_text())["payload"]["level_met"] == 0
+    assert "evidence supports level 0 (no level)" in capsys.readouterr().out  # QRbD 4.1.1
     # a data class with a longer secrecy life than the scan used fails level 2
     classes = [{"name": "Crypto keys", "secrecy_years": 30}]
     assert _assess(w, _app(w, data_classes=classes), w["tmp"] / "rev", w["tmp"] / "a.json") == 0

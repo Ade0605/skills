@@ -304,7 +304,7 @@ def _cmd_assess(args) -> int:
     sought = app["level_sought"]
     print(f"Assessed {app['applicant']} for level {sought} ({certify.LEVELS[sought]}): "
           f"evidence supports level {payload['level_met']}"
-          + (f" ({certify.LEVELS[payload['level_met']]})" if payload["level_met"] else ""))
+          + (f" ({certify.LEVELS[payload['level_met']]})" if payload["level_met"] else " (no level)"))
     for c in payload["checks"]:
         if c["level"] <= max(sought, payload["level_met"] + 1):
             flag = ("ok  " if c["met"] else "note") if c.get("advisory") else ("ok  " if c["met"] else "GAP ")
