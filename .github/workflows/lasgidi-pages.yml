@@ -38,7 +38,8 @@ jobs:
           cp index.html 404.html manifest.webmanifest icon.svg sw.js robots.txt sitemap.xml _headers ../_site/
           cp -r src vendor ../_site/
           if [ -d img ]; then cp -r img ../_site/; fi
-          cp dist/lasgidi.html ../_site/play.html
+          # The one-file build is a fragment for hosts that wrap it; served on its own it needs a doctype, or browsers use quirks mode
+          { echo '<!doctype html>'; cat dist/lasgidi.html; } > ../_site/play.html
           node tools/build-guide.js ../_site/guide.html
           touch ../_site/.nojekyll
           if [ -n "${{ vars.LASGIDI_DOMAIN }}" ]; then echo "${{ vars.LASGIDI_DOMAIN }}" > ../_site/CNAME; fi

@@ -1145,7 +1145,7 @@ body:has(#cruise-view) .toasts, body:has(#room-view) .toasts, body:has(#airport-
 .me-dream p { margin: 0 0 12px; opacity: .9; }
 .me-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.25); overflow: hidden; }
 .me-bar i { display: block; height: 100%; background: #fff; border-radius: 99px; }
-.me-pct { position: absolute; right: 16px; bottom: 6px; font-size: .75rem; opacity: .85; }
+.me-pct { display: block; text-align: right; margin: 4px 0 -6px; font-size: .75rem; opacity: .85; } /* under the bar, not on top of it */
 .me-origin .me-loan { display: grid; gap: 6px; margin: 8px 0; }
 .me-origin .me-bar { background: #e5e7eb; } .me-origin .me-bar i { background: #22c55e; }
 
