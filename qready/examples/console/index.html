@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starrdam Q-Console</title>
+<meta name="claude:search" content="An interactive demo console for Starrdam's S-QRbD (Quantum-Ready by Design) service, shown for a fictional building society. Visitors move between modules for regulatory deadlines, cryptographic inventory, a live harvest-now-decrypt-later risk calculator, an AI fix pull request, a crypto-agility policy switch, post-quantum handshake sizes, supplier readiness, signed evidence packs, board training and the company's funding and roadmap. It looks like a cobalt-and-white security product dashboard, similar to a cyber posture or compliance platform.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d14,#e9ecf7);--mute:light-dark(#4a5063,#a3abc4);
+--pale:light-dark(#eef2ff,#131a33);--line:light-dark(#d6ddf5,#26304f);--cob:#1240e0;--cobt:light-dark(#1240e0,#7d9bff);
+--red:light-dark(#c3261b,#ff7b6e);--amb:light-dark(#9a5b00,#f3b54a);--grn:light-dark(#11734b,#4fd39a);--card:light-dark(#ffffff,#0f1426)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,4.2vw,46px)}h2{font-size:clamp(24px,3vw,34px)}h3{font-size:19px}
+p{margin:0 0 12px;max-width:70ch}a{color:var(--cobt)}
+.top{background:var(--cob);color:#fff;padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}
+.top b{font-family:"Space Grotesk";font-size:20px;letter-spacing:.2px}.top span{opacity:.88;font-size:14px}
+.top .cust{margin-left:auto;font-size:14px;background:rgba(255,255,255,.14);padding:6px 12px;border-radius:6px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--pale);position:sticky;top:0;z-index:5;scroll-snap-type:x proximity}
+nav a{flex:none;text-decoration:none;color:var(--ink);padding:10px 14px;border-radius:8px;font-weight:500;font-size:15px;min-height:44px;display:flex;align-items:center;scroll-snap-align:start}
+nav a[aria-current]{background:var(--cob);color:#fff}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ff2e7e;outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 56px}
+section[hidden]{display:none}
+.head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;margin-bottom:8px}
+.tag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.t-real{background:light-dark(#dff5ea,#0f3326);color:var(--grn)}.t-mock{background:light-dark(#fff1d6,#3a2a07);color:var(--amb)}.t-fact{background:var(--pale);color:var(--cobt)}
+.lede{color:var(--mute);font-size:17px;margin-bottom:22px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.g2{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.zone{background:var(--pale);border-radius:10px;padding:18px}
+.big{font-family:"Space Grotesk";font-size:clamp(34px,5vw,52px);font-weight:700;line-height:1}
+.k{font-size:14px;color:var(--mute)}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--cob);border-radius:6px}
+.row{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px}
+.Critical{background:light-dark(#fde2df,#401410);color:var(--red)}.High{background:light-dark(#ffe9cc,#3a2507);color:var(--amb)}.Medium{background:light-dark(#fff6c8,#333006);color:light-dark(#6b5a00,#e8d35a)}.Low{background:light-dark(#dff5ea,#0f3326);color:var(--grn)}
+button,select,input{font:inherit;font-size:16px}
+button{background:var(--cob);color:#fff;border:0;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:600}
+button.ghost{background:transparent;color:var(--cobt);border:1px solid var(--line)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{background:var(--pale);color:var(--ink);font-weight:500}.seg button[aria-pressed=true]{background:var(--cob);color:#fff}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+input[type=range]{width:100%;accent-color:var(--cob);min-height:32px}
+select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+pre{background:light-dark(#0b0d14,#05070f);color:#dfe6ff;border-radius:10px;padding:14px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;margin:0}
+.add{color:#6ee7a8}.del{color:#ff8f86}
+.ladder{display:grid;gap:6px}
+.ladder div{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:10px;align-items:center;padding:9px 12px;border-radius:8px;background:var(--pale);font-size:15px}
+.ladder div b{font-family:"Space Grotesk";font-size:20px}
+.ladder .on{background:var(--cob);color:#fff}.ladder .done{outline:2px solid var(--cob);outline-offset:-2px}
+.tl{position:relative;margin:6px 0 4px}
+.ev{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ev time{font-family:"Space Grotesk";font-weight:600;color:var(--cobt)}
+.ev small{display:block;color:var(--mute);font-size:13px}
+.past time{color:var(--mute)}
+.gauge{display:grid;place-items:center}
+.flow{display:flex;flex-wrap:wrap;gap:8px}
+.flow span{background:var(--pale);border-radius:8px;padding:8px 12px;font-size:14px}
+.chk{display:grid;grid-template-columns:1.6em minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.ok{color:var(--grn);font-weight:700}.no{color:var(--red);font-weight:700}
+.quad{position:relative;height:clamp(320px,42vw,400px);background:var(--pale);border-radius:10px;overflow:hidden}
+.quad .ax{position:absolute;font-size:13px;color:var(--mute)}
+.quad .dot{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--line);padding:3px 8px;border-radius:99px;white-space:nowrap}
+.quad .me{background:var(--cob);color:#fff;border-color:var(--cob)}
+.quad:before,.quad:after{content:"";position:absolute;background:var(--line)}.quad:before{left:50%;top:0;bottom:0;width:1px}.quad:after{top:50%;left:0;right:0;height:1px}
+.foot{border-top:1px solid var(--line);padding:18px max(4vw,16px);font-size:13px;color:var(--mute);background:var(--pale)}
+.status-ok{color:var(--grn);font-weight:600}.status-fix{color:var(--amb);font-weight:600}.status-no{color:var(--red);font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.row{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <b>Starrdam Q-Console</b><span>S-QRbD: Quantum-Ready by Design. Proven every day.</span>
+  <span class="cust">Customer: Fenmoor Building Society (fictional)</span>
+</header>
+<nav id="nav" aria-label="Modules"></nav>
+<main>
+
+<section id="v-overview">
+  <div class="head"><h1>Fenmoor is at S-QRbD Level 1. Level 2 is 90 days of work.</h1></div>
+  <p class="lede">One screen for the board: where the society stands, what the regulators expect next, and what the plan changes. Customer and figures are sample data; the levels are the ones the QRbD v0.9 draft defines and Q-Ready already checks.</p>
+  <div class="g2">
+    <div class="panel">
+      <div class="seg" role="group" aria-label="View">
+        <button id="sv-now" aria-pressed="true">Today</button><button id="sv-plan" aria-pressed="false">After the 90-day plan</button>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:20px;align-items:center;margin-top:16px">
+        <svg id="gauge" width="170" height="170" viewBox="0 0 170 170" role="img" aria-label="S-QRbD Score"></svg>
+        <div><div class="k">S-QRbD Score (proposed scale, 0 to 1000)</div><div class="big" id="score-n">0</div>
+        <p class="note" style="margin:6px 0 0">The score tracks progress across the seven pillars. A level is awarded only when its checks pass, so a high score never buys a level.</p></div>
+      </div>
+      <h3 style="margin:18px 0 6px">Seven pillars</h3>
+      <div id="pillars"></div>
+    </div>
+    <div class="panel">
+      <h3 style="margin-bottom:10px">Level ladder</h3>
+      <div class="ladder" id="ladder"></div>
+      <h3 style="margin:18px 0 6px">What blocks the next level</h3>
+      <div id="blockers"></div>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:20px" id="kpis"></div>
+</section>
+
+<section id="v-sentinel" hidden>
+  <div class="head"><h2>The deadlines apply whatever date Q-Day comes</h2><span class="tag t-fact">Public facts, checked 27 Dec 2026</span></div>
+  <p class="lede">Q-Sentinel keeps the regulatory clock for each customer's sectors and re-scores them when a date or an algorithm changes. Each entry links to its source.</p>
+  <div class="g2">
+    <div class="panel"><div class="tl" id="dates"></div></div>
+    <div>
+      <div class="zone">
+        <h3>The threat in one line</h3>
+        <p style="margin-top:8px">Data recorded today can be decrypted once a large enough quantum computer exists. In 2025 a published estimate put RSA-2048 within reach of fewer than one million noisy qubits running for under a week (<a href="https://arxiv.org/abs/2505.15917">Gidney, arXiv 2505.15917</a>), down from about 20 million in 2019.</p>
+        <p>Web traffic is moving on its own: about 73% of browser connections to Cloudflare used post-quantum key exchange by late 2026 (<a href="https://blog.cloudflare.com/radar-2026-year-in-review/">Cloudflare</a>). Internal systems, signatures, certificates, devices and suppliers are not, and that is where Starrdam works.</p>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <h3>Days left for Fenmoor's sector</h3>
+        <div id="countdown" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="v-scan" hidden>
+  <div class="head"><h2>712 of 1,186 cryptographic uses need replacing</h2><span class="tag t-real">Engine built: Q-Ready</span></div>
+  <p class="lede">Q-Scan reads source code, dependencies, server settings, certificates and keys, firmware images and live TLS or SSH endpoints, and writes one CycloneDX 1.6 cryptographic bill of materials (CBOM). The estate counts below are sample data; the run underneath is real Q-Ready output.</p>
+  <div class="g2">
+    <div class="panel"><h3 style="margin-bottom:8px">Estate by surface (sample)</h3><div id="surfaces"></div>
+      <p class="note">Bar: share of uses that are quantum-vulnerable (RSA, ECC, finite-field Diffie-Hellman) or unknown.</p></div>
+    <div class="panel"><h3 style="margin-bottom:8px">Real run: TLS settings of a fictional gateway</h3>
+<pre>$ qr scan examples/tls/edge --asset "Harbour Gateway edge (fictional)" \
+    --impact 4 --secrecy-years 15 --exposure external
+Scanned edge -&gt; 8 findings (Critical 3, High 2, Medium 0, Low 3)
+
+band      confidence  algorithm          location
+Critical  high        RSA key exchange   apache/partners.conf:6
+Critical  high        RSA key exchange   haproxy/haproxy.cfg:12
+Critical  high        RSA key exchange   nginx/gateway.conf:8
+High      low         Triple DES         apache/partners.conf:6
+High      low         RC4                apache/partners.conf:6</pre>
+      <p class="note">Each finding names the exact word that let weak suites in. Checked against OpenSSL's own source and the openssl command on about 24,000 random cipher strings with no misses.</p></div>
+  </div>
+  <div class="panel" style="margin-top:20px"><h3 style="margin-bottom:8px">What Q-Scan covers today</h3>
+    <div class="flow" id="covers"></div></div>
+</section>
+
+<section id="v-risk" hidden>
+  <div class="head"><h2>Rank by how long the secret must stay secret</h2><span class="tag t-real">Model built: Q-Ready risk engine 2026.12.1</span></div>
+  <p class="lede">Mosca's rule: if the years data must stay secret plus the years a migration takes run past the year a quantum computer arrives, data taken today is already exposed. Q-Risk scores each finding P = impact × vulnerability × urgency under three arrival years. Move the sliders; the maths is the same code the prototype runs.</p>
+  <div class="g2">
+    <div class="panel">
+      <label for="r-asset">Start from a Fenmoor asset (sample)</label>
+      <select id="r-asset"></select>
+      <label for="r-x">Secrecy life of the data: <b id="o-x"></b> years</label><input type="range" id="r-x" min="0" max="30" step="1">
+      <label for="r-y">Time to migrate the system: <b id="o-y"></b> years</label><input type="range" id="r-y" min="0" max="10" step="1">
+      <label for="r-i">Business impact (1 to 5): <b id="o-i"></b></label><input type="range" id="r-i" min="1" max="5" step="1">
+      <label for="r-s">Algorithm status</label>
+      <select id="r-s"><option value="broken">Broken by a quantum computer (RSA, ECC, DH)</option><option value="unknown">Unknown (cannot tell)</option><option value="weakened">Weakened (AES-128, SHA-256)</option><option value="resistant">Resistant (ML-KEM, ML-DSA, AES-256)</option></select>
+      <label for="r-e">Exposure</label>
+      <select id="r-e"><option value="external">Internet-facing</option><option value="internal">Internal network</option><option value="offline">Offline or air-gapped</option></select>
+    </div>
+    <div class="panel">
+      <h3>Risk under three quantum arrival years</h3>
+      <div id="r-out" style="margin-top:10px"></div>
+      <h3 style="margin-top:18px">Mosca timeline</h3>
+      <div id="r-tl" style="margin-top:8px"></div>
+      <p class="note">Bands: Critical at 4 and above, High at 2, Medium at 1, set on the 2033 scenario. Scenario years 2030, 2033 and 2037 are planning assumptions, not forecasts.</p>
+    </div>
+  </div>
+</section>
+
+<section id="v-code" hidden>
+  <div class="head"><h2>An agent opens the fix; two people sign it off</h2><span class="tag t-mock">Pull request is a mock-up; CI gate and sign-off are built</span></div>
+  <p class="lede">Q-Code agents find quantum-vulnerable code, propose the change and open a pull request. Nothing merges on an agent's word: the Q-Ready CI gate blocks new vulnerable uses, and risk-lowering decisions on Critical and High findings need a second signer.</p>
+  <div class="g2">
+    <div class="panel">
+      <div class="k">Pull request #418 · payments-gateway (sample repository)</div>
+      <h3 style="margin:4px 0 10px">Offer hybrid X25519MLKEM768 and require TLS 1.3</h3>
+<pre>  cfg := &amp;tls.Config{
+<span class="del">-     MinVersion: tls.VersionTLS12,</span>
+<span class="del">-     CurvePreferences: []tls.CurveID{tls.CurveP256},</span>
+<span class="add">+     MinVersion: tls.VersionTLS13,</span>
+<span class="add">+     // Hybrid ML-KEM-768 + X25519 first (Go 1.24+), X25519 as fallback</span>
+<span class="add">+     CurvePreferences: []tls.CurveID{tls.X25519MLKEM768, tls.X25519},</span>
+  }</pre>
+      <p class="note">Go added tls.X25519MLKEM768 in Go 1.24. TLS 1.3 is required because the hybrid group exists only in TLS 1.3, and it also drops static RSA key exchange.</p>
+    </div>
+    <div class="panel">
+      <h3 style="margin-bottom:8px">Checks on the pull request</h3>
+      <div id="checks"></div>
+      <div style="margin-top:14px"><button id="sign2">Add second signature</button></div>
+      <p class="note" id="sign-note">A merge needs the CI gate green and two named signers.</p>
+    </div>
+  </div>
+</section>
+
+<section id="v-agile" hidden>
+  <div class="head"><h2>One policy change moves every application</h2><span class="tag t-mock">Mock-up: Q-Agile broker, phase 2</span></div>
+  <p class="lede">Applications call the broker's encrypt(), sign() and agree() instead of naming an algorithm. The policy decides. Flip it and see what each service would use; nothing in the applications changes.</p>
+  <div class="seg" role="group" aria-label="Policy" id="pol"></div>
+  <div class="scroll" style="margin-top:16px"><table class="stack" id="agile-t"></table></div>
+  <p class="note">Production builds would use FIPS 140-3 validated modules (for example OpenSSL 3.5 or AWS-LC); liboqs is for the lab only, as its maintainers advise. Hybrid signatures are still being standardised at the IETF, so the hybrid policy keeps ECDSA for signing.</p>
+</section>
+
+<section id="v-lab" hidden>
+  <div class="head"><h2>Post-quantum costs bytes, not much time</h2><span class="tag t-fact">Sizes from FIPS 203 and 204</span></div>
+  <p class="lede">Q-Lab runs classical and hybrid servers side by side on the customer's own network, because the real risk is a middlebox or old load balancer that drops a larger handshake. Sizes are exact; latency is measured per customer, so none is shown here.</p>
+  <div class="g2">
+    <div class="panel"><h3 style="margin-bottom:6px">Key exchange bytes on the wire</h3><div id="kx"></div>
+      <p class="note">A 1,216-byte client key share pushes the ClientHello past one typical packet, about 1,400 bytes of payload, so it now spans two. That split is what breaks some older middleboxes.</p></div>
+    <div class="panel"><h3 style="margin-bottom:6px">Signature and public key bytes</h3><div id="sig"></div>
+      <p class="note">A certificate chain carries several public keys and signatures, so ML-DSA chains grow by kilobytes. Q-Lab measures the customer's real chains.</p></div>
+  </div>
+</section>
+
+<section id="v-supply" hidden>
+  <div class="head"><h2>Three critical suppliers have no evidence yet</h2><span class="tag t-real">Engine built: supply-chain view</span></div>
+  <p class="lede">The Bank of England expects firms to manage third-party cryptographic risk. Q-Supply asks each supplier once for a signed S-QRbD certificate and checks their public endpoints, then shows the buyer one table. Each supplier invited becomes a Starrdam lead. Supplier names are fictional.</p>
+  <div class="seg" role="group" aria-label="Filter" id="sf"></div>
+  <div class="scroll" style="margin-top:14px"><table class="stack" id="sup-t"></table></div>
+  <p class="note">Requirement shown: Level 2 by 30 Sep 2027, Level 3 by 31 Dec 2028 (sample programme set by the buyer).</p>
+</section>
+
+<section id="v-proof" hidden>
+  <div class="head"><h2>Every report is signed, so a regulator can check it</h2><span class="tag t-real">Engine built: signed bundles, PDF report, certificates</span></div>
+  <p class="lede">Q-Proof turns each scan into a signed evidence bundle (ML-DSA-65 manifest over every file) and maps it to what each regulator asks for. Re-scans keep the history, so progress is evidence too.</p>
+  <div class="g2">
+    <div class="panel"><h3 style="margin-bottom:8px">Score over time (sample; the last point is the plan)</h3><svg id="trend" width="100%" height="200" role="img" aria-label="Score trend"></svg></div>
+    <div class="panel"><h3 style="margin-bottom:8px">Build an evidence pack</h3>
+      <label for="reg">For</label><select id="reg"></select>
+      <div id="map" style="margin-top:10px"></div>
+      <div style="margin-top:12px"><button id="pack">Build pack</button></div>
+      <pre id="pack-out" style="margin-top:12px" hidden></pre></div>
+  </div>
+</section>
+
+<section id="v-academy" hidden>
+  <div class="head"><h2>Boards approve what they understand</h2><span class="tag t-mock">Mock-up: S-QRbD Academy</span></div>
+  <p class="lede">Most sectors know little about post-quantum cryptography, but they must comply on time. The Academy sells short, role-based courses and brings in the next customers.</p>
+  <div class="grid" id="courses"></div>
+  <div class="panel" style="margin-top:20px"><h3>Board check: one question</h3>
+    <p style="margin-top:8px">Fenmoor keeps mortgage records for 25 years and needs 4 years to migrate. When must that data be protected against a quantum computer for it to be safe if one arrives in 2033?</p>
+    <div class="seg" id="quiz"></div><p id="quiz-a" class="note" aria-live="polite"></p></div>
+</section>
+
+<section id="v-company" hidden>
+  <div class="head"><h2>Starrdam sells a proven outcome, not a tool</h2><span class="tag t-fact">Funding facts checked 27 Dec 2026</span></div>
+  <p class="lede">Tool vendors sell discovery to large enterprises; consultancies sell hours. Starrdam owns the yardstick (S-QRbD), does the work, and keeps proving it with signed evidence, for the mid-market, its suppliers and the regions big vendors don't serve.</p>
+  <div class="g2">
+    <div><div class="quad" id="quad"></div><p class="note">Placement is Starrdam's own view of where each player focuses, from their public product pages.</p></div>
+    <div class="panel"><h3 style="margin-bottom:8px">Why it can't be copied quickly</h3><div id="moat"></div></div>
+  </div>
+
+  <h2 style="margin:36px 0 12px">Revenue that recurs after the migration</h2>
+  <div class="scroll"><table class="stack" id="svc"></table></div>
+  <p class="note">Prices are planning assumptions to test with design partners, not quotes.</p>
+
+  <h2 style="margin:36px 0 12px">Funding stack, in order</h2>
+  <div class="scroll"><table class="stack" id="fund"></table></div>
+  <p class="note">Programme status changes often. Confirm on the official page before applying.</p>
+
+  <div class="g2" style="margin-top:36px">
+    <div class="panel"><h3 style="margin-bottom:8px">Market</h3>
+      <div class="big">$3.8bn</div><div class="k">post-quantum cryptography market forecast for 2031, from $0.60bn in 2026 (<a href="https://www.marketsandmarkets.com/PressReleases/post-quantum-cryptography.asp">MarketsandMarkets</a>). One forecast; others differ widely.</div>
+      <div class="big" style="margin-top:18px">$215M</div><div class="k">raised in 2026 by 63 quantum-safe security companies, excluding SandboxAQ, to 1 December; 11 are UK-based (<a href="https://dealroom.co/charts/q-day-post-quantum-startups">Dealroom</a>).</div></div>
+    <div class="panel"><h3 style="margin-bottom:8px">Road to the world's trust standard</h3><div id="road"></div></div>
+  </div>
+</section>
+
+</main>
+<footer class="foot">Prototype demo. Fenmoor Building Society, its suppliers and all sample figures are fictional. Panels marked "built" run on the Q-Ready prototype (227 automated tests); panels marked "mock-up" show planned modules. S-QRbD Levels 1 to 5 follow the QRbD v0.9 consultation draft, which no steering group has reviewed yet; Level 0 and the 0–1000 score are proposals.</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>n.toLocaleString("en-GB");
+
+/* ---------- navigation ---------- */
+const views=[["overview","Overview"],["sentinel","Q-Sentinel"],["scan","Q-Scan"],["risk","Q-Risk"],["code","Q-Code"],["agile","Q-Agile"],["lab","Q-Lab"],["supply","Q-Supply"],["proof","Q-Proof"],["academy","Academy"],["company","Company"]];
+$("nav").innerHTML=views.map(([k,t])=>`<a href="#${k}" id="n-${k}">${t}</a>`).join("");
+function route(){
+  const h=location.hash.slice(1),k=views.some(v=>v[0]===h)?h:"overview";
+  for(const [v] of views){$("v-"+v).hidden=v!==k;const a=$("n-"+v);if(v===k){a.setAttribute("aria-current","page");a.scrollIntoView({block:"nearest",inline:"nearest"})}else a.removeAttribute("aria-current")}
+  if(k==="proof")drawTrend();
+}
+addEventListener("hashchange",()=>{route();scrollTo(0,0)});
+
+/* ---------- overview ---------- */
+const W={See:20,Rank:10,Design:15,Agile:15,Anchor:10,Prove:15,Sustain:15};
+const P={now:{See:.62,Rank:.55,Design:.20,Agile:.10,Anchor:.35,Prove:.40,Sustain:.30},plan:{See:.95,Rank:.90,Design:.45,Agile:.30,Anchor:.40,Prove:.85,Sustain:.55}};
+const PD={See:"complete CBOM across code, network, PKI, firmware, suppliers",Rank:"every finding scored with the longest secrecy life",Design:"new systems on hybrid or PQC reference designs",Agile:"crypto behind an abstraction; swap tested",Anchor:"HSM, TPM and secure boot with vendor PQC roadmaps",Prove:"signed, reviewed evidence a regulator can check",Sustain:"continuous re-scan and 47-day certificate automation"};
+const LV=[[0,"Unaware","no inventory"],[1,"Aware","named owner, policy, signed evidence for every product in scope"],[2,"Inventoried","every finding reviewed, data classes with secrecy lives, risk scored"],[3,"Agile","abstraction layer, swap test in 12 months, hybrid on every external interface"],[4,"Migrated","all Critical and High uses on PQC or a dated exception"],[5,"Quantum-native","no broken crypto left, continuous surveillance, suppliers at Level 4+"]];
+const BL={now:[["no","Only 61% of findings reviewed with the reviewer named"],["no","Data classes declared without secrecy lives"],["ok","Signed evidence for all 6 products in scope"],["no","Mortgage archive scored with 10 years, not the declared 25"]],plan:[["ok","All findings reviewed and signed by two people"],["ok","Data classes declared, longest 25 years"],["ok","Risk scored with 25 years everywhere"],["no","Level 3: no crypto abstraction layer yet"]]};
+const KP={now:[["1,186","cryptographic uses found"],["712","quantum-vulnerable or unknown"],["41","Critical findings"],["0 of 38","external interfaces on hybrid key exchange"]],plan:[["1,186","cryptographic uses found"],["598","quantum-vulnerable or unknown"],["0","Critical findings without a dated plan"],["14 of 38","external interfaces on hybrid key exchange"]]};
+const score=m=>Math.round(10*Object.keys(W).reduce((s,k)=>s+W[k]*P[m][k],0));
+let mode="now";
+function overview(){
+  const s=score(mode),lvl=mode==="now"?1:2;
+  $("score-n").textContent=s;
+  const a=s/1000*2*Math.PI,r=70,x=85+r*Math.sin(a),y=85-r*Math.cos(a),big=a>Math.PI?1:0;
+  $("gauge").innerHTML=`<circle cx="85" cy="85" r="70" fill="none" stroke="var(--line)" stroke-width="16"/><path d="M85 15 A70 70 0 ${big} 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="var(--cob)" stroke-width="16" stroke-linecap="round"/><text x="85" y="82" text-anchor="middle" font-family="Space Grotesk" font-size="15" fill="var(--mute)">Level</text><text x="85" y="112" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="34" fill="var(--ink)">${lvl}</text>`;
+  $("pillars").innerHTML=Object.keys(W).map(k=>`<div class="row" title="${esc(PD[k])}"><span>${k} <span class="k">×${W[k]}</span></span><div class="bar"><i style="width:${P[mode][k]*100}%"></i></div><span class="k">${Math.round(P[mode][k]*100)}%</span></div>`).join("");
+  $("ladder").innerHTML=LV.slice().reverse().map(([n,t,d])=>`<div class="${n===lvl?"on":n<lvl?"done":""}"><b>${n}</b><span><strong>${t}</strong><br><span style="font-size:14px;opacity:.85">${d}</span></span></div>`).join("");
+  $("blockers").innerHTML=BL[mode].map(([c,t])=>`<div class="chk"><span class="${c}">${c==="ok"?"✓":"✕"}</span><span>${t}</span></div>`).join("");
+  $("kpis").innerHTML=KP[mode].map(([n,t])=>`<div class="zone"><div class="big">${n}</div><div class="k">${t}</div></div>`).join("");
+  $("sv-now").setAttribute("aria-pressed",mode==="now");$("sv-plan").setAttribute("aria-pressed",mode==="plan");
+}
+$("sv-now").onclick=()=>{mode="now";overview()};$("sv-plan").onclick=()=>{mode="plan";overview()};
+
+/* ---------- sentinel ---------- */
+const DATES=[
+ ["2025-03-31","PCI DSS 12.3.3 in force","Card payments: a reviewed inventory of cipher suites and protocols, every year.","https://www.pcisecuritystandards.org/"],
+ ["2026-01-15","G7 Cyber Expert Group roadmap","Finance: critical systems first; 2035 as the common completion horizon.","https://www.gov.uk/government/publications/advancing-a-coordinated-roadmap-for-the-transition-to-post-quantum-cryptography-in-the-financial-sector"],
+ ["2026-09-11","EU Cyber Resilience Act: reporting","Makers of digital products sold in the EU must report exploited vulnerabilities.","https://digital-strategy.ec.europa.eu/en/policies/cyber-resilience-act"],
+ ["2026-10-27","NIST IR 8547 final","RSA, ECDSA, EdDSA and DH: deprecated after 2030, disallowed after 2035, at every key size.","https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf"],
+ ["2026-11-27","Bank of England FPC","Orderly move to PQC an immediate priority; largest firms expected ahead of NCSC dates. Lenders told on 2 Dec to move faster (press reports).","https://thequantuminsider.com/2026/11/27/bank-of-england-urges-firms-to-move-faster-on-quantum-security/"],
+ ["2027-03-15","Public TLS certificates: 100 days","Maximum validity falls from 200 to 100 days (CA/Browser Forum SC-081).","https://groups.google.com/a/groups.cabforum.org/g/servercert-wg/c/bvWh5RN6tYI"],
+ ["2027-06-30","FINMA: PQC roadmap (reported)","Swiss supervised institutions expected to hold a roadmap by mid-2027.","https://postquantum.com/"],
+ ["2027-12-11","EU Cyber Resilience Act: full duties","Secure-by-design obligations for products with digital elements.","https://digital-strategy.ec.europa.eu/en/policies/cyber-resilience-act"],
+ ["2028-12-31","NCSC: discovery and plan","UK organisations: full discovery and an initial migration plan.","https://www.ncsc.gov.uk/guidance/pqc-migration-timelines"],
+ ["2029-03-15","Public TLS certificates: 47 days","Certificates renew about eight times a year, so the inventory never stands still.","https://groups.google.com/a/groups.cabforum.org/g/servercert-wg/c/bvWh5RN6tYI"],
+ ["2030-12-31","Quantum-vulnerable algorithms deprecated","NIST: after 2030 only with a risk decision. US high-value systems on PQC key establishment (EO 14412, reported). CNSA 2.0: signing and networking exclusively PQC.","https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf"],
+ ["2031-12-31","NCSC: priority migrations done","Highest-priority systems migrated.","https://www.ncsc.gov.uk/guidance/pqc-migration-timelines"],
+ ["2035-12-31","Migration complete","NCSC target for all systems; NIST disallows quantum-vulnerable algorithms.","https://www.ncsc.gov.uk/guidance/pqc-migration-timelines"]];
+const today=new Date();today.setHours(0,0,0,0);
+const dOf=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const fmtD=s=>dOf(s).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+const SHOW={"2026-01-15":"Jan 2026","2026-11-27":"Nov 2026","2027-06-30":"Mid-2027"};
+$("dates").innerHTML=DATES.map(([d,t,x,u])=>`<div class="ev ${dOf(d)<today?"past":""}"><time datetime="${d}">${SHOW[d]||(d.endsWith("12-31")?dOf(d).getFullYear():fmtD(d))}</time><div><strong>${esc(t)}</strong><small>${esc(x)} <a href="${u}">Source</a></small></div></div>`).join("");
+const CD=[["2027-03-15","Certificates at 100 days"],["2027-12-11","CRA full obligations"],["2028-12-31","NCSC discovery and plan"],["2031-12-31","NCSC priority migrations"]];
+$("countdown").innerHTML=CD.map(([d,t])=>{const n=Math.round((dOf(d)-today)/864e5);return`<div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span>${t}</span><b style="font-family:'Space Grotesk';font-size:22px">${n>0?fmt(n)+" days":"passed"}</b></div>`}).join("");
+
+/* ---------- scan ---------- */
+const SURF=[["Source code","312 repositories",388,201],["Dependencies","2,140 packages",142,96],["TLS and SSH endpoints","38 external, 214 internal",252,168],["Certificates and keys","4 internal CAs",241,189],["Firmware and devices","HSMs, ATMs, branch routers",87,41],["Server settings","nginx, Apache, HAProxy, OpenSSL",76,17]];
+$("surfaces").innerHTML=SURF.map(([n,d,t,v])=>`<div class="row"><span><strong>${n}</strong><br><span class="k">${d}</span></span><div class="bar"><i style="width:${v/t*100}%"></i></div><span class="k">${v} of ${t}</span></div>`).join("");
+$("covers").innerHTML=["Python, Java, Go, JS/TS, C/C++, C#, Rust, Kotlin, Swift, PHP, Ruby","Lockfiles and SBOMs","nginx, Apache, HAProxy and OpenSSL cipher lists","SSH server and client settings","X.509 certificates and keys","Firmware images","Live TLS and SSH probes","CycloneDX 1.6 CBOM","Review sheet with two-person sign-off","CI gate with SARIF"].map(t=>`<span>${t}</span>`).join("");
+
+/* ---------- risk (same formula as qready/risk.py) ---------- */
+const BASE={broken:1,unknown:.7,weakened:.4,resistant:.05},EXP={external:1,internal:.7,offline:.4},SC={"Early, 2030":2030,"Central, 2033":2033,"Late, 2037":2037};
+const ASSETS=[["Mortgage archive",25,4,5,"broken","internal"],["Online banking login",5,2,5,"broken","external"],["Payments gateway",7,3,5,"broken","external"],["Staff VPN",3,2,3,"broken","external"],["Marketing website",0,1,1,"broken","external"],["Backup tapes (AES-256)",25,1,4,"resistant","offline"]];
+$("r-asset").innerHTML=ASSETS.map((a,i)=>`<option value="${i}">${a[0]}</option>`).join("");
+const band=p=>p>=4?"Critical":p>=2?"High":p>=1?"Medium":"Low";
+const nowY=today.getFullYear()+(today-new Date(today.getFullYear(),0,1))/864e5/365;
+function setAsset(i){const a=ASSETS[i];$("r-x").value=a[1];$("r-y").value=a[2];$("r-i").value=a[3];$("r-s").value=a[4];$("r-e").value=a[5];risk()}
+function risk(){
+  const x=+$("r-x").value,y=+$("r-y").value,i=+$("r-i").value,v=BASE[$("r-s").value]*EXP[$("r-e").value];
+  $("o-x").textContent=x;$("o-y").textContent=y;$("o-i").textContent=i;
+  const rows=Object.entries(SC).map(([n,yr])=>{const z=Math.max(0,yr-nowY),u=Math.min(2,Math.max(0,1+((x+y)-z)/5)),p=Math.round(i*v*u*100)/100;return[n,p]});
+  $("r-out").innerHTML=rows.map(([n,p])=>`<div class="row"><span>${n}</span><div class="bar"><i style="width:${Math.min(100,p/10*100)}%"></i></div><span><b>${p.toFixed(2)}</b> <span class="pill ${band(p)}">${band(p)}</span></span></div>`).join("");
+  const y0=today.getFullYear(),end=y0+x+y,span=Math.max(end,2040)-y0+1,pct=t=>Math.min(100,(t-y0)/span*100);
+  $("r-tl").innerHTML=`<div style="position:relative;height:46px;background:var(--pale);border-radius:8px">
+   <div style="position:absolute;left:0;width:${pct(y0+y)}%;top:6px;height:14px;background:var(--amb);border-radius:4px" title="Migration"></div>
+   <div style="position:absolute;left:${pct(y0+y)}%;width:${pct(end)-pct(y0+y)}%;top:6px;height:14px;background:var(--cob);border-radius:4px" title="Secrecy"></div>
+   ${[2030,2033,2037].map(t=>`<div style="position:absolute;left:${pct(t)}%;top:0;bottom:0;border-left:2px dashed var(--red)"></div><span style="position:absolute;left:calc(${pct(t)}% + 4px);top:24px;font-size:13px;color:var(--red)">${t}</span>`).join("")}
+  </div><p class="note">Amber: ${y} years until the migration ends. Blue: data encrypted on its last day must stay secret ${x} more years, to ${end}. ${end>2033?"<strong>That runs past the central 2033 scenario, so anything recorded before the migration ends could be read while it still matters.</strong>":"That ends before the central 2033 scenario."}</p>`;
+}
+for(const id of["r-x","r-y","r-i","r-s","r-e"])$(id).addEventListener("input",risk);
+$("r-asset").addEventListener("change",e=>setAsset(+e.target.value));
+
+/* ---------- code ---------- */
+let signers=1;
+function checks(){
+  const C=[["ok","Q-Ready gate: no new quantum-vulnerable use (SARIF uploaded)"],["ok","Unit and integration tests"],["ok","Q-Lab: hybrid handshake through the branch load balancer"],["ok","Signed by A. Okafor, payments engineering (sample)"],[signers>1?"ok":"no",signers>1?"Signed by J. Whitfield, security architecture (sample)":"Second signer required: Critical finding lowered"]];
+  $("checks").innerHTML=C.map(([c,t])=>`<div class="chk"><span class="${c}">${c==="ok"?"✓":"✕"}</span><span>${t}</span></div>`).join("");
+  $("sign2").hidden=signers>1;
+  $("sign-note").textContent=signers>1?"Ready to merge. The sign-off is stored in the evidence bundle and re-checked at certification.":"A merge needs the CI gate green and two named signers.";
+}
+$("sign2").onclick=()=>{signers=2;checks()};
+
+/* ---------- agile ---------- */
+const POL={"Classical":{kx:"X25519",sig:"ECDSA P-256",enc:"AES-256-GCM"},"Hybrid":{kx:"X25519MLKEM768",sig:"ECDSA P-256",enc:"AES-256-GCM"},"Post-quantum":{kx:"ML-KEM-768",sig:"ML-DSA-65",enc:"AES-256-GCM"}};
+const APPS=[["Online banking","agree() + sign()"],["Payments gateway","agree()"],["Mortgage archive","encrypt()"],["Staff VPN","agree()"],["Release signing","sign()"]];
+let pol="Classical";
+function agile(){
+  $("pol").innerHTML=Object.keys(POL).map(k=>`<button aria-pressed="${k===pol}" data-p="${k}">${k}</button>`).join("");
+  const p=POL[pol];
+  $("agile-t").innerHTML=`<thead><tr><th>Service</th><th>Calls</th><th>Key agreement</th><th>Signature</th><th>Data encryption</th></tr></thead><tbody>`+APPS.map(([n,c])=>`<tr><td><strong>${n}</strong></td><td><code>${c}</code></td><td>${c.includes("agree")?p.kx:"–"}</td><td>${c.includes("sign")?p.sig:"–"}</td><td>${c.includes("encrypt")?p.enc+(pol==="Classical"?" (key wrapped with RSA-3072)":" (key wrapped with ML-KEM-1024)"):"–"}</td></tr>`).join("")+"</tbody>";
+}
+$("pol").addEventListener("click",e=>{const b=e.target.closest("button");if(b){pol=b.dataset.p;agile()}});
+
+/* ---------- lab ---------- */
+const KX=[["X25519, client share",32],["X25519MLKEM768, client share",1216],["X25519, server share",32],["X25519MLKEM768, server share",1120]];
+const SG=[["ECDSA P-256",65,72],["RSA-2048",256,256],["ML-DSA-44",1312,2420],["ML-DSA-65",1952,3309],["ML-DSA-87",2592,4627]];
+const lbar=(n,v,max)=>`<div class="row"><span>${n}</span><div class="bar"><i style="width:${Math.max(1,v/max*100)}%"></i></div><span class="k">${fmt(v)} B</span></div>`;
+$("kx").innerHTML=KX.map(([n,v])=>lbar(n,v,1216)).join("");
+$("sig").innerHTML=SG.map(([n,pk,s])=>lbar(n+", key",pk,4627)+lbar(n+", signature",s,4627)).join("")+`<p class="note">ECDSA: uncompressed point; signature up to 72 bytes in DER. RSA: modulus and signature, without encoding.</p>`;
+
+/* ---------- supply ---------- */
+const SUP=[["Corewell Core Banking","core banking platform","Critical",3,"active","2027-08-02"],["Ledgerline Payments","card processing","Critical",2,"active","2027-05-19"],["Northgate Hosting","data centre and cloud","Critical",0,"none",""],["Brightpath Mortgage Systems","mortgage origination","Critical",0,"none",""],["Kelvin ATM Services","ATM fleet and firmware","Critical",0,"invited",""],["Tessellate HR","HR and payroll SaaS","High",2,"fix-window","2027-03-01"],["Quayside Print","statement printing","Medium",1,"active","2027-11-30"],["Harrow Analytics","marketing analytics","Low",1,"active","2027-09-14"]];
+let sf="All";
+function supply(){
+  const F={"All":()=>1,"Below requirement":s=>s[3]<2,"No evidence":s=>s[4]==="none"||s[4]==="invited"};
+  $("sf").innerHTML=Object.keys(F).map(k=>`<button aria-pressed="${k===sf}" data-f="${k}">${k}</button>`).join("");
+  const st={active:["status-ok","Certificate active"],"fix-window":["status-fix","In fix window"],none:["status-no","No evidence"],invited:["status-no","Invited, no reply"]};
+  $("sup-t").innerHTML=`<thead><tr><th>Supplier</th><th>Service</th><th>Criticality</th><th>S-QRbD level</th><th>Status</th><th>Next re-scan</th></tr></thead><tbody>`+SUP.filter(F[sf]).map(s=>`<tr><td><strong>${s[0]}</strong></td><td>${s[1]}</td><td><span class="pill ${s[2]}">${s[2]}</span></td><td>${s[3]?s[3]+(s[3]<2?" (below 2)":""):"0"}</td><td class="${st[s[4]][0]}">${st[s[4]][1]}</td><td>${s[5]?fmtD(s[5]):"–"}</td></tr>`).join("")+"</tbody>";
+}
+$("sf").addEventListener("click",e=>{const b=e.target.closest("button");if(b){sf=b.dataset.f;supply()}});
+
+/* ---------- proof ---------- */
+const TR=[["Sep 2026",298],["Dec 2026",364],["Mar 2027, plan",643]];
+function drawTrend(){
+  const s=$("trend"),w=s.clientWidth||400,h=200,pad=34,xs=i=>pad+i*(w-2*pad)/(TR.length-1),ys=v=>h-28-(v/1000)*(h-50);
+  s.setAttribute("viewBox",`0 0 ${w} ${h}`);
+  s.innerHTML=[250,500,750,1000].map(v=>`<line x1="${pad}" x2="${w-8}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)"/><text x="${pad-6}" y="${ys(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`).join("")
+   +`<polyline fill="none" stroke="var(--cob)" stroke-width="3" points="${TR.map((t,i)=>xs(i)+","+ys(t[1])).join(" ")}"/>`
+   +TR.map((t,i)=>`<circle cx="${xs(i)}" cy="${ys(t[1])}" r="5" fill="var(--cob)"/><text x="${xs(i)}" y="${ys(t[1])-10}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">${t[1]}</text><text x="${xs(i)}" y="${h-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${t[0]}</text>`).join("");
+}
+const ro=new ResizeObserver(()=>{if(!$("v-proof").hidden)drawTrend()});ro.observe($("trend"));
+const REG={"Bank of England / PRA":[["Cryptographic inventory","CBOM, every finding reviewed"],["Third-party dependencies","Q-Supply table and supplier certificates"],["Crypto-agility","Swap test record, Q-Agile policy history"],["Plan ahead of NCSC dates","plan.json with dated work items"]],
+ "PCI DSS 12.3.3":[["Inventory of cipher suites and protocols","Server-settings findings and TLS probes"],["Reviewed at least once every 12 months","Signed review sheet with dates"],["Plan for vulnerabilities in cryptography","Risk-ranked plan.json"]],
+ "EU Cyber Resilience Act":[["Secure by design (Annex I)","Design review against S-QRbD reference architectures"],["State-of-the-art confidentiality","CBOM showing hybrid or PQC key agreement"],["Vulnerability handling","Re-scan history and CI gate records"]],
+ "NCSC 2028 milestone":[["Full discovery","CBOM across all six surfaces"],["Initial migration plan","plan.json with owners and dates"],["Priorities by data secrecy life","Q-Risk scores with declared data classes"]]};
+$("reg").innerHTML=Object.keys(REG).map(k=>`<option>${k}</option>`).join("");
+function mapReg(){$("map").innerHTML=REG[$("reg").value].map(([a,b])=>`<div class="chk"><span class="ok">✓</span><span><strong>${a}</strong><br><span class="k">${b}</span></span></div>`).join("");$("pack-out").hidden=true}
+$("reg").addEventListener("change",mapReg);
+$("pack").onclick=()=>{const o=$("pack-out");o.hidden=false;o.textContent=`Evidence pack: ${$("reg").value}, Fenmoor Building Society (fictional)
+  report.pdf          board report, mapped to the expectations above
+  cbom.json           CycloneDX 1.6 cryptographic bill of materials
+  plan.json           risk-ranked migration plan with owners and dates
+  findings.jsonl      every finding with its review decision
+  signoff.json        reviewers' signatures, two-person checks
+  manifest.json       SHA-384 of each file, signed with ML-DSA-65
+Verify: qr verify <bundle>   (anyone with the public key can check it)`};
+
+/* ---------- academy ---------- */
+const CO=[["Board briefing","90 minutes","Directors and risk committee","What harvest-now-decrypt-later means for the balance sheet, the deadlines, and the five questions to ask management."],["S-QRbD Practitioner","3 days, exam","Security and architecture teams","Discovery, CBOMs, risk scoring and hybrid designs, using Q-Ready on the learner's own code."],["S-QRbD Assessor","5 days, exam, supervised assessment","Partner firms","Licence to assess and certify under S-QRbD. Each assessor extends Starrdam's reach."],["Procurement and supplier risk","Half day","Procurement and third-party risk","Writing PQC requirements into contracts and reading a supplier's certificate."]];
+$("courses").innerHTML=CO.map(([t,l,w,d])=>`<div class="panel"><h3>${t}</h3><div class="k" style="margin:4px 0 8px">${l} · ${w}</div><p style="margin:0">${d}</p></div>`).join("");
+const Q=[["Now",1],["By 2029",0],["By 2033",0]];
+$("quiz").innerHTML=Q.map(([t],i)=>`<button class="ghost" data-q="${i}">${t}</button>`).join("");
+$("quiz").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const r=Q[+b.dataset.q][1];$("quiz-a").textContent=r?"Right. 25 + 4 = 29 years from today, far past 2033: data recorded now is already exposed, so protection must start now.":"Not quite. Add the secrecy life to the migration time: 25 + 4 = 29 years, which runs far past 2033. Protection has to start now."});
+
+/* ---------- company ---------- */
+const QD=[["SandboxAQ",6,18],["Big consultancies",94,18],["IBM Quantum Safe",50,30],["Keyfactor",6,42],["QuSecure",50,54],["PQShield (partner)",6,64],["Starrdam",94,72,1],["Open-source agents",6,84]];
+$("quad").innerHTML=`<span class="ax" style="left:8px;bottom:8px">Sells tools</span><span class="ax" style="right:8px;bottom:8px">Sells outcomes</span><span class="ax" style="left:8px;top:8px">↑ Mid-market, suppliers, emerging markets</span><span class="ax" style="left:calc(50% + 8px);top:calc(50% + 6px)">Large enterprise ↓</span>`+QD.map(([n,x,y,me])=>`<span class="dot ${me?"me":""}" style="left:${x}%;top:${100-y}%;transform:translate(${x<20?0:x>80?-100:-50}%,-50%)">${n}</span>`).join("");
+const MO=[["The yardstick","S-QRbD levels and score, published openly; certification, assessor licences and tooling are paid."],["Signed history","Every customer's evidence chain is signed and dated. Switching provider means starting the history again."],["Supplier network","Each customer invites dozens of suppliers; each supplier's certificate is reused for every buyer who asks."],["Agents with sign-off","AI does discovery and fixes at software cost; named humans sign, which regulators require."],["Accuracy as a product","Scanners checked against ground truth and published, where the field is known to misreport ML-KEM."]];
+$("moat").innerHTML=MO.map(([a,b])=>`<div class="chk"><span class="ok">✓</span><span><strong>${a}.</strong> ${b}</span></div>`).join("");
+const SV=[["Assess","Rapid Scan (external) and S-QRbD Assessment with CBOM and board report","CISO, CRO","£15k–£60k fixed"],["Plan","Migration roadmap to NCSC 2028/2031/2035 and regulator dates","CISO, CTO","£20k–£80k"],["Design","CRA by-design pack, reference architectures, design reviews","CTO, product","Fixed per product"],["Build and migrate","Hybrid pilots, crypto-agility layer, PKI and certificate automation","Engineering","£30k–£120k per pilot"],["Prove","Q-Proof continuous evidence and certification","Compliance, audit","£20k–£150k a year"],["Supply","Supplier passports and monitoring","Procurement","Per supplier, annual"],["Educate","Academy courses and assessor licences","Boards, staff, partners","Per seat, per licence"],["Channel","White-label edition for MSPs and MSSPs","MSPs","Per tenant"]];
+$("svc").innerHTML=`<thead><tr><th>Line</th><th>What the customer gets</th><th>Buyer</th><th>Price (assumption)</th></tr></thead><tbody>`+SV.map(r=>`<tr><td><strong>${r[0]}</strong></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("")+"</tbody>";
+const FU=[["1","Paid design-partner assessments","Open now","The strongest proof an investor sees. Target 3–5 in the first four months."],["2","SEIS and EIS for angels","Open","SEIS: up to £250k per company. EIS from April 2026: £10m a year, £24m lifetime, shared with SEIS and VCT. Get HMRC advance assurance first.","https://www.gov.uk/government/publications/enterprise-investment-scheme-eis-and-venture-capital-trusts-vct-changes/venture-capital-trusts-enterprise-investment-scheme-investment-limit-increase-and-restructure"],["3","EIC Accelerator (grant)","Cut-offs 20 Jan, 17 Mar, 1 Sep, 4 Nov 2027","UK firms can apply through Horizon Europe association; check the equity part's eligibility. Short proposal any time.","https://eic.ec.europa.eu/eic-accelerator"],["4","Seed VCs already backing post-quantum","Open","Team8, Bessemer, Evolution Equity, Merlin Ventures, Qbeat, Singtel Innov8; Quantonation and AXA Venture Partners; UK cyber and deep-tech seed funds."],["5","NCSC Assured Consultancy (PQC)","Pilot to 31 Mar 2027; next window not announced","Eight firms in the pilot. Build the method to its published standard now, to apply when it opens.","https://www.ncsc.gov.uk/schemes/assured-cyber-security-consultancy/pqc-pilot"],["6","UK Defence Innovation (was DASA)","Watch for calls","DASA merged into UKDI in July 2025.","https://www.gov.uk/guidance/a-new-era-for-defence-innovation-dasa-diu-and-des-fci-unite-under-uk-defence-innovation-ukdi"],["7","NATO DIANA","2027 call closed; next call usually June","The 2027 cohort of 140 was announced on 10 Dec 2026.","https://www.diana.nato.int/challenges.html"],["8","Innovate UK Innovation Loans","Expression of interest paused (Oct 2026)","Smart grants also paused. Watch for a reopening."],["–","UK–Netherlands quantum co-innovation","Closes 9 Feb 2027; probably not eligible","Scope is second-generation quantum technology (superposition, entanglement). Post-quantum cryptography is classical maths, so apply only inside a consortium with a quantum hardware partner.","https://www.ukri.org/opportunity/uk-netherlands-co-innovation-for-quantum-technology-2026/"],["–","Plexal Cyber Runway","Applications closed","Watch for the next cohort.","https://www.plexal.com/cyber-runway/"]];
+$("fund").innerHTML=`<thead><tr><th>#</th><th>Route</th><th>Status</th><th>What to know</th></tr></thead><tbody>`+FU.map(r=>`<tr><td>${r[0]}</td><td><strong>${r[1]}</strong></td><td>${r[2]}</td><td>${r[3]}${r[4]?` <a href="${r[4]}">Source</a>`:""}</td></tr>`).join("")+"</tbody>";
+const RD=[["2027","The standard-setter","S-QRbD v1.0 published openly; 30 customers; first 100 certifications; CYBERUK 11–13 May"],["2028–2030","The quantum trust rating","Insurers and procurement ask for the S-QRbD level; licensed assessors deliver it in the Gulf, Africa and Asia"],["2030–2032","Trust layer for AI and machines","Post-quantum identity and signing for AI agents, devices, vehicles and satellites"],["2032–2035","Q-Day response","Emergency rotation retainers; hybrid PQC with quantum networks where they exist"]];
+$("road").innerHTML=RD.map(([y,t,d])=>`<div class="ev"><time>${y}</time><div><strong>${t}</strong><small>${d}</small></div></div>`).join("");
+
+/* ---------- boot ---------- */
+overview();setAsset(0);checks();agile();supply();mapReg();route();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
