@@ -492,7 +492,7 @@
     if (!(S.rules >= 48) || !D.SHORT_COURSES) return '';
     var ids = Object.keys(D.SHORT_COURSES), open = ui.scOpen && D.SHORT_COURSES[ui.scOpen] ? ui.scOpen : null;
     if (!open) return '<div class="section sc"><div class="sc-hero"><span>🎓</span><div><small>SHORT COURSES</small><b>Learn how to become anything</b><p>Five short lessons at UNILAG, Yaba. Finish one for a certificate on your CV and +15% work performance in those jobs.</p></div></div>' +
-      '<h4 class="st-h">Pick a course</h4><div class="sc-grid">' + ids.map(function (id) { var st = L.shortState(S, id); return '<button type="button" class="sc-c' + (st.done ? ' done' : '') + '" id="sc-' + id + '" data-scopen="' + id + '"><span>' + st.C.icon + '</span><small>How to become a</small><b>' + esc(st.C.name) + '</b><i>' + (st.done ? '✓ Certified' : st.n ? st.n + '/5 lessons' : '5 lessons') + '</i></button>'; }).join('') + '</div></div>';
+      '<h4 class="st-h" aria-level="3">Pick a course</h4><div class="sc-grid">' + ids.map(function (id) { var st = L.shortState(S, id); return '<button type="button" class="sc-c' + (st.done ? ' done' : '') + '" id="sc-' + id + '" data-scopen="' + id + '"><span>' + st.C.icon + '</span><small>How to become a</small><b>' + esc(st.C.name) + '</b><i>' + (st.done ? '✓ Certified' : st.n ? st.n + '/5 lessons' : '5 lessons') + '</i></button>'; }).join('') + '</div></div>';
     var st = L.shortState(S, open), C = st.C, act = S.loc === 'yaba' ? L.availableActions(S).filter(function (a) { return a.id === 'sc_' + open; })[0] : null;
     var btn = st.done ? '<p class="gain sc-done">🎓 You are certified. It is on your CV.</p>' : act ? '<button type="button" class="btn go big-go" data-act="sc_' + open + '"' + (act.disabled ? ' disabled' : '') + '>📚 Take lesson ' + (st.n + 1) + ' now · ' + N(L.price(S, 2000)) + '</button>' + (act.disabled ? '<p class="why">' + esc(act.disabled) + '.</p>' : '')
       : '<button type="button" class="btn go big-go" data-tab="map" data-place="unilag">🚌 Go to UNILAG for lesson ' + (st.n + 1) + '</button>';
@@ -625,7 +625,7 @@
     return '<div class="section st-sheet"><div class="st-head"><canvas id="me-face2" width="96" height="96" class="st-face" aria-hidden="true"></canvas><div><b>' + esc(S.name) + '</b><small>' + mood + (S.sick ? ' · ' + esc(S.sick.kind) : '') + ' · Lagos level ' + (L.lagosLevel ? L.lagosLevel(S) : 1) + '</small></div></div>' +
       '<div class="st-tabs">' + tabs.map(function (t) { return '<button type="button" class="' + (t[0] === 'settings' ? 'on' : '') + '" data-app="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<button type="button" class="st-link" data-app="wardrobe"><span>✏️ Edit profile<small>Your look, face and body, and your clothes</small></span><i>›</i></button>' +
-      '<h4 class="st-h">Display</h4>' +
+      '<h4 class="st-h" aria-level="3">Display</h4>' +
       seg('night', '🌙 Night mode', 'Darker screens for the evening, easier on your eyes.', [['off', 'Off'], ['on', 'On'], ['auto', 'Auto']], prefs.theme === 'dark' ? 'on' : prefs.theme === 'light' ? 'off' : 'auto', 'Auto follows your phone\'s dark mode.') +
       seg('layout', '📐 Layout', 'Comfortable makes text and buttons bigger.', [['compact', 'Compact'], ['comfortable', 'Comfortable']], prefs.big ? 'comfortable' : 'compact') +
       seg('gfx', '🖥️ 3D sharpness', 'How sharp the 3D walk-ins, rides, airport and home look. 4K draws at up to 3840 pixels across, with sharper shadows; best on a big screen or a fast computer, and it steps down by itself if your device slows.', [['std', 'Standard'], ['4k', '4K']], prefs.gfx === '4k' ? '4k' : 'std', liteOn() ? 'Turn Lite graphics off to use 4K. The page reloads.' : 'The page reloads.') +
@@ -1799,7 +1799,7 @@
     }
     var pc = playerCount();
     return '<header class="strip' + (rdecNow() ? ' festive' : '') + '"><div class="strip-in">' +
-      '<h1 class="sr-only">Lasgidi: ' + ({ do: 'Do', map: 'Map', phone: 'Phone', home: 'Home', work: 'Work', money: 'Money', me: 'Me', gist: 'Gist' }[ui.tab] || 'Home') + '</h1>' + // the page's main heading, for screen readers and search engines
+      '<h1 class="sr-only">Lasgidi</h1><h2 class="sr-only">' + ({ do: 'Do', map: 'Map', phone: 'Phone', home: 'Home', work: 'Work', money: 'Money', me: 'Me', gist: 'Gist' }[ui.tab] || 'Home') + '</h2>' + // the page's headings for screen readers and search engines: the screens' own section titles are level 3
       '<div class="brand">' + brandWord() + '</div>' +
       '<div class="clock"><b>' + L.clockLabel(S) + '</b><span>' + 'Week ' + (L.week(S) + 1) + '</span></div>' +
       '<div class="live-users" title="Players to date, and people in the game right now"><span>👥 <b>' + fmtCount(Math.max(1, pc.total)) + '</b> player' + (Math.max(1, pc.total) === 1 ? '' : 's') + ' to date</span>' + (navigator.onLine === false ? '<span class="net-off" title="No internet: chat and other players come back when you reconnect. Your game keeps saving on this device.">📴 Offline · game still saves</span>' : '<span><i class="dot-live"></i> <b>' + fmtCount(Math.max(1, pc.now)) + '</b> live now</span>') + '</div>' +
@@ -2866,7 +2866,7 @@
   // Rules 65: power at home. Light now, how often your home has light, your gen and solar, a technician, and the shop.
   function powerView() {
     var P = L.powerInfo && L.powerInfo(S), cut = ({ ctn: 'Load shedding', accra: 'Dumsor', kumasi: 'Dumsor', capecoast: 'Dumsor', ldn: 'Power cut', dxb: 'Power cut' })[L.cityOf(S)] || 'NEPA took light';
-    var head = '<div class="section power-now ' + (S.power ? 'on' : 'off') + '"><h4 class="pw-h">' + (S.power ? '💡 Light is on' : '🕯️ ' + esc(cut)) + '</h4>';
+    var head = '<div class="section power-now ' + (S.power ? 'on' : 'off') + '"><h4 class="pw-h" aria-level="3">' + (S.power ? '💡 Light is on' : '🕯️ ' + esc(cut)) + '</h4>';
     if (!P) return head + '<p class="note">Generator servicing, installers and the new gens come with lives started after this update. You can still buy power items in the Home tab.</p><button type="button" class="btn sm" data-tab="home" data-shopcat="Power">Open the Power shop</button></div>';
     head += '<p class="note">Your home has light about <b>' + Math.round(P.share * 100) + '%</b> of the time' + (P.share > P.homeShare + 0.001 ? ' (' + Math.round(P.homeShare * 100) + '% from the grid, the rest from your inverter or solar)' : '') + '. ' + (P.genCut ? 'Your gen cuts the fuel you pay in a cut by ' + Math.round(P.genCut * 100) + '%.' : 'No working gen: in a cut, running the fan, TV or fridge costs ' + N(P.runCost) + ' in fuel each time.') + '</p></div>';
     var mine = P.items.length ? '<div class="list">' + P.items.map(function (x) {
@@ -2877,7 +2877,7 @@
     }).join('') + '</div>' + (P.atHome ? '' : '<p class="note">The technician and the installer come to your home: go home to book them.</p>') : '<p class="note">You have no gen, inverter or solar yet.</p>';
     var shop = '<div class="list">' + P.shop.map(function (x) { var what = x.fx.gen && x.fx.power ? 'More light and less fuel' : x.fx.gen ? 'Cuts the fuel you pay in a cut by ' + Math.round(x.fx.gen * 100) + '%' : 'Adds about ' + Math.round(x.fx.power * 100) + '% more hours of light';
       return '<div class="item"><div><h3>' + x.icon + ' ' + esc(x.name) + '</h3><small class="muted">' + what + (x.install ? ' · installing costs ' + N(x.install) : ' · plug and play') + '</small></div><button type="button" class="btn sm" id="pw-buy-' + x.id + '" data-buyitem="' + x.id + '"' + (S.cash + S.bank >= x.price ? '' : ' disabled') + '>Buy · ' + N(x.price) + '</button></div>'; }).join('') + '</div>';
-    return head + '<div class="section"><h4 class="pw-h">🔌 Your power</h4>' + mine + '</div><div class="section"><h4 class="pw-h">🛒 Buy power</h4>' + shop + '<p class="note">Gens wear out faster in weeks with many cuts. A service every week or two keeps them running; a broken gen sells only for scrap.</p></div>';
+    return head + '<div class="section"><h4 class="pw-h" aria-level="3">🔌 Your power</h4>' + mine + '</div><div class="section"><h4 class="pw-h" aria-level="3">🛒 Buy power</h4>' + shop + '<p class="note">Gens wear out faster in weeks with many cuts. A service every week or two keeps them running; a broken gen sells only for scrap.</p></div>';
   }
   // Wishes and perks, in Goals.
   function wishesView() {
@@ -5948,7 +5948,7 @@
     if (!q) ids = ids.filter(function (id) { return !online0[id]; });
     return '<div class="section ct">' +
       '<div class="ct-row ct-mum"><span class="ct-av">👵🏾</span><div><b>Mummy</b><small>' + (ui.mumSaid ? '“' + esc(ui.mumSaid) + '”' : 'Always picks up') + '</small></div><button type="button" class="ct-call" data-callmum="1" aria-label="Call Mummy">📞</button></div>' +
-      '<h4 class="st-h">Find a player</h4><input id="contact-q" class="ct-q" placeholder="Search by username, e.g. @tobi" value="' + esc(ui.contactQ || '') + '" autocomplete="off">' +
+      '<h4 class="st-h" aria-level="3">Find a player</h4><input id="contact-q" class="ct-q" placeholder="Search by username, e.g. @tobi" value="' + esc(ui.contactQ || '') + '" autocomplete="off">' +
       liveBox + '<h4 class="st-h">' + (q ? 'Results' : 'Players you\'ve met') + '</h4>' +
       (ids.length ? ids.slice(0, 80).map(row).join('')
         : '<p class="note">' + (q ? 'No player called that. They show here once they have played online.' : online.room ? 'Players you meet in your area, and anyone you chat with, show up here.' : 'Players show here when online play is on.') + '</p>') + '</div>';
