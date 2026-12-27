@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sys
 from collections import Counter
 from datetime import date, datetime, timezone
@@ -427,12 +428,31 @@ def _cmd_supply_chain(args) -> int:
     return 0
 
 
+def _cmd_lab(args) -> int:
+    from . import lab
+    out = Path(args.out)
+    if out.exists() and any(out.iterdir()):
+        print(f"error: output folder {out} is not empty", file=sys.stderr)
+        return 2
+    result = lab.run(args.rounds)
+    key = _key(args.key, "collector")
+    manifest = lab.write(out, result, key)
+    for line in lab.summary_lines(result):
+        print(line)
+    print(f"Wrote lab.json to {out}; signed manifest {manifest['bundle_id']} with {manifest['collector']['key_id']}")
+    return 0
+
+
 def _cmd_serve(args) -> int:
     from . import server
-    srv = server.make_server(Path(args.workspace), Path(args.scan_root), args.port)
+    port = args.port if args.port is not None else int(os.environ.get("PORT", "8765"))
+    srv = server.make_server(Path(args.workspace), Path(args.scan_root), port, args.bind, args.public,
+                             args.writes_per_minute, args.keep)
     port = srv.server_address[1]
-    print(f"Q-Platform API and console on http://127.0.0.1:{port}/ (workspace {args.workspace}, "
-          f"scans limited to {Path(args.scan_root).resolve()}). Ctrl+C stops it.")
+    where = (f"public demo for {', '.join(args.public)} on {args.bind}:{port}" if args.public
+             else f"http://127.0.0.1:{port}/")
+    print(f"Q-Platform API and console: {where} (workspace {args.workspace}, "
+          f"scans limited to {Path(args.scan_root).resolve()}). Ctrl+C stops it.", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
@@ -580,10 +600,22 @@ def build_parser() -> argparse.ArgumentParser:
     scv.add_argument("--as-of", help="date, YYYY-MM-DD (default today)")
     scv.add_argument("--out", required=True, help="empty output folder")
     scv.set_defaults(func=_cmd_supply_chain)
+    lb = sub.add_parser("lab", help="Q-Lab: measure classical, hybrid and post-quantum TLS 1.3 handshakes")
+    lb.add_argument("--out", required=True, help="empty output folder for the signed lab.json")
+    lb.add_argument("--rounds", type=int, default=40, help="handshakes per cell (default 40)")
+    lb.add_argument("--key", default=str(evidence.DEFAULT_KEY))
+    lb.set_defaults(func=_cmd_lab)
+
     se = sub.add_parser("serve", help="run the Q-Console and its JSON API on this machine (127.0.0.1 only)")
     se.add_argument("--workspace", required=True, help="folder for signed scan bundles and the collector key")
     se.add_argument("--scan-root", required=True, help="the API scans only folders inside this one")
-    se.add_argument("--port", type=int, default=8765, help="port on 127.0.0.1 (default 8765; 0 picks a free one)")
+    se.add_argument("--port", type=int, help="port (default $PORT, else 8765; 0 picks a free one)")
+    se.add_argument("--public", action="append", metavar="HOST",
+                    help="hosted demo: the host name visitors use (repeatable); limits scans to the scan root's "
+                         "top-level folders and caps writes")
+    se.add_argument("--bind", default="127.0.0.1", help="address to listen on; anything but 127.0.0.1 needs --public")
+    se.add_argument("--writes-per-minute", type=int, default=6, help="with --public: scans and lab runs a minute, all callers")
+    se.add_argument("--keep", type=int, default=50, help="with --public: newest scans and lab runs kept")
     se.set_defaults(func=_cmd_serve)
     return ap
 

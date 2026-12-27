@@ -157,7 +157,7 @@ High      low         RC4                apache/partners.conf:6</pre>
   <div class="panel" id="live" style="margin-top:20px" hidden>
     <div class="head"><h3>Live engine on this machine</h3><span class="tag t-real" id="live-tag">Connected</span></div>
     <form id="scan-f" class="grid" style="align-items:end">
-      <div><label for="s-path">Folder, inside the scan root</label><input id="s-path" required placeholder="for example payments-gateway" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px"></div>
+      <div><label for="s-path">Folder, inside the scan root</label><input id="s-path" required list="s-folders" placeholder="for example payments-gateway" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px"></div>
       <div><label for="s-asset">Product or system name</label><input id="s-asset" required style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px"></div>
       <div><label for="s-impact">Impact, 1 to 5</label><select id="s-impact"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
       <div><label for="s-secrecy">Secrecy life, years</label><input id="s-secrecy" type="number" min="0" max="100" value="10" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px"></div>
@@ -233,9 +233,16 @@ High      low         RC4                apache/partners.conf:6</pre>
   <p class="lede">Q-Lab runs classical and hybrid servers side by side on the customer's own network, because the real risk is a middlebox or old load balancer that drops a larger handshake. Sizes are exact; latency is measured per customer, so none is shown here.</p>
   <div class="g2">
     <div class="panel"><h3 style="margin-bottom:6px">Key exchange bytes on the wire</h3><div id="kx"></div>
-      <p class="note">A 1,216-byte client key share pushes the ClientHello past one typical packet, about 1,400 bytes of payload, so it now spans two. That split is what breaks some older middleboxes.</p></div>
+      <p class="note">One TCP segment carries 1,460 bytes on a standard 1,500-byte link. A lean client's hybrid ClientHello still fits; a browser's, with more extensions, can span two. That split is what breaks some older middleboxes, so Q-Lab tests the customer's own clients and devices.</p></div>
     <div class="panel"><h3 style="margin-bottom:6px">Signature and public key bytes</h3><div id="sig"></div>
       <p class="note">A certificate chain carries several public keys and signatures, so ML-DSA chains grow by kilobytes. Q-Lab measures the customer's real chains.</p></div>
+  </div>
+  <div class="panel" id="lab-live" style="margin-top:20px" hidden>
+    <div class="head"><h3>Live: real handshakes on this server</h3><span class="tag t-real">Engine built</span></div>
+    <p class="note">Three key exchanges against three certificate types, run with this server's OpenSSL. Bytes are read from the wire. Times are over loopback, so they show computing cost only, with no network delay.</p>
+    <button type="button" id="lab-go">Run Q-Lab (about 5 seconds)</button>
+    <p class="note" id="lab-msg" aria-live="polite"></p>
+    <div id="lab-out"></div>
   </div>
 </section>
 
@@ -495,14 +502,34 @@ async function live(){
   if(!/^https?:$/.test(location.protocol))return;
   let h;try{h=await api("/api/health")}catch(e){return}
   if(!h||h.ok!==true)return;
-  $("live").hidden=false;$("live-tag").textContent=`Connected · engine model ${h.model_version}`;
-  $("cust").textContent="Live engine: scanning folders under "+h.scan_root;
+  $("live").hidden=false;
+  const dl=document.createElement("datalist");dl.id="s-folders";dl.innerHTML=(h.folders||[]).map(x=>`<option value="${esc(x)}">`).join("");document.body.appendChild(dl);
+  if(h.public&&h.folders&&h.folders.length){$("s-path").value=h.folders[0];$("s-asset").value="Fenmoor "+h.folders[0].replace(/-/g," ")+" (fictional)"}$("live-tag").textContent=`Connected · engine model ${h.model_version}`;
+  $("cust").textContent=h.public?"Live engine on a sample estate (fictional)":"Live engine: scanning folders under "+h.scan_root;
   $("s-pick").addEventListener("change",e=>liveShow(e.target.value).catch(x=>$("s-msg").textContent=x.message));
   $("scan-f").addEventListener("submit",async e=>{e.preventDefault();$("s-go").disabled=true;$("s-msg").textContent="Scanning…";
     try{const r=await api("/api/scans",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:$("s-path").value,asset:$("s-asset").value,impact:+$("s-impact").value,secrecy_years:+$("s-secrecy").value,exposure:$("s-exp").value})});
       $("s-msg").textContent=(r.log||[]).join(" ");await liveList(r.id)}catch(x){$("s-msg").textContent="Scan refused: "+x.message}
     finally{$("s-go").disabled=false}});
   await liveList();
+  $("lab-live").hidden=false;
+  $("lab-go").addEventListener("click",async()=>{$("lab-go").disabled=true;$("lab-msg").textContent="Running handshakes…";
+    try{labShow(await api("/api/lab",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({rounds:20})}));$("lab-msg").textContent=""}
+    catch(x){$("lab-msg").textContent="Lab refused: "+x.message}finally{$("lab-go").disabled=false}});
+  try{const L=await api("/api/lab");if(L)labShow(L)}catch(e){}
+}
+const segs=c=>{const a=c.client_hello_segments,t=c.client_hello_segments_ts??a,w=n=>n+" segment"+(n>1?"s":"");return a===t?w(a):`${w(a)}, ${t} with timestamps`};
+function labShow(L){
+  const r=L.result,f=n=>Number(n).toLocaleString("en-GB");
+  const base=r.cells.find(c=>c.kex==="X25519"&&c.cert==="ecdsa"&&!c.error);
+  const rows=r.cells.map(c=>c.error?`<tr><td>${esc(c.kex)}</td><td>${esc(c.cert_label)}</td><td colspan="5">Failed: ${esc(c.error)}</td></tr>`:
+   `<tr><td><strong>${esc(c.kex)}</strong><br><span class="note">${esc(c.kex_kind)}</span></td><td>${esc(c.cert_label)}<br><span class="note">${f(c.cert_bytes)} B certificate</span></td>
+    <td>${f(c.client_hello_bytes)} B<br><span class="note">${segs(c)}</span></td>
+    <td>${f(c.server_bytes)} B${base?`<br><span class="note">${c===base?"baseline":(c.server_bytes>=base.server_bytes?"+":"")+f(c.server_bytes-base.server_bytes)+" B"}</span>`:""}</td>
+    <td>${c.handshake_ms_median.toFixed(2)} ms</td><td>${c.handshake_ms_p95.toFixed(2)} ms</td></tr>`).join("");
+  const d=r.openssl_default,sh=(d.client_key_shares||[]).map(s=>`${esc(s.group)} (${f(s.bytes)} B)`).join(" + ");
+  $("lab-out").innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Key exchange</th><th>Server certificate</th><th>ClientHello</th><th>Server sent</th><th>Median</th><th>95th pct</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="note">${esc(r.openssl)} · ${r.rounds} handshakes per cell · measured ${esc(r.measured_at.replace("T"," ").replace("+00:00"," UTC"))}. With no group setting, this OpenSSL offers ${sh}: a ${f(d.client_hello_bytes)}-byte ClientHello: ${segs(d)}. A segment carries ${f(r.mss)} bytes, or ${f(r.mss_timestamps)} with TCP timestamps, which Linux turns on by default. Result ${esc(L.bundle_id)}, signed with ${esc(L.key_id)}: <strong class="${L.verified?"status-ok":"status-no"}">${L.verified?"verifies":"does not verify"}</strong>.</p>`;
 }
 
 /* ---------- boot ---------- */

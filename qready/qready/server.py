@@ -1,6 +1,7 @@
 """Q-Platform API: a local web service over the Q-Ready engine, and the Q-Console that uses it.
 
     qr serve --workspace WS --scan-root DIR [--port 8765]
+    qr serve --workspace WS --scan-root DIR --public HOST [--public HOST ...] [--bind 0.0.0.0]
 
 serves the console at http://127.0.0.1:PORT/ and a JSON API under /api/. It is the middle layer of
 the Q-Platform (strategy section 6.1): console -> API -> Q-Scan, Q-Risk, Q-Proof -> signed bundles.
@@ -15,6 +16,11 @@ Safety, because a scanner reads files and a web page can try to reach localhost:
   and the server answers no preflight;
 - it scans only folders inside --scan-root, never probes live endpoints, and reads bundles only
   inside the workspace.
+
+--public is for a hosted demo (see deploy/): it binds where --bind says, accepts only the named
+Host headers, scans only the top-level folders of the scan root (a fixed sample estate), caps writes
+to --writes-per-minute across all callers, keeps only the newest --keep scans, and shows no server
+paths. It still needs HTTPS in front of it, which every container host provides.
 """
 
 from __future__ import annotations
@@ -23,7 +29,10 @@ import contextlib
 import io
 import json
 import re
+import shutil
 import threading
+import time
+from collections import deque
 from datetime import date
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -54,13 +63,35 @@ def console_html() -> bytes:
 class Workspace:
     """Bundles live in <workspace>/scans/<id>/; the collector key in <workspace>/collector.key."""
 
-    def __init__(self, root: Path, scan_root: Path):
+    def __init__(self, root: Path, scan_root: Path, public: bool = False, keep: int = 50):
         self.root = root.resolve()
         self.scans = self.root / "scans"
         self.scans.mkdir(parents=True, exist_ok=True)
+        self.labs = self.root / "lab"
+        self.labs.mkdir(exist_ok=True)
         self.key = self.root / "collector.key"
         self.scan_root = scan_root.resolve()
-        self.lock = threading.Lock()  # one scan at a time: `qr scan` writes to stdout and the key file
+        if not self.scan_root.is_dir():
+            raise ValueError(f"scan root {scan_root} is not a folder")
+        self.public = public
+        self.keep = keep
+        self.lock = threading.Lock()  # one job at a time: `qr scan` writes to stdout and the key file
+
+    def folders(self) -> list[str]:
+        return sorted(d.name for d in self.scan_root.iterdir() if d.is_dir() and not d.name.startswith("."))
+
+    def _tidy(self, text: str) -> list[str]:
+        """Log lines with server paths replaced by names, so a hosted demo shows no file system."""
+        text = text.replace(str(self.root) + "/", "workspace/").replace(str(self.scan_root) + "/", "")
+        return [line for line in text.strip().splitlines() if line]
+
+    def _prune(self, folder: Path) -> None:
+        if not self.public:
+            return
+        done = sorted((d for d in folder.iterdir() if (d / evidence.MANIFEST).is_file()),
+                      key=lambda d: d.stat().st_mtime, reverse=True)
+        for d in done[self.keep:]:
+            shutil.rmtree(d, ignore_errors=True)
 
     # ---- reading ----
     def bundle_dir(self, scan_id: str) -> Path:
@@ -109,6 +140,8 @@ class Workspace:
         target = (self.scan_root / rel).resolve()
         if target != self.scan_root and self.scan_root not in target.parents:
             raise ApiError(HTTPStatus.FORBIDDEN, "path is outside the scan root")
+        if self.public and rel not in self.folders():
+            raise ApiError(HTTPStatus.FORBIDDEN, "this demo scans only: " + ", ".join(self.folders()))
         if not target.exists():
             raise ApiError(HTTPStatus.NOT_FOUND, f"{rel} does not exist under the scan root")
         asset = body.get("asset")
@@ -141,9 +174,66 @@ class Workspace:
             buf_out, buf_err = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(buf_out), contextlib.redirect_stderr(buf_err):
                 rc = main(args + ["--out", str(out)])
+            self._prune(self.scans)
         if rc != 0:
-            raise ApiError(HTTPStatus.BAD_REQUEST, buf_err.getvalue().strip() or "scan failed")
-        return dict(self.summary(out), log=buf_out.getvalue().strip().splitlines())
+            raise ApiError(HTTPStatus.BAD_REQUEST, " ".join(self._tidy(buf_err.getvalue())) or "scan failed")
+        return dict(self.summary(out), log=self._tidy(buf_out.getvalue()))
+
+    # ---- Q-Lab ----
+    def lab_latest(self) -> dict | None:
+        done = sorted((d for d in self.labs.iterdir() if (d / "lab.json").is_file()), key=lambda d: d.name)
+        if not done:
+            return None
+        d = done[-1]
+        m = json.loads((d / evidence.MANIFEST).read_text(encoding="utf-8"))
+        return {"id": d.name, "bundle_id": m["bundle_id"], "key_id": m["collector"]["key_id"],
+                "verified": not evidence.verify_bundle(d),
+                "result": json.loads((d / "lab.json").read_text(encoding="utf-8"))}
+
+    def lab_run(self, body: dict) -> dict:
+        from . import lab
+
+        rounds = body.get("rounds", 20)
+        if not isinstance(rounds, int) or not 5 <= rounds <= (40 if self.public else 1000):
+            raise ApiError(HTTPStatus.BAD_REQUEST, f"rounds: a whole number from 5 to {40 if self.public else 1000}")
+        why = lab.supported()
+        if why:
+            raise ApiError(HTTPStatus.NOT_IMPLEMENTED, why)
+        with self.lock:
+            try:
+                result = lab.run(rounds)
+            except ValueError as e:
+                raise ApiError(HTTPStatus.INTERNAL_SERVER_ERROR, str(e)) from None
+            key, _ = evidence.load_or_create_key(self.key)
+            out = self.labs / time.strftime("%Y%m%dT%H%M%S", time.gmtime())
+            n = 1
+            while out.exists():
+                out = out.with_name(out.name.split("-")[0] + f"-{n}")
+                n += 1
+            lab.write(out, result, key)
+            self._prune(self.labs)
+        return self.lab_latest()
+
+
+class RateLimit:
+    """At most `per_minute` writes in any 60 seconds, across all callers (no client address to trust)."""
+
+    def __init__(self, per_minute: int):
+        self.per_minute = per_minute
+        self.times: deque[float] = deque()
+        self.lock = threading.Lock()
+
+    def take(self) -> bool:
+        if self.per_minute <= 0:
+            return True
+        now = time.monotonic()
+        with self.lock:
+            while self.times and now - self.times[0] > 60:
+                self.times.popleft()
+            if len(self.times) >= self.per_minute:
+                return False
+            self.times.append(now)
+            return True
 
 
 def risk_values(q: dict[str, list[str]]) -> dict:
@@ -170,16 +260,41 @@ def risk_values(q: dict[str, list[str]]) -> dict:
             "scenario_years": risk.SCENARIO_YEAR}
 
 
-def make_handler(ws: Workspace, port_ref: list[int]):
+def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str] = frozenset(),
+                 limit: RateLimit | None = None):
+    limit = limit or RateLimit(0)
+
     class Handler(BaseHTTPRequestHandler):
         server_version = f"Q-Platform/{VERSION}"
+        timeout = 30  # a client that stalls mid-request is dropped
 
         def log_message(self, fmt, *args):  # quiet; the CLI prints one line per scan instead
             pass
 
         def _host_ok(self) -> bool:
             host = (self.headers.get("Host") or "").lower()
+            if public_hosts:
+                return host in public_hosts or host.rsplit(":", 1)[0] in public_hosts
             return host in {f"127.0.0.1:{port_ref[0]}", f"localhost:{port_ref[0]}"}
+
+        def _body(self) -> dict:
+            if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
+                raise ApiError(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "send application/json")
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                raise ApiError(HTTPStatus.BAD_REQUEST, "bad Content-Length") from None
+            if not 0 <= length <= 64_000:
+                raise ApiError(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "request too large")
+            try:
+                body = json.loads(self.rfile.read(length) or b"{}")
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                raise ApiError(HTTPStatus.BAD_REQUEST, "body is not JSON") from None
+            if not isinstance(body, dict):
+                raise ApiError(HTTPStatus.BAD_REQUEST, "body must be a JSON object")
+            if not limit.take():
+                raise ApiError(HTTPStatus.TOO_MANY_REQUESTS, "this demo is busy: try again in a minute")
+            return body
 
         def _send(self, status: int, body: bytes, ctype: str, extra: dict | None = None):
             self.send_response(status)
@@ -196,10 +311,12 @@ def make_handler(ws: Workspace, port_ref: list[int]):
             self._send(status, json.dumps(obj, ensure_ascii=False).encode(), "application/json; charset=utf-8")
 
         def _route(self, method: str):
-            if not self._host_ok():
-                return self._json(HTTPStatus.FORBIDDEN, {"error": "unexpected Host header"})
             url = urlparse(self.path)
             parts = [p for p in url.path.split("/") if p]
+            if parts == ["healthz"] and method == "GET":  # for a host's health check, which may use any Host
+                return self._json(HTTPStatus.OK, {"ok": True})
+            if not self._host_ok():
+                return self._json(HTTPStatus.FORBIDDEN, {"error": "unexpected Host header"})
             try:
                 if method == "GET" and not parts:
                     return self._send(HTTPStatus.OK, console_html(), "text/html; charset=utf-8",
@@ -211,22 +328,16 @@ def make_handler(ws: Workspace, port_ref: list[int]):
                 p = parts[1:]
                 if method == "GET" and p == ["health"]:
                     return self._json(HTTPStatus.OK, {"ok": True, "version": VERSION, "model_version": risk.MODEL_VERSION,
-                                                      "scan_root": ws.scan_root.name, "scans": len(ws.list())})
+                                                      "scan_root": ws.scan_root.name, "folders": ws.folders(),
+                                                      "public": ws.public, "scans": len(ws.list())})
                 if method == "GET" and p == ["scans"]:
                     return self._json(HTTPStatus.OK, ws.list())
                 if method == "POST" and p == ["scans"]:
-                    if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
-                        raise ApiError(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "send application/json")
-                    length = int(self.headers.get("Content-Length") or 0)
-                    if length > 64_000:
-                        raise ApiError(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "request too large")
-                    try:
-                        body = json.loads(self.rfile.read(length) or b"{}")
-                    except json.JSONDecodeError:
-                        raise ApiError(HTTPStatus.BAD_REQUEST, "body is not JSON") from None
-                    if not isinstance(body, dict):
-                        raise ApiError(HTTPStatus.BAD_REQUEST, "body must be a JSON object")
-                    return self._json(HTTPStatus.CREATED, ws.scan(body))
+                    return self._json(HTTPStatus.CREATED, ws.scan(self._body()))
+                if method == "GET" and p == ["lab"]:
+                    return self._json(HTTPStatus.OK, ws.lab_latest())  # null until the first run
+                if method == "POST" and p == ["lab"]:
+                    return self._json(HTTPStatus.CREATED, ws.lab_run(self._body()))
                 if method == "GET" and len(p) == 2 and p[0] == "scans":
                     return self._json(HTTPStatus.OK, ws.detail(p[1]))
                 if method == "GET" and len(p) == 3 and p[0] == "scans" and p[2] == "verify":
@@ -252,9 +363,14 @@ def make_handler(ws: Workspace, port_ref: list[int]):
     return Handler
 
 
-def make_server(workspace: Path, scan_root: Path, port: int = 8765) -> ThreadingHTTPServer:
-    ws = Workspace(workspace, scan_root)
+def make_server(workspace: Path, scan_root: Path, port: int = 8765, bind: str = "127.0.0.1",
+                public_hosts: list[str] | None = None, writes_per_minute: int = 6, keep: int = 50) -> ThreadingHTTPServer:
+    public = bool(public_hosts)
+    if bind not in ("127.0.0.1", "localhost") and not public:
+        raise ValueError("--bind beyond 127.0.0.1 needs --public HOST, the host name visitors use")
+    ws = Workspace(workspace, scan_root, public=public, keep=keep)
     port_ref = [port]
-    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(ws, port_ref))
+    hosts = frozenset(h.lower() for h in public_hosts or [])
+    srv = ThreadingHTTPServer((bind, port), make_handler(ws, port_ref, hosts, RateLimit(writes_per_minute if public else 0)))
     port_ref[0] = srv.server_address[1]  # port 0 picks a free port
     return srv

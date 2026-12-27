@@ -4,12 +4,14 @@ import http.client
 import json
 import shutil
 import threading
+import time
 from datetime import date
 from pathlib import Path
 
 import pytest
 
 from qready import evidence, risk, server
+from qready.lab import supported as lab_supported
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -132,3 +134,71 @@ def test_safety_rules(srv):
     assert call(s, "GET", "/api/scans/x-1/../../secret")[0] == 404
     assert call(s, "GET", "/api/nothing")[0] == 404
     assert call(s, "GET", "/static/../../etc/passwd")[0] == 404
+
+
+@pytest.fixture
+def public(tmp_path):
+    root = tmp_path / "estate"
+    shutil.copytree(FIXTURES / "code", root / "payments")
+    (root / "payments" / "inner").mkdir()
+    (root / "payments" / "inner" / "a.py").write_text("import rsa\n")
+    s = server.make_server(tmp_path / "ws", root, 0, bind="127.0.0.1", public_hosts=["demo.example.org"],
+                           writes_per_minute=3, keep=2)
+    t = threading.Thread(target=s.serve_forever, daemon=True)
+    t.start()
+    yield s, tmp_path
+    s.shutdown()
+    s.server_close()
+
+
+def test_public_mode(public):
+    s, tmp = public
+    port = s.server_address[1]
+    host = "demo.example.org"
+    # only the named host, with or without a port; health checks answer any host
+    assert call(s, "GET", "/api/health", host=host)[0] == 200
+    assert call(s, "GET", "/api/health", host=f"{host}:443")[0] == 200
+    assert call(s, "GET", "/api/health")[0] == 403  # 127.0.0.1 is not the public name
+    assert call(s, "GET", "/healthz", host="10.0.0.9:8080")[:2] == (200, {"ok": True})
+    st, h, _ = call(s, "GET", "/api/health", host=host)
+    assert h["public"] is True and h["folders"] == ["payments"]
+    # only top-level folders of the estate
+    assert call(s, "POST", "/api/scans", {"path": "payments/inner", "asset": "x"}, host=host)[0] == 403
+    assert call(s, "POST", "/api/scans", {"path": ".", "asset": "x"}, host=host)[0] == 403
+    # no server paths in what a visitor sees
+    st, made, _ = call(s, "POST", "/api/scans", {"path": "payments", "asset": "A"}, host=host)
+    assert st == 201 and not any(str(tmp) in line for line in made["log"])
+    assert any("workspace/scans/a-1" in line for line in made["log"])
+    # writes are capped across all callers: 3 a minute here, and the two refusals above counted
+    st, e, _ = call(s, "POST", "/api/scans", {"path": "payments", "asset": "B"}, host=host)
+    assert st == 429 and "busy" in e["error"]
+    # reads still work while writes are capped
+    assert call(s, "GET", "/api/scans", host=host)[0] == 200
+
+
+def test_public_keeps_newest(public):
+    s, tmp = public
+    ws_scans = tmp / "ws" / "scans"
+    host = "demo.example.org"
+    for name in ("A", "B", "C"):  # three writes: exactly the allowance
+        st, m, _ = call(s, "POST", "/api/scans", {"path": "payments", "asset": name}, host=host)
+        assert st == 201, m
+        time.sleep(0.02)  # distinct modification times
+    assert sorted(d.name for d in ws_scans.iterdir()) == ["b-1", "c-1"]  # keep=2: the oldest went
+
+
+def test_bind_needs_public(tmp_path):
+    (tmp_path / "e").mkdir()
+    with pytest.raises(ValueError, match="needs --public"):
+        server.make_server(tmp_path / "ws", tmp_path / "e", 0, bind="0.0.0.0")
+
+
+@pytest.mark.skipif(lab_supported() is not None, reason="needs OpenSSL 3.5 in Python's ssl")
+def test_lab_endpoints(srv):
+    s, _ = srv
+    assert call(s, "GET", "/api/lab")[:2] == (200, None)
+    assert call(s, "POST", "/api/lab", {"rounds": 2})[0] == 400
+    st, r, _ = call(s, "POST", "/api/lab", {"rounds": 5})
+    assert st == 201 and r["verified"] is True and len(r["result"]["cells"]) == 9
+    st, latest, _ = call(s, "GET", "/api/lab")
+    assert latest["bundle_id"] == r["bundle_id"]

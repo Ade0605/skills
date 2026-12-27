@@ -391,10 +391,52 @@ to `./qp/scans/<asset>-<n>/` and shows its bands, findings, report, CBOM, plan a
 | `GET /api/scans/<id>/report`, `/cbom`, `/plan`, `/manifest` | the bundle's files |
 | `GET /api/risk?impact=&secrecy_years=&migration_years=&status=&exposure=` | P = I x V x U for one asset |
 
-It is built for one person's machine, not the internet:
+On the Q-Lab view, the same panel runs real TLS 1.3 handshakes (see Q-Lab below).
+
+Without `--public`, it is built for one person's machine, not the internet:
 - It listens on 127.0.0.1 only and refuses any other Host header, which blocks DNS rebinding.
 - Writes must be `application/json`, and it answers no CORS preflight, so other websites cannot start a scan.
 - It scans only inside `--scan-root`, never probes live endpoints, and keeps no code snippets.
+
+To host it as a public demo, build the `Dockerfile`: `qr serve --public HOST` limits scans to a
+fixed sample estate and caps writes. Steps and limits are in [deploy/README.md](deploy/README.md).
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /api/lab` | the newest Q-Lab result, or `null` |
+| `POST /api/lab` | run Q-Lab: `{"rounds"?}`, 5 to 1000 (40 with `--public`) |
+| `GET /healthz` | liveness for a host's health check; answers any Host |
+
+## Q-Lab (`qr lab`)
+
+```bash
+qr lab --out lab-run
+```
+
+It runs real TLS 1.3 handshakes over loopback with the OpenSSL inside Python's `ssl` module, which must
+be 3.5 or later. It tries three key exchanges (X25519, X25519MLKEM768 and MLKEM768) against three
+server certificates (ECDSA P-256, RSA-2048 and ML-DSA-65). For each pair it records:
+- the group the server chose and both key-share sizes, read from the bytes on the wire;
+- the ClientHello size, and how many TCP segments it needs: 1,460 bytes each, or 1,448 with TCP
+  timestamps, which Linux turns on by default. A ClientHello that splits is what trips some old
+  middleboxes;
+- the bytes each side sent;
+- the median and 95th-percentile handshake time.
+
+Loopback has no network delay, so the times are computing cost only. The result is written as
+`lab.json` and signed like a scan bundle.
+
+One run on OpenSSL 3.5.9 (bytes are exact for that build; times vary by machine):
+
+| Key exchange | Certificate | ClientHello | Server sent |
+| --- | --- | --- | --- |
+| X25519 | ECDSA P-256 | 217 B | 679 B |
+| X25519MLKEM768 | ECDSA P-256 | 1,393 B | 1,765 B |
+| MLKEM768 | ECDSA P-256 | 1,361 B | 1,733 B |
+| X25519 | ML-DSA-65 | 217 B | 9,042 B |
+
+The key shares are 32/32 bytes for X25519, 1,216/1,120 for X25519MLKEM768 and 1,184/1,088 for
+MLKEM768 (FIPS 203). The tests check these exactly.
 
 ## Known limits
 
@@ -469,10 +511,12 @@ qready/
     supply.py         a prime's supply-chain view over the register
     cli.py            the qr command
     server.py         qr serve: the Q-Platform JSON API on 127.0.0.1
+    lab.py            Q-Lab: classical, hybrid and post-quantum TLS handshakes measured
     web/index.html    the Starrdam Q-Console, served by qr serve
   examples/qrbd/      a fictional applicant and product for the certification flow
   examples/firmware/  a fictional firmware update package and its signed scan
   examples/progress/  a fictional product scanned quarterly, and its progress report
   examples/ci/        CI gate policy, GitHub Actions workflow and demo
+  deploy/             hosting the demo: steps, settings and limits (Dockerfile at the top)
   tests/
 ```
