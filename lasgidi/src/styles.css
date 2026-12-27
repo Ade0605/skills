@@ -169,6 +169,8 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 .pick-c { font-family: var(--font-display); font-size: 13px; }
 .pick-e.on, .pick-c.on { border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--danfo); }
 select { border: 1.5px solid var(--line); background: var(--paper); border-radius: 8px; padding: 7px 10px; max-width: 100%; }
+/* A pick-list with long choices (the business sites) fills its row instead of pushing a small phone's page sideways. */
+#biz-site { flex: 1 1 12em; width: 100%; }
 
 /* ---------- travel options ---------- */
 .modes { display: grid; gap: 6px; }
@@ -213,6 +215,9 @@ select { border: 1.5px solid var(--line); background: var(--paper); border-radiu
 }
 .btn:hover { filter: brightness(1.15); }
 .btn.ghost { background: transparent; color: var(--ink); }
+/* Very narrow screens (a small phone with large text or zoom): a long button label wraps onto two lines instead of
+   pushing the page sideways. Normal phones are unchanged. */
+@media (max-width: 300px) { .btn { white-space: normal; max-width: 100%; } }
 .btn.go { background: var(--danfo); color: var(--danfo-ink); border-color: var(--danfo-ink); }
 .btn:disabled { opacity: .4; cursor: not-allowed; filter: none; }
 .btn.sm { padding: 4px 10px; min-height: 32px; font-size: 13px; }
@@ -493,9 +498,9 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .act-note { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
 .streak { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--danfo-ink); background: linear-gradient(rgba(var(--danfo-rgb), 0.22), rgba(var(--danfo-rgb), 0.22)), rgb(var(--surface-rgb)); background: color-mix(in srgb, var(--danfo) 22%, var(--surface)); }
 .st-ic { font-size: 22px; }
-.st-t { flex: 1; display: grid; gap: 4px; }
+.st-t { flex: 1; display: grid; gap: 4px; min-width: 0; }
 .st-dots { display: flex; gap: 4px; }
-.st-dots i { width: 14px; height: 6px; border-radius: 3px; background: var(--line); }
+.st-dots i { width: 14px; flex: 0 1 14px; min-width: 6px; height: 6px; border-radius: 3px; background: var(--line); }
 .st-dots i.on { background: var(--danfo-ink); }
 .st-dots i.now { background: var(--danfo); box-shadow: 0 0 0 1.5px var(--danfo-ink); }
 
@@ -644,7 +649,7 @@ html.lite *, html.lite *::before, html.lite *::after { animation: none !importan
 .detty-live { margin: 4px 0 8px; padding-left: 18px; }
 
 /* Skits */
-.skit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 6px 0 12px; }
+.skit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 8px; margin: 6px 0 12px; }
 .skit-btn { display: grid; gap: 2px; text-align: left; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card, transparent); color: inherit; font: inherit; cursor: pointer; }
 .skit-btn span { font-size: 22px; }
 .skit-btn small { color: var(--muted); }
@@ -1129,6 +1134,8 @@ body:has(#cruise-view) .toasts, body:has(#room-view) .toasts, body:has(#airport-
 .gem-tier { text-align: center; background: var(--chip, #f1f2f5); border-radius: 14px; padding: 6px 2px; }
 .gem-tier small { display: block; color: var(--muted, #6b7280); font-size: .7rem; }
 .gem-tier b { font-size: .85rem; }
+/* Small phones (about 320-360px wide): the five prize tiles go on two rows (3 + 2) instead of pushing the page sideways. */
+@media (max-width: 360px) { .gem-tiers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .gem-tier.got { background: #dcfce7; } .gem-tier.cur { outline: 2px solid #6b46c1; }
 .gem-done { font-weight: 700; }
 
@@ -1394,7 +1401,8 @@ button.need:focus-visible { outline: 2px solid #2f6fd0; }
 .arc-pad-ic { font-size: 40px; line-height: 1; }
 .arc-card > p { margin: 0; color: var(--muted); font-size: 14px; }
 .arc-tags { display: flex; gap: 6px; flex-wrap: wrap; } .arc-tags span { padding: 3px 10px; border-radius: 99px; background: rgba(var(--ink-rgb), 0.08); background: color-mix(in srgb, var(--ink) 8%, transparent); font-size: 12px; font-weight: 600; }
-.arc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.arc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.arc-g { min-width: 0; text-align: left; }
 .arc-g { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 99px; border: 0; background: rgba(var(--ink-rgb), 0.06); background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font: 600 14px var(--font-body); cursor: pointer; text-align: left; }
 .arc-g span { font-size: 18px; } .arc-g small { margin-left: auto; font-weight: 500; opacity: .6; font-size: 11px; }
 .arc-g:hover { background: rgba(var(--ink-rgb), 0.11); background: color-mix(in srgb, var(--ink) 11%, transparent); }
