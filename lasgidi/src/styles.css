@@ -432,7 +432,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .tour { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; background: color-mix(in srgb, var(--danfo) 18%, var(--surface)); border: 1px solid color-mix(in srgb, var(--danfo) 55%, var(--line)); border-radius: 16px; padding: 12px 14px; margin: 0 0 12px; }
 .tour-ic { font-size: 28px; line-height: 1; }
 .tour p { margin: 4px 0 8px; font-size: 14px; }
-.tour .link-btn { color: var(--muted); }
+.tour .link-btn { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } /* muted grey was too faint on the tinted card in dark mode */
 /* HUD: your face beside the need bars */
 .needs.hud { grid-template-columns: 56px repeat(6, minmax(0, 1fr)); align-items: center; }
 .hud-face { grid-row: span 1; width: 56px; height: 56px; padding: 0; border-radius: 50%; overflow: hidden; border: 3px solid #2fa36b; background: var(--sunk); cursor: pointer; }
@@ -1293,7 +1293,10 @@ button.need:hover, button.need.open { background: rgba(0,0,0,.05); }
 button.need:focus-visible { outline: 2px solid #2f6fd0; }
 .need-tip { grid-column: 1 / -1; margin-top: 6px; padding: 10px 12px; border-radius: 12px; background: var(--card, #fff); box-shadow: 0 4px 14px rgba(0,0,0,.12); }
 .need-tip p { margin: 4px 0 8px; font-size: 13px; }
-.slogan { margin: 6px 0 10px; font: italic 700 15px/1.35 system-ui, sans-serif; color: #b8860b; text-align: center; }
+.slogan { margin: 6px 0 10px; font: italic 700 15px/1.35 system-ui, sans-serif; color: #8a6400; text-align: center; }
+/* the darker gold reads on light backgrounds; the dark theme keeps the brighter one */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .slogan { color: #d4a017; } }
+:root[data-theme="dark"] .slogan { color: #d4a017; }
 
 /* Owner dashboard (view only) */
 .od-box { border: 1px solid var(--line, #e5e5e5); border-radius: 12px; padding: 8px 12px; margin: 10px 0; background: var(--card, #fff); }
@@ -1337,7 +1340,7 @@ button.need:focus-visible { outline: 2px solid #2f6fd0; }
 .onb-citygrid .onb-city { text-align: left; }
 .onb-city .onb-e { font-size: 30px; }
 .onb-city small { display: block; margin-top: 2px; }
-.onb-city .slogan { font-style: italic; opacity: .8; }
+.onb-city .slogan { font-style: italic; color: var(--muted); } /* the gold of the big slogan is too faint on the card backgrounds */
 .campus-news { border-left: 4px solid #f2b600; background: rgba(242,182,0,.08); border-radius: 10px; }
 .promo { border: 2px solid #16a34a; border-radius: 14px; }
 

@@ -824,7 +824,7 @@
       if (el.type === 'radio') { if (el.checked) kept[el.id] = true; } else kept[el.id] = el.value;
     });
     var focusId = document.activeElement && document.activeElement.id;
-    if (!S) { app.innerHTML = introView(); bindIntro(); }
+    if (!S) { app.innerHTML = '<main class="intro-main">' + introView() + '</main>'; bindIntro(); } // <main>: the welcome screen is the page's main content for screen readers
     else {
       app.innerHTML = strip() + '<main class="wrap">' + genBar() + needsView() + board() + '</main>' + weeklyEndBar() + talkBar() + shiftHud() + '<div class="fab-dock"><button type="button" class="fab-btn" id="fab-phone" data-phoneopen="1" aria-label="Open your phone">📱 Phone</button></div>' + modal() + '<div class="toasts" id="toasts" aria-live="polite"></div>';
       renderToasts();
@@ -6882,7 +6882,7 @@
       }).join('') + '</div>';
     }
     var ok = onbValid(o, st), last = st === ONB_STEPS.length - 1;
-    return '<section class="onb" aria-label="Set up your life"><ol class="onb-steps">' + ONB_STEPS.map(function (n, i) { return '<li class="' + (i < st ? 'done' : i === st ? 'now' : '') + '"><span>' + (i < st ? '✓' : i + 1) + '</span>' + esc(n) + '</li>'; }).join('') + '</ol>' +
+    return '<section class="onb" aria-label="Set up your life"><ol class="onb-steps" tabindex="0" aria-label="Setup steps">' + ONB_STEPS.map(function (n, i) { return '<li class="' + (i < st ? 'done' : i === st ? 'now' : '') + '"><span>' + (i < st ? '✓' : i + 1) + '</span>' + esc(n) + '</li>'; }).join('') + '</ol>' +
       '<div class="onb-body">' + body + '</div><div class="onb-nav">' + (st ? '<button type="button" class="btn ghost" id="onb-back" data-onb="back">Back</button>' : '<span></span>') +
       (last ? '<button class="btn go" id="start" data-start="1"' + (ok ? '' : ' disabled') + '>🔑 Move in</button>' : '<button type="button" class="btn go" id="onb-next" data-onb="next"' + (ok ? '' : ' disabled') + '>Next</button>') + '</div></section>';
   }
