@@ -355,3 +355,12 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
   .live-row, .live-table.lab .live-row { grid-template-columns: 1fr 1fr; padding: 12px 0; }
   .live-row.head { display: none; }
 }
+
+.risk-p { margin: 0 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font: 12px var(--font-mono); color: var(--muted); }
+.risk-p strong { color: var(--paper); font-size: 16px; }
+.risk-scenarios { margin: 0 0 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.risk-scenarios > div { padding: 8px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+.risk-scenarios span { color: var(--gold); font: 10px var(--font-mono); text-transform: uppercase; }
+.risk-scenarios strong { font: 500 18px var(--font-mono); }
+.risk-scenarios small { color: var(--muted); font-size: 11px; }
+.risk-check { margin: 0 0 12px; font-size: 12px; }

@@ -3,7 +3,8 @@ import { ArrowDownToLine, Check, ChevronRight, Database, FileCode2, Filter, Play
 import { toast } from 'sonner'
 import { cryptoAssets, type CryptoAsset } from '../data'
 import { useDemo } from '../DemoContext'
-import { LiveScan, useEngine } from '../engine'
+import { LiveScan, api, useEngine } from '../engine'
+import { BASE, EXPOSURE, MODEL_VERSION, SCENARIO_YEAR, band, isoDay, pScore, scoreValues, urgency, yearsTo, type Exposure, type Scenario, type Status } from '../risk'
 import { saveFile } from '../save'
 import { Badge, Button, Metric, Panel, ProgressBar, SectionHeading } from '../components/common'
 
@@ -66,40 +67,71 @@ export function Scan() {
   </div>
 }
 
-const riskSeeds = [
-  { name: 'Mortgage archive', shelf: 25, migration: 4, impact: 5, exposure: 4, owner: 'Retail Platforms' },
-  { name: 'Payments orchestration', shelf: 12, migration: 3, impact: 5, exposure: 5, owner: 'Payments Engineering' },
-  { name: 'Customer identity', shelf: 15, migration: 5, impact: 5, exposure: 3, owner: 'Identity Services' },
-  { name: 'Branch file transfer', shelf: 8, migration: 4, impact: 3, exposure: 3, owner: 'Branch Technology' },
-  { name: 'Public web edge', shelf: 2, migration: 1, impact: 3, exposure: 4, owner: 'Digital Channels' },
-  { name: 'Marketing analytics', shelf: 1, migration: 1, impact: 1, exposure: 2, owner: 'Data Platforms' },
+// Albion's services (fictional). Exposure and status use the engine's categories, so these rank
+// exactly as a scan of the same service would (P = I x V x U, model in ../risk.ts).
+const riskSeeds: { name: string; shelf: number; migration: number; impact: number; exposure: Exposure; status: Status; owner: string }[] = [
+  { name: 'Mortgage archive', shelf: 25, migration: 4, impact: 5, exposure: 'internal', status: 'broken', owner: 'Retail Platforms' },
+  { name: 'Payments orchestration', shelf: 12, migration: 3, impact: 5, exposure: 'external', status: 'broken', owner: 'Payments Engineering' },
+  { name: 'Customer identity', shelf: 15, migration: 5, impact: 5, exposure: 'external', status: 'broken', owner: 'Identity Services' },
+  { name: 'Branch file transfer', shelf: 8, migration: 4, impact: 3, exposure: 'internal', status: 'broken', owner: 'Branch Technology' },
+  { name: 'Public web edge', shelf: 2, migration: 1, impact: 3, exposure: 'external', status: 'broken', owner: 'Digital Channels' },
+  { name: 'Marketing analytics', shelf: 1, migration: 1, impact: 1, exposure: 'internal', status: 'broken', owner: 'Data Platforms' },
 ]
+/** Urgency 0-2 in five columns: 0-0.4, 0.4-0.8, ... (0 joins the first). */
+const urgencyBin = (u: number) => Math.min(5, Math.max(1, Math.ceil(u / 0.4)))
+const fmt1 = (n: number) => (Math.round(n * 10) / 10).toFixed(1)
+const bandTone = (b: string) => b === 'Critical' ? 'red' : b === 'High' ? 'gold' : 'acid'
+
+type EngineRisk = { model_version: string; scores: Record<Scenario, number> }
 
 export function Risk() {
+  const engine = useEngine()
   const [threatYear, setThreatYear] = useState(2033)
   const [selected, setSelected] = useState('Mortgage archive')
-  const assets = riskSeeds.map((asset) => ({ ...asset, exposureScore: Math.max(0, asset.shelf + asset.migration - (threatYear - 2026)) }))
-  const current = assets.find((asset) => asset.name === selected)!
-  const late = current.exposureScore > 0
-  const priority = (asset: typeof assets[number]) => Math.min(100, Math.round(asset.impact * 10 + asset.exposure * 6 + Math.max(0, asset.exposureScore) * 2 + asset.migration * 3))
-  const sorted = [...assets].sort((a, b) => priority(b) - priority(a))
-  const matrix = assets.map((asset) => ({ ...asset, priority: priority(asset) }))
+  const [check, setCheck] = useState<{ key: string; agrees: boolean; version: string } | null>(null)
+  const today = new Date()
+  const z = yearsTo(threatYear, today)
+  const assets = riskSeeds.map((a) => {
+    const v = BASE[a.status] * EXPOSURE[a.exposure]
+    const u = urgency(a.shelf, a.migration, z)
+    const p = pScore(a.impact, v, a.shelf, a.migration, threatYear, today)
+    return { ...a, v, u, p, band: band(p), slack: a.shelf + a.migration - z, scenarios: scoreValues(a.impact, v, a.shelf, a.migration, today) }
+  })
+  const current = assets.find((a) => a.name === selected)!
+  const late = current.slack > 0
+  const sorted = [...assets].sort((a, b) => b.p - a.p || a.name.localeCompare(b.name))
+  const asOf = isoDay(today)
+  const key = `${current.name}|${asOf}`
+  useEffect(() => {
+    if (!engine) return
+    const q = new URLSearchParams({ status: current.status, exposure: current.exposure, impact: String(current.impact), secrecy_years: String(current.shelf), migration_years: String(current.migration), as_of: asOf })
+    let live = true
+    api<EngineRisk>(`./api/risk?${q}`).then((r) => {
+      if (!live) return
+      const mine = current.scenarios
+      setCheck({ key, version: r.model_version, agrees: r.model_version === MODEL_VERSION && (['early', 'central', 'late'] as Scenario[]).every((s) => r.scores[s] === mine[s]) })
+    }).catch(() => live && setCheck(null))
+    return () => { live = false }
+  }, [engine, key]) // eslint-disable-line react-hooks/exhaustive-deps
   return <div className="page-stack">
-    <SectionHeading index="03 / EXPOSURE DECISION ENGINE" title="Rank migration by consequence and time." description="Mosca’s model compares required protection lifetime (X), migration duration (Y) and the time to relevant cryptographic failure (Z). Z is a scenario, not a forecast." />
+    <SectionHeading index="03 / EXPOSURE DECISION ENGINE" title="Rank migration by consequence and time." description="P = impact × vulnerability × urgency, the same model the scanner uses. Urgency comes from Mosca: protection lifetime (X) plus migration time (Y) against the years until a failure scenario (Z). Z is a scenario, not a forecast." />
     <div className="risk-layout">
-      <Panel title="Scenario controls" eyebrow="ASSUMPTIONS ARE VERSIONED">
+      <Panel title="Scenario controls" eyebrow={`MODEL ${MODEL_VERSION} · AS OF ${asOf}`}>
         <label className="slider-label"><span>Scenario failure year (Z)</span><strong>{threatYear}</strong></label><input className="range" type="range" min="2030" max="2045" value={threatYear} onChange={(e) => setThreatYear(Number(e.target.value))}/><div className="range-marks"><span>2030 · early</span><span>2033 · central</span><span>2037 · late</span></div>
         <label className="form-label" htmlFor="risk-asset">Business service</label><select id="risk-asset" className="select" value={selected} onChange={(e) => setSelected(e.target.value)}>{assets.map((asset) => <option key={asset.name}>{asset.name}</option>)}</select>
-        <div className="equation"><div><span>X</span><strong>{current.shelf}</strong><small>protection years</small></div><b>+</b><div><span>Y</span><strong>{current.migration}</strong><small>migration years</small></div><b>−</b><div><span>Z</span><strong>{threatYear - 2026}</strong><small>years available</small></div><b>=</b><div className={late ? 'equation-result late' : 'equation-result'}><strong>{current.exposureScore > 0 ? '+' : ''}{current.exposureScore}</strong><small>{late ? 'late in scenario' : 'within scenario'}</small></div></div>
-        <div className={late ? 'risk-verdict critical' : 'risk-verdict good'}>{late ? <ShieldAlert size={22}/> : <Check size={22}/>}<div><strong>{late ? 'Action window is already negative' : 'Action window remains positive'}</strong><p>{late ? `Under this scenario, ${current.name} requires protection ${current.exposureScore} year(s) before migration can complete.` : 'Retain the evidence and retest when assumptions or dependencies change.'}</p></div></div>
+        <div className="equation"><div><span>X</span><strong>{current.shelf}</strong><small>protection years</small></div><b>+</b><div><span>Y</span><strong>{current.migration}</strong><small>migration years</small></div><b>−</b><div><span>Z</span><strong>{fmt1(z)}</strong><small>years available</small></div><b>=</b><div className={late ? 'equation-result late' : 'equation-result'}><strong>{late ? '+' : ''}{fmt1(current.slack)}</strong><small>{late ? 'late in scenario' : 'within scenario'}</small></div></div>
+        <div className="risk-p"><span>P = {current.impact} × {current.v.toFixed(2)} × {current.u.toFixed(3)} = <strong>{current.p.toFixed(2)}</strong></span><Badge tone={current.band === 'Critical' ? 'critical' : current.band === 'High' ? 'warn' : 'good'}>{current.band.toUpperCase()}</Badge></div>
+        <div className="risk-scenarios">{(['early', 'central', 'late'] as Scenario[]).map((s) => <div key={s}><span>{s} · {SCENARIO_YEAR[s]}</span><strong>{current.scenarios[s].toFixed(2)}</strong><small>{band(current.scenarios[s])}</small></div>)}</div>
+        {engine && check && check.key === key && <p className={check.agrees ? 'ok-text risk-check' : 'bad-text risk-check'}>{check.agrees ? `Checked against the engine (model ${check.version}): identical scores.` : `The engine (model ${check.version}) gives different scores; trust the engine.`}</p>}
+        <div className={late ? 'risk-verdict critical' : 'risk-verdict good'}>{late ? <ShieldAlert size={22}/> : <Check size={22}/>}<div><strong>{late ? 'Already late in this scenario' : 'Action window remains positive'}</strong><p>{late ? `${current.name} needs protection for ${fmt1(current.slack)} more year(s) than the scenario leaves once migration is done, so data taken today could be read.` : 'Retain the evidence and retest when assumptions or dependencies change.'}</p></div></div>
       </Panel>
-      <Panel title="Migration priority queue" eyebrow="EXPLAINABLE / NOT A PROBABILITY" className="risk-queue">
-        <div className="priority-list">{sorted.map((asset, i) => <button key={asset.name} onClick={() => setSelected(asset.name)} className={selected === asset.name ? 'priority-item selected' : 'priority-item'}><span className="priority-rank">0{i + 1}</span><div><strong>{asset.name}</strong><small>{asset.owner} · X {asset.shelf}y / Y {asset.migration}y</small><ProgressBar value={priority(asset)} tone={priority(asset) > 75 ? 'red' : priority(asset) > 55 ? 'gold' : 'acid'}/></div><span className="priority-score">{priority(asset)}</span></button>)}</div>
+      <Panel title="Migration priority queue" eyebrow="P = I × V × U · NOT A PROBABILITY" className="risk-queue">
+        <div className="priority-list">{sorted.map((asset, i) => <button key={asset.name} onClick={() => setSelected(asset.name)} className={selected === asset.name ? 'priority-item selected' : 'priority-item'}><span className="priority-rank">0{i + 1}</span><div><strong>{asset.name}</strong><small>{asset.owner} · X {asset.shelf}y / Y {asset.migration}y · {asset.exposure} · {asset.band}</small><ProgressBar value={asset.p * 10} tone={bandTone(asset.band)}/></div><span className="priority-score">{asset.p.toFixed(2)}</span></button>)}</div>
       </Panel>
     </div>
-    <Panel title="Exposure matrix" eyebrow="BUSINESS IMPACT × MIGRATION PRIORITY">
-      <div className="risk-matrix"><div className="matrix-y">BUSINESS IMPACT →</div><div className="matrix-grid">{[5, 4, 3, 2, 1].flatMap((impact) => [1, 2, 3, 4, 5].map((urgency) => <div className={`matrix-cell heat-${Math.min(5, Math.ceil((impact + urgency) / 2))}`} key={`${impact}-${urgency}`}>{matrix.filter((asset) => asset.impact === impact && Math.ceil(asset.priority / 20) === urgency).map((asset) => <button key={asset.name} onClick={() => setSelected(asset.name)} title={asset.name}><Database size={13}/><span>{asset.name}</span></button>)}</div>))}</div><div className="matrix-x">MIGRATION URGENCY →</div></div>
+    <Panel title="Exposure matrix" eyebrow="BUSINESS IMPACT × URGENCY (U, 0 TO 2)">
+      <div className="risk-matrix"><div className="matrix-y">BUSINESS IMPACT →</div><div className="matrix-grid">{[5, 4, 3, 2, 1].flatMap((impact) => [1, 2, 3, 4, 5].map((bin) => <div className={`matrix-cell heat-${Math.min(5, Math.ceil((impact + bin) / 2))}`} key={`${impact}-${bin}`}>{assets.filter((asset) => asset.impact === impact && urgencyBin(asset.u) === bin).map((asset) => <button key={asset.name} onClick={() => setSelected(asset.name)} title={asset.name}><Database size={13}/><span>{asset.name}</span></button>)}</div>))}</div><div className="matrix-x">URGENCY U →</div></div>
     </Panel>
-    <div className="proof-strip"><SlidersHorizontal size={20}/><div><strong>No single “Q-Day” is hidden inside the score</strong><span>Changing Z reorders priorities and preserves the assumptions needed for board challenge.</span></div><FileCode2 size={18}/></div>
+    <div className="proof-strip"><SlidersHorizontal size={20}/><div><strong>No single “Q-Day” is hidden inside the score</strong><span>Changing Z reorders priorities; the scanner reports all three scenarios so the assumptions stay open to board challenge.</span></div><FileCode2 size={18}/></div>
   </div>
 }
