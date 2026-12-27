@@ -1524,7 +1524,7 @@
     return online.db.doc(coll + '/' + online.me + '/proof/log').set({ seal: e.seal, lines: e.lines, replay: e.replay })
       .then(function () { return online.db.doc(coll + '/' + online.me).set(summary); })
       .then(function () { return 'Posted ' + N(e.worth) + ' to the ' + e.challenge + ' board. Other players will replay it to check.'; },
-        function (err) { return err && err.code === 'invalid_argument' ? 'You need Contributor access to post.' : 'Could not post right now. Try again shortly.'; });
+        function (err) { return err && err.code === 'invalid_argument' ? 'Posting is not open to you yet.' : 'Could not post right now. Try again shortly.'; });
   }
   function weeklyBoardView() { return boardTable(BOARDS[boardKind()], boardWeek()); }
   function boardTable(B, id) {
@@ -1630,7 +1630,7 @@
       .then(function () { return online.db.doc('fame/' + online.me).set(summary); })
       .then(function () { return 'Posted ' + entry.score + ' points to the Hall of Fame. Other players\' browsers will replay it to check.'; })
       .catch(function (err) {
-        if (err && err.code === 'invalid_argument') { online.canWrite = false; return 'You can read the Hall of Fame but not post to it. Ask the owner for Contributor access.'; }
+        if (err && err.code === 'invalid_argument') { online.canWrite = false; return 'You can read the Hall of Fame but not post to it yet.'; }
         return 'Could not post right now. Try again in a moment.';
       });
   }
@@ -2563,7 +2563,7 @@
   // Read a picked file, crop it to the board's 2:1 shape and re-encode as JPEG.
   function preparePicture(file, aspect) {
     return new Promise(function (resolve, reject) {
-      if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 15 * 1024 * 1024) return reject(new Error('Pick a JPEG, PNG or WebP picture under 15 MB.'));
+      if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 15 * 1024 * 1024) return reject(friendly('Pick a JPEG, PNG or WebP picture under 15 MB.'));
       var url = URL.createObjectURL(file), im = new Image();
       im.onload = function () {
         var ar = aspect || 2, W = ar >= 1 ? 320 : Math.round(320 * ar), H = ar >= 1 ? Math.round(320 / ar) : 320, c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -2572,21 +2572,23 @@
         URL.revokeObjectURL(url);
         var q = 0.8, out = c.toDataURL('image/jpeg', q);
         while (out.length > L.PIC_MAX - 2000 && q > 0.3) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
-        if (out.length > L.PIC_MAX - 2000) return reject(new Error('That picture is too detailed to fit. Try a simpler one.'));
+        if (out.length > L.PIC_MAX - 2000) return reject(friendly('That picture is too detailed to fit. Try a simpler one.'));
         resolve(out);
       };
-      im.onerror = function () { URL.revokeObjectURL(url); reject(new Error('That file could not be read as a picture.')); };
+      im.onerror = function () { URL.revokeObjectURL(url); reject(friendly('That file could not be read as a picture.')); };
       im.src = url;
     });
   }
   function randSub() { var a = 'abcdefghijklmnopqrstuvwxyz0123456789', o = ''; for (var i = 0; i < 12; i++) o += a[Math.floor(Math.random() * a.length)]; return o; }
-  function picWriteError(err) { return err && err.code === 'invalid_argument' ? 'The board refused it: you may need Contributor access.' : 'It could not be saved. Try again in a moment.'; }
+  // Messages written for players; anything else (an error from the online service) is replaced by the game's own wording.
+  function friendly(m) { var e = new Error(m); e.friendly = true; return e; }
+  function picWriteError(err) { return err && err.code === 'invalid_argument' ? 'The board refused it: posting is not open to you yet.' : 'It could not be saved. Try again in a moment.'; }
 
   function composerView(b, paid) {
     var plan = ui.ad.plan || 'day', cost = L.boardQuote(S, b.id, plan), mine = myAd(), sub = adSub(), others = paid.filter(function (a) { return !a.sponsored && a.by !== online.me; }).length;
     var html = '<div class="section"><h3>Put your ad here</h3>';
     if (!online.db || !online.me) return html + '<p class="note">Billboards are shared with everyone you share Lasgidi with. They work when you are online.</p></div>';
-    if (online.canWrite === false) return html + '<p class="note">You can see the boards but not post. Ask the owner for Contributor access.</p></div>';
+    if (online.canWrite === false) return html + '<p class="note">You can see the boards but not post yet.</p></div>';
     if (others >= 3) return html + '<p class="note">This board is full. Try another one.</p></div>';
     var ad = ui.ad, slogans = L.adSlogans(S);
     if (!slogans.some(function (x) { return x.code === ad.slogan; })) ad.slogan = slogans[0].code;
@@ -2636,7 +2638,7 @@
     if (ad.renew) setAdSub({ board: boardId, plan: plan, emoji: ad.emoji, slogan: ad.slogan, color: ad.color });
     return online.db.doc('ads/' + online.me).set({ board: boardId, emoji: ad.emoji, slogan: ad.slogan, color: ad.color, at: Date.now(), until: Date.now() + res.days * 24 * 3600e3 })
       .then(function () { return res; }, function (err) {
-        return { ok: false, msg: err && err.code === 'invalid_argument' ? 'Paid, but the board refused the ad: you need Contributor access.' : 'Paid, but the ad could not be posted. Try again in a moment.' };
+        return { ok: false, msg: err && err.code === 'invalid_argument' ? 'Paid, but the board refused the ad: posting is not open to you yet.' : 'Paid, but the ad could not be posted. Try again in a moment.' };
       });
   }
 
@@ -7637,14 +7639,14 @@
     }
     if (e.target && e.target.id === 'ad-file') {
       var f = e.target.files && e.target.files[0];
-      preparePicture(f).then(function (d) { ui.picDraft = d; online.picStatus = ''; render(); }, function (err) { ui.picDraft = null; online.picStatus = err.message; render(); });
+      preparePicture(f).then(function (d) { ui.picDraft = d; online.picStatus = ''; render(); }, function (err) { ui.picDraft = null; online.picStatus = err && err.friendly ? err.message : 'That picture could not be used. Try another one.'; render(); });
     }
     if (e.target && e.target.id === 'photo-file' && online.db && online.me) {
       var pf = e.target.files && e.target.files[0];
       online.photoStatus = 'Preparing your photo…'; render();
       preparePicture(pf, 1).then(function (img) {
         return online.db.doc('photoreview/' + online.me).set({ img: img, at: Date.now() });
-      }).then(function () { online.photoStatus = 'Sent for review. Other players see it once an editor approves it.'; render(); }, function (err) { online.photoStatus = (err && err.message) || picWriteError(err); render(); });
+      }).then(function () { online.photoStatus = 'Sent for review. Other players see it once an editor approves it.'; render(); }, function (err) { online.photoStatus = err && err.friendly ? err.message : picWriteError(err); render(); });
       return;
     }
     if (e.target && e.target.id === 'sea-file' && S && S.sea && online.db && online.me) {
@@ -7656,7 +7658,7 @@
         if (link && !adLink(link)) throw new Error('The link must start with https:// and be a normal web address.');
         var rec = { img: d, x: m.x, y: m.y, w: m.w, h: m.h, at: Date.now() }; if (cap) rec.cap = adCap(cap); if (link) rec.link = adLink(link);
         return online.db.doc('seareview/' + online.me).set(rec);
-      }).then(function () { online.seaStatus = 'Sent for review. It goes live once an editor approves it.'; render(); }, function (err) { online.seaStatus = (err && err.message) || 'It could not be sent.'; render(); });
+      }).then(function () { online.seaStatus = 'Sent for review. It goes live once an editor approves it.'; render(); }, function (err) { online.seaStatus = err && err.friendly ? err.message : 'It could not be sent.'; render(); });
     }
     if (e.target && e.target.id === 'ad-renew') { ui.ad.renew = e.target.checked; }
     if (e.target && e.target.id === 'biz-site') { ui.bizSite = e.target.value; ui.bizOpen = true; render(); }
