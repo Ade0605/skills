@@ -427,6 +427,21 @@ def _cmd_supply_chain(args) -> int:
     return 0
 
 
+def _cmd_serve(args) -> int:
+    from . import server
+    srv = server.make_server(Path(args.workspace), Path(args.scan_root), args.port)
+    port = srv.server_address[1]
+    print(f"Q-Platform API and console on http://127.0.0.1:{port}/ (workspace {args.workspace}, "
+          f"scans limited to {Path(args.scan_root).resolve()}). Ctrl+C stops it.")
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="qr", description="Q-Ready prototype: quantum-vulnerable crypto scanner.")
     ap.add_argument("--version", action="version", version=f"qready {__version__}")
@@ -565,6 +580,11 @@ def build_parser() -> argparse.ArgumentParser:
     scv.add_argument("--as-of", help="date, YYYY-MM-DD (default today)")
     scv.add_argument("--out", required=True, help="empty output folder")
     scv.set_defaults(func=_cmd_supply_chain)
+    se = sub.add_parser("serve", help="run the Q-Console and its JSON API on this machine (127.0.0.1 only)")
+    se.add_argument("--workspace", required=True, help="folder for signed scan bundles and the collector key")
+    se.add_argument("--scan-root", required=True, help="the API scans only folders inside this one")
+    se.add_argument("--port", type=int, default=8765, help="port on 127.0.0.1 (default 8765; 0 picks a free one)")
+    se.set_defaults(func=_cmd_serve)
     return ap
 
 

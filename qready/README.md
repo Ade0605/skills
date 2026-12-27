@@ -368,6 +368,34 @@ Key sizes are read from the call, from a single integer constant in the same fil
 
 A classical key exchange in the same file as ML-KEM is treated as half of a hybrid. Its status becomes resistant, but its confidence drops to medium so an assessor confirms it.
 
+## Q-Console and API (`qr serve`)
+
+The Q-Console is the web front end of the Q-Platform (strategy section 6.1). Opened on its own, it is a
+guided demo with sample data. Served by `qr serve`, it also shows a live panel that scans real folders
+with this engine:
+
+```bash
+qr serve --workspace ./qp --scan-root ./estate
+```
+
+Then open http://127.0.0.1:8765/#scan. Each scan runs the same code as `qr scan`, writes a signed bundle
+to `./qp/scans/<asset>-<n>/` and shows its bands, findings, report, CBOM, plan and signature check.
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /api/health` | version, risk model version, number of scans |
+| `GET /api/scans` | the signed scans, newest first |
+| `POST /api/scans` | scan a folder: `{"path", "asset", "impact"?, "secrecy_years"?, "exposure"?, "component_kind"?, "as_of"?}` |
+| `GET /api/scans/<id>` | one scan with its findings, worst first |
+| `GET /api/scans/<id>/verify` | check the signature and every file hash |
+| `GET /api/scans/<id>/report`, `/cbom`, `/plan`, `/manifest` | the bundle's files |
+| `GET /api/risk?impact=&secrecy_years=&migration_years=&status=&exposure=` | P = I x V x U for one asset |
+
+It is built for one person's machine, not the internet:
+- It listens on 127.0.0.1 only and refuses any other Host header, which blocks DNS rebinding.
+- Writes must be `application/json`, and it answers no CORS preflight, so other websites cannot start a scan.
+- It scans only inside `--scan-root`, never probes live endpoints, and keeps no code snippets.
+
 ## Known limits
 
 - Pattern matching cannot see algorithms chosen at runtime or hidden inside in-house wrappers. A key size passed in as a function argument is reported as unknown.
@@ -440,6 +468,8 @@ qready/
     certify.py        QRbD assessment, certificate, register, surveillance
     supply.py         a prime's supply-chain view over the register
     cli.py            the qr command
+    server.py         qr serve: the Q-Platform JSON API on 127.0.0.1
+    web/index.html    the Starrdam Q-Console, served by qr serve
   examples/qrbd/      a fictional applicant and product for the certification flow
   examples/firmware/  a fictional firmware update package and its signed scan
   examples/progress/  a fictional product scanned quarterly, and its progress report

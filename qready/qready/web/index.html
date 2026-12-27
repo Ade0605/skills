@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Starrdam Q-Console</title>
-<meta name="claude:search" content="An interactive demo console for Starrdam's S-QRbD (Quantum-Ready by Design) service, shown for a fictional building society. Visitors move between modules for regulatory deadlines, cryptographic inventory, a live harvest-now-decrypt-later risk calculator, an AI fix pull request, a crypto-agility policy switch, post-quantum handshake sizes, supplier readiness, signed evidence packs, board training and the company's background, funding and roadmap. It looks like a cobalt-and-white security product dashboard, similar to a cyber posture or compliance platform.">
+<meta name="claude:search" content="An interactive demo console for Starrdam's S-QRbD (Quantum-Ready by Design) service, shown for a fictional building society. Visitors move between modules for regulatory deadlines, cryptographic inventory, a live harvest-now-decrypt-later risk calculator, an AI fix pull request, a crypto-agility policy switch, post-quantum handshake sizes, supplier readiness, signed evidence packs, board training and the company's background, funding and roadmap. Run locally with the Q-Ready engine, it also scans real folders and shows the signed results. It looks like a cobalt-and-white security product dashboard, similar to a cyber posture or compliance platform.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -83,7 +83,7 @@ pre{background:light-dark(#0b0d14,#05070f);color:#dfe6ff;border-radius:10px;padd
 <body>
 <header class="top">
   <b>Starrdam Q-Console</b><span>S-QRbD: Quantum-Ready by Design. Proven every day.</span>
-  <span class="cust">Customer: Fenmoor Building Society (fictional)</span>
+  <span class="cust" id="cust">Customer: Fenmoor Building Society (fictional)</span>
 </header>
 <nav id="nav" aria-label="Modules"></nav>
 <main>
@@ -154,6 +154,20 @@ High      low         RC4                apache/partners.conf:6</pre>
   </div>
   <div class="panel" style="margin-top:20px"><h3 style="margin-bottom:8px">What Q-Scan covers today</h3>
     <div class="flow" id="covers"></div></div>
+  <div class="panel" id="live" style="margin-top:20px" hidden>
+    <div class="head"><h3>Live engine on this machine</h3><span class="tag t-real" id="live-tag">Connected</span></div>
+    <form id="scan-f" class="grid" style="align-items:end">
+      <div><label for="s-path">Folder, inside the scan root</label><input id="s-path" required placeholder="for example payments-gateway" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px"></div>
+      <div><label for="s-asset">Product or system name</label><input id="s-asset" required style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px"></div>
+      <div><label for="s-impact">Impact, 1 to 5</label><select id="s-impact"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
+      <div><label for="s-secrecy">Secrecy life, years</label><input id="s-secrecy" type="number" min="0" max="100" value="10" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px"></div>
+      <div><label for="s-exp">Exposure</label><select id="s-exp"><option value="external">Internet-facing</option><option value="internal" selected>Internal network</option><option value="offline">Offline</option></select></div>
+      <div><button type="submit" id="s-go" style="width:100%">Run scan</button></div>
+    </form>
+    <p class="note" id="s-msg" aria-live="polite"></p>
+    <label for="s-pick">Signed scans in this workspace</label><select id="s-pick"></select>
+    <div id="s-detail" style="margin-top:12px"></div>
+  </div>
 </section>
 
 <section id="v-risk" hidden>
@@ -459,8 +473,40 @@ $("fund").innerHTML=`<thead><tr><th>#</th><th>Route</th><th>Status</th><th>What 
 const RD=[["2027","The standard-setter","S-QRbD v1.0 published openly; UK design partners plus first pilots through the Lagos and Abuja offices; CYBERUK 11–13 May"],["2028–2030","The quantum trust rating","Insurers and procurement ask for the S-QRbD level; licensed assessors deliver it across Africa, the Gulf and Asia"],["2030–2032","Trust layer for AI and machines","Post-quantum identity and signing for AI agents, devices, vehicles and satellites"],["2032–2035","Q-Day response","Emergency rotation retainers; hybrid PQC with quantum networks where they exist"]];
 $("road").innerHTML=RD.map(([y,t,d])=>`<div class="ev"><time>${y}</time><div><strong>${t}</strong><small>${d}</small></div></div>`).join("");
 
+/* ---------- live mode: only when `qr serve` serves this page ---------- */
+const api=async(path,opt)=>{const r=await fetch(path,opt);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j};
+async function liveList(pick){
+  const list=await api("/api/scans");
+  $("s-pick").innerHTML=list.length?list.map(x=>`<option value="${esc(x.id)}">${esc(x.asset)} · ${esc(x.as_of)} · ${x.findings} findings</option>`).join(""):"<option value=''>No scans yet: run one above</option>";
+  if(pick)$("s-pick").value=pick;
+  if(list.length)liveShow($("s-pick").value);else $("s-detail").innerHTML="";
+}
+async function liveShow(id){
+  if(!id)return;
+  const d=await api("/api/scans/"+encodeURIComponent(id)),b=d.bands,u="/api/scans/"+encodeURIComponent(id);
+  const rows=d.items.filter(r=>!r.dismissed).slice(0,60);
+  $("s-detail").innerHTML=`<div class="grid">${["Critical","High","Medium","Low"].map(k=>`<div class="zone"><div class="big">${b[k]}</div><div class="k">${k}</div></div>`).join("")}</div>
+   <p class="note">${d.vulnerable} of ${d.findings} findings are quantum-broken or unknown. Bundle ${esc(d.bundle_id)}, signed with ${esc(d.key_id)}: <strong class="${d.verified?"status-ok":"status-no"}">${d.verified?"signature and hashes verify":"does not verify"}</strong>.</p>
+   <div class="flow" style="margin:10px 0"><a href="${u}/report">Report (PDF)</a><a href="${u}/cbom">CBOM (CycloneDX)</a><a href="${u}/plan">Migration plan</a><a href="${u}/manifest">Signed manifest</a></div>
+   <div class="scroll"><table class="stack"><thead><tr><th>Band</th><th>Finding</th><th>Where</th><th>Confidence</th><th>Score, 2033</th></tr></thead><tbody>${rows.map(r=>`<tr><td><span class="pill ${esc(r.band)}">${esc(r.band)}</span></td><td>${esc(r.label)}</td><td>${esc(r.path||"")}${r.line?":"+r.line:""}</td><td>${esc(r.confidence)}</td><td>${Number(r.scores.central).toFixed(2)}</td></tr>`).join("")}</tbody></table></div>
+   ${d.items.length>rows.length?`<p class="note">Showing the first ${rows.length}; the report and CBOM hold all ${d.findings}.</p>`:""}`;
+}
+async function live(){
+  if(!/^https?:$/.test(location.protocol))return;
+  let h;try{h=await api("/api/health")}catch(e){return}
+  if(!h||h.ok!==true)return;
+  $("live").hidden=false;$("live-tag").textContent=`Connected · engine model ${h.model_version}`;
+  $("cust").textContent="Live engine: scanning folders under "+h.scan_root;
+  $("s-pick").addEventListener("change",e=>liveShow(e.target.value).catch(x=>$("s-msg").textContent=x.message));
+  $("scan-f").addEventListener("submit",async e=>{e.preventDefault();$("s-go").disabled=true;$("s-msg").textContent="Scanning…";
+    try{const r=await api("/api/scans",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:$("s-path").value,asset:$("s-asset").value,impact:+$("s-impact").value,secrecy_years:+$("s-secrecy").value,exposure:$("s-exp").value})});
+      $("s-msg").textContent=(r.log||[]).join(" ");await liveList(r.id)}catch(x){$("s-msg").textContent="Scan refused: "+x.message}
+    finally{$("s-go").disabled=false}});
+  await liveList();
+}
+
 /* ---------- boot ---------- */
-overview();setAsset(0);checks();agile();supply();mapReg();route();
+overview();setAsset(0);checks();agile();supply();mapReg();route();live();
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
