@@ -801,6 +801,15 @@
   // Small phones: once the player scrolls down, the pinned header shrinks to one line (name, clock, cash and bank), so it
   // no longer covers a third of the screen. The space it gives up stays as margin under it, out of sight above the
   // content, so nothing on screen jumps. Back at the top, the full header returns.
+  // Full-screen places (venue, room, cruise, airport, street, ride) are added straight onto <body>. The page marks which
+  // one is open with a class on <html> (on-venue-view…), so the styles that move the toasts and show the 📱 Phone button
+  // there also work on phones whose browsers lack :has() (iOS before 15.4).
+  (function () {
+    var VIEWS = ['venue-view', 'room-view', 'cruise-view', 'airport-view', 'street-view', 'ride-view'];
+    function sync() { var de = document.documentElement; for (var i = 0; i < VIEWS.length; i++) { var on = !!document.getElementById(VIEWS[i]); if (de.classList.contains('on-' + VIEWS[i]) !== on) de.classList.toggle('on-' + VIEWS[i], on); } }
+    try { new MutationObserver(sync).observe(document.body, { childList: true }); } catch (e) {}
+    sync();
+  })();
   var stripMQ = null;
   function compactStrip() {
     try {

@@ -519,7 +519,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 
 /* Danfo Run */
 .danfo-scrim { z-index: 60; }
-.danfo-sheet { max-width: 470px; width: calc(100% - 16px); max-height: calc(100dvh - 16px); overflow: auto; padding: 12px; }
+.danfo-sheet { max-width: 470px; width: calc(100% - 16px); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow: auto; padding: 12px; }
 .danfo-slot { display: grid; justify-items: center; margin: 8px 0; }
 .danfo-game { width: 100%; display: grid; justify-items: center; gap: 8px; touch-action: none; user-select: none; }
 .danfo-game canvas { border-radius: 12px; max-width: 100%; }
@@ -983,6 +983,7 @@ body { padding-bottom: 72px; } .toasts { bottom: 80px; }
 .cv-note { margin: 0; font-size: 12px; }
 @media (max-width: 520px) { .cv-head { grid-template-columns: auto 1fr auto; } .cv-head #cruise-leave { grid-column: 1 / -1; } }
 .toasts { z-index: 48; }
+.on-cruise-view .toasts, .on-room-view .toasts, .on-airport-view .toasts, .on-venue-view .toasts { top: 12px; bottom: auto; }
 body:has(#cruise-view) .toasts, body:has(#room-view) .toasts, body:has(#airport-view) .toasts, body:has(#venue-view) .toasts { top: 12px; bottom: auto; }
 .report-box { display: grid; gap: 6px; padding: 10px; border-radius: 14px; background: linear-gradient(rgba(229, 72, 77, 0.1), rgba(229, 72, 77, 0.1)), rgb(var(--sunk-rgb)); background: color-mix(in srgb, #e5484d 10%, var(--sunk)); }
 .report-box .pick { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1393,7 +1394,7 @@ button.need:focus-visible { outline: 2px solid #2f6fd0; }
 .arc-g { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 99px; border: 0; background: rgba(var(--ink-rgb), 0.06); background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font: 600 14px var(--font-body); cursor: pointer; text-align: left; }
 .arc-g span { font-size: 18px; } .arc-g small { margin-left: auto; font-weight: 500; opacity: .6; font-size: 11px; }
 .arc-g:hover { background: rgba(var(--ink-rgb), 0.11); background: color-mix(in srgb, var(--ink) 11%, transparent); }
-.arc-ov { position: fixed; inset: 0; z-index: 80; background: #0b0d14; color: #f1f5f9; display: flex; flex-direction: column; height: 100dvh; }
+.arc-ov { position: fixed; inset: 0; z-index: 80; background: #0b0d14; color: #f1f5f9; display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 .arc-top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top)); background: #141826; }
 .arc-top b { font-size: 17px; } .arc-sc { margin-left: auto; font: 600 13px var(--font-body); opacity: .8; }
 .arc-x { border: 0; background: #252b3d; color: #fff; width: 36px; height: 36px; border-radius: 50%; font-size: 22px; cursor: pointer; }
@@ -1437,7 +1438,7 @@ button.need:focus-visible { outline: 2px solid #2f6fd0; }
 .arc-body > * { flex-shrink: 0; }
 
 /* ---------- Boutique dressing room ---------- */
-.btq { position: fixed; inset: 0; z-index: 70; display: grid; grid-template-columns: 1fr minmax(320px, 420px); height: 100dvh; background: linear-gradient(#eef3f7 70%, #d9cfc2 70%); }
+.btq { position: fixed; inset: 0; z-index: 70; display: grid; grid-template-columns: 1fr minmax(320px, 420px); height: 100vh; height: 100dvh; background: linear-gradient(#eef3f7 70%, #d9cfc2 70%); }
 .btq-mirror { position: relative; display: grid; place-items: center; padding: 18px; min-height: 0; }
 .btq-arch { height: min(86%, 620px); aspect-ratio: 360 / 520; border: 6px solid #8a5a33; border-bottom-width: 3px; border-radius: 999px 999px 0 0; background: linear-gradient(#cfe5f7, #f5f9fc); overflow: hidden; display: grid; place-items: end center; }
 .btq-arch canvas { width: 100%; height: 100%; object-fit: contain; }
@@ -1461,7 +1462,7 @@ button.need:focus-visible { outline: 2px solid #2f6fd0; }
 
 /* ---------- journeys fill the screen (danfo, car, keke, okada, trek, ferry, flights) ---------- */
 .ride-view { padding: 0; background: #0b0d14; }
-.ride-view .rv-card { width: 100%; height: 100dvh; max-width: none; border-radius: 0; display: flex; flex-direction: column; position: relative; box-shadow: none; background: #0b0d14; }
+.ride-view .rv-card { width: 100%; height: 100vh; height: 100dvh; max-width: none; border-radius: 0; display: flex; flex-direction: column; position: relative; box-shadow: none; background: #0b0d14; }
 .ride-view .rv-scene { flex: 1; height: auto; min-height: 0; }
 .ride-view .rv-top { position: absolute; z-index: 3; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; width: fit-content; max-width: calc(100% - 24px); border-radius: 18px; background: rgb(255 255 255 / .88); color: #111; backdrop-filter: blur(8px); box-shadow: 0 6px 24px rgb(0 0 0 / .25); }
 .ride-view .rv-top .rv-mode, .ride-view .rv-top .rv-time { color: #555; }
@@ -1567,7 +1568,9 @@ html.touch .fold-body { display: grid; gap: 10px; padding-bottom: 10px; }
 .vv-listen small { color: var(--muted); font-size: 12px; } .vv-listen > div { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; } .vv-listen span { display: grid; justify-items: center; font-size: 22px; } .vv-listen .pc-photo { width: 36px; height: 36px; } .vv-listen i { font-style: normal; font-size: 10.5px; color: var(--muted); max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .talk-bar.open .talk-log { padding: 0; max-height: 120px; }
 .talk-bar { z-index: 47; }
+.on-venue-view .talk-bar, .on-room-view .talk-bar { top: calc(54px + env(safe-area-inset-top)); bottom: auto; }
 body:has(#venue-view) .talk-bar, body:has(#room-view) .talk-bar { top: calc(54px + env(safe-area-inset-top)); bottom: auto; }
+.on-venue-view .b3-views { top: calc(10px + env(safe-area-inset-top)); }
 body:has(#venue-view) .b3-views { top: calc(10px + env(safe-area-inset-top)); }
 .duo-priv { margin: 6px 0 4px; text-align: center; font-size: 11.5px; color: var(--muted); }
 .duo { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line); } .duo-n { padding: 6px 10px; border-radius: 99px; background: rgba(var(--ink-rgb), 0.06); background: color-mix(in srgb, var(--ink) 6%, transparent); font-weight: 700; } .duo b { display: block; font-size: 14px; } .duo small { color: var(--muted); font-size: 12px; }
@@ -1575,7 +1578,7 @@ body:has(#venue-view) .b3-views { top: calc(10px + env(safe-area-inset-top)); }
 .duo-pay { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; } .duo-pay input { flex: 1; min-width: 140px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); } .duo-pay small { width: 100%; color: var(--muted); font-size: 11.5px; }
 .chat-sys { align-self: center; margin: 4px auto; padding: 4px 12px; border-radius: 99px; background: #fef9c3; color: #713f12; font-size: 12.5px; text-align: center; display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; } .chat-sys.money { background: #dcfce7; color: #14532d; }
 /* ---------- step outside: the 3D street ---------- */
-.st3-view { position: fixed; inset: 0; z-index: 75; background: #9fd3ef; height: 100dvh; overflow: hidden; touch-action: none; }
+.st3-view { position: fixed; inset: 0; z-index: 75; background: #9fd3ef; height: 100vh; height: 100dvh; overflow: hidden; touch-action: none; }
 .st3-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .st3-ui { position: absolute; inset: 0; pointer-events: none; }
 .st3-top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
@@ -1642,11 +1645,13 @@ body:has(#venue-view) .b3-views { top: calc(10px + env(safe-area-inset-top)); }
 .sc-done { text-align: center; }
 /* ---------- your phone, everywhere ---------- */
 .fab-dock { display: none; position: fixed; z-index: 82; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom)); gap: 8px; }
+.on-venue-view .fab-dock, .on-room-view .fab-dock, .on-cruise-view .fab-dock, .on-airport-view .fab-dock, .on-street-view .fab-dock, .on-ride-view .fab-dock { display: flex; }
 body:has(#venue-view) .fab-dock, body:has(#room-view) .fab-dock, body:has(#cruise-view) .fab-dock, body:has(#airport-view) .fab-dock, body:has(#street-view) .fab-dock, body:has(#ride-view) .fab-dock { display: flex; }
+.on-street-view .fab-dock { left: auto; right: 112px; transform: none; bottom: max(52px, env(safe-area-inset-bottom)); }
 body:has(#street-view) .fab-dock { left: auto; right: 112px; transform: none; bottom: max(52px, env(safe-area-inset-bottom)); }
 .fab-btn { border: 0; border-radius: 99px; padding: 10px 16px; background: #17181a; color: #fff; font: 700 14px var(--font-body); box-shadow: 0 6px 18px rgb(0 0 0 / .3); cursor: pointer; }
 .scrim.phone-sheet { z-index: 90; background: rgb(0 0 0 / .5); }
-.ps-wrap { position: relative; width: min(400px, 100%); height: min(820px, calc(100dvh - 32px)); display: flex; flex-direction: column; }
+.ps-wrap { position: relative; width: min(400px, 100%); height: min(820px, calc(100vh - 32px)); height: min(820px, calc(100dvh - 32px)); display: flex; flex-direction: column; }
 .ps-close { align-self: flex-end; margin-bottom: 6px; border: 0; border-radius: 99px; padding: 7px 14px; background: #fff; color: #111; font: 700 13px var(--font-body); cursor: pointer; }
 .ps-phone { flex: 1; overflow: auto; border-radius: 36px; background: var(--surface); box-shadow: 0 20px 60px rgb(0 0 0 / .4); border: 8px solid #111; }
 .ps-phone .phone-frame { margin: 0; border: 0; border-radius: 0; min-height: 100%; }
@@ -1786,7 +1791,9 @@ body:has(#street-view) .fab-dock { left: auto; right: 112px; transform: none; bo
 /* Phone pass: on narrow screens the view switch (Above / Inside / Eye) drops under the camera buttons instead of
    sitting on them, and a place's area, crowd and time go on their own line under its name. */
 @media (max-width: 520px) {
-  .b3-views, body:has(#venue-view) .b3-views { top: calc(52px + env(safe-area-inset-top)); left: 8px; transform: none; }
+  .b3-views { top: calc(52px + env(safe-area-inset-top)); left: 8px; transform: none; }
+  .on-venue-view .b3-views { top: calc(52px + env(safe-area-inset-top)); left: 8px; transform: none; }
+  body:has(#venue-view) .b3-views { top: calc(52px + env(safe-area-inset-top)); left: 8px; transform: none; }
   .ap-head { grid-template-columns: 1fr auto auto; }
   .ap-head > .muted { grid-column: 1 / -1; grid-row: 2; }
 }
