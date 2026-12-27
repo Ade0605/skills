@@ -62,3 +62,10 @@ test('chat: social handles, "snap me", hooking up and olosho are refused; everyd
   for (const t of ['thanks @chiomaobi', 'hook me up with a job abeg', 'I snapped a photo at the beach', 'see you on the island', 'big snap of the lagoon'])
     assert.equal(C.clean(t).ok, true, t);
 });
+
+test('chat: slang spellings, bed invites and spelled-out contact details are refused', () => {
+  for (const m of ['pr0n', 'seggs', 'come to my bed', 'smash tonight?', 'sleep with me', 'zero eight zero three one two three', 'ada at gmail dot com', 'www . site . com', 'mysite . com'])
+    assert.equal(C.clean(m).ok, false, m);
+  for (const m of ['I want to sleep', 'my bed is soft', 'I am in my bed already', 'smash the record!', 'one two three go!', 'dot dot dot', 'come to my party', 'Sussex boys dey here', 'see you at the beach'])
+    assert.equal(C.clean(m).ok, true, m);
+});
