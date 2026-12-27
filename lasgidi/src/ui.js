@@ -6946,7 +6946,11 @@
       else if (ds.onb === 'back') o0.step = Math.max(0, o0.step - 1);
       else if (ds.onb === 'back2') o0.step = 4; // back to Where you start
       else if (ds.onb === 'shuffle') { var rr = function (n) { return Math.floor(Math.random() * n); }; o0.look = { skin: rr(D.LOOKS.skin.length), hair: rr(D.LOOKS.hair.length), shape: rr(D.LOOKS.shape.length) }; var sts = function (sl) { return Object.keys(D.CLOTHES).filter(function (k) { return D.CLOTHES[k].starter && D.CLOTHES[k].slot === sl; }); }, tp = sts('top'), bt = sts('bottom'); o0.outfit = { top: tp[rr(tp.length)], bottom: bt[rr(bt.length)] }; }
-      render(); var nx = document.getElementById(ds.onb === 'back' ? 'onb-back' : 'onb-next') || document.getElementById('start'); if (nx && ds.onb !== 'shuffle') nx.focus(); return;
+      render();
+      // Keyboard and screen-reader players land on the new step's title (it is read out), not back at the top of the page:
+      // the Next button is often still disabled at this point, and a disabled button cannot take focus.
+      if (ds.onb !== 'shuffle') { var oh = document.querySelector('.onb h2'), nx = document.getElementById('onb-next') || document.getElementById('start'); if (oh) { oh.setAttribute('tabindex', '-1'); try { oh.focus({ preventScroll: true }); } catch (e) { oh.focus(); } try { oh.scrollIntoView({ block: 'nearest' }); } catch (e) {} } else if (nx && !nx.disabled) nx.focus(); }
+      return;
     }
     if (ds.onbskin != null && t.hasAttribute('data-onbskin')) { onb().look.skin = +ds.onbskin; render(); return; }
     if (ds.onbhair != null && t.hasAttribute('data-onbhair')) { onb().look.hair = +ds.onbhair; render(); return; }
@@ -6981,7 +6985,10 @@
       ui.tab = firstRun() ? 'do' : 'map'; ui.sel = null; ui.draftOrigin = null; ui.onb = null;
       if (firstRun()) writeJSON(NEWS_KEY, NEWS.id);
       releaseOldSea();
-      save(); render(); try { window.scrollTo(0, 0); } catch (e) {} return; // the life starts at the top, not where the sign-up page was scrolled
+      save(); render(); try { window.scrollTo(0, 0); } catch (e) {}
+      // Keyboard and screen-reader players start on the welcome tour (or the screen's heading), not on a button that is gone.
+      var ft = document.querySelector('.tour') || document.querySelector('.strip h2'); if (ft) { ft.setAttribute('tabindex', '-1'); try { ft.focus({ preventScroll: true }); } catch (e) {} }
+      return; // the life starts at the top, not where the sign-up page was scrolled
     }
     if (ds.import) {
       try {
