@@ -832,15 +832,25 @@
     if (when.to != null && h >= when.to) return false;
     return true;
   }
+  // "Tue–Sun 10:00–18:00", "Sat in the 2nd week of February, 06:00–09:00", "in December, 12:00–22:00".
+  // Starts lower-case when there are no days, so callers can put "Only " in front; whenLabel capitalises it.
   function windowLabel(when) {
     if (!when) return '';
-    var parts = [];
-    if (when.months) parts.push(when.months.map(function (m) { return D.MONTHS[m]; }).join('/'));
-    if (when.wk) parts.push((when.wk.length === 1 && when.wk[0] === 3 ? 'last' : when.wk.map(function (k) { return ['1st', '2nd', '3rd', '4th'][k]; }).join('/')) + ' week');
-    if (when.days) parts.push(when.days.map(function (d) { return D.DAYS[d]; }).join('/'));
-    if (when.from != null) parts.push(String(when.from).padStart(2, '0') + ':00–' + String(when.to).padStart(2, '0') + ':00');
-    return parts.join(' ');
+    var days = '', date = '', time = '';
+    if (when.days) {
+      var ds = when.days.slice().sort(function (a, b) { return a - b; }), runs = [], i = 0;
+      while (i < ds.length) { var j = i; while (j + 1 < ds.length && ds[j + 1] === ds[j] + 1) j++; runs.push(j - i >= 2 ? D.DAYS[ds[i]] + '–' + D.DAYS[ds[j]] : ds.slice(i, j + 1).map(function (d) { return D.DAYS[d]; }).join('/')); i = j + 1; }
+      days = runs.join('/');
+    }
+    var months = when.months ? when.months.map(function (m) { return D.MONTHS[m]; }).join('/') : '';
+    var wk = when.wk ? (when.wk.length === 1 && when.wk[0] === 3 ? 'last' : when.wk.map(function (k) { return ['1st', '2nd', '3rd', '4th'][k]; }).join('/')) + ' week' : '';
+    if (wk) date = 'in the ' + wk + (months ? ' of ' + months : ' of the month');
+    else if (months) date = 'in ' + months;
+    if (when.from != null) time = String(when.from).padStart(2, '0') + ':00–' + String(when.to).padStart(2, '0') + ':00';
+    var head = [days, date].filter(Boolean).join(' ');
+    return date && time ? head + ', ' + time : [head, time].filter(Boolean).join(' ');
   }
+  function capFirst(t) { return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; }
 
   function genCost(s) { return price(s, 1500 * s.econ.fuel * (1 - furnitureGen(s))); }
 
@@ -1263,7 +1273,7 @@
     if (s.hmo && /checkup$/.test(a.id)) out.price = roundTo(out.price * D.HMO[s.hmo].checkup, 50);
     if (a.power && out.atHome && !s.power) { out.price += genCost(s); out.gen = true; }
     if (a.earn) out.earnEst = gigPay(s, a.earn, 1);
-    if (a.when) out.whenLabel = windowLabel(a.when);
+    if (a.when) out.whenLabel = capFirst(windowLabel(a.when));
     if (!out.disabled) out.disabled = blocker(s, a, out.price);
     var p = project(s, a);
     if (p.energy <= 0 || p.hunger <= 0) {
