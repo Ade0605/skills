@@ -327,6 +327,9 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .intro .lede { font-size: 17px; max-width: 60ch; margin: 0; }
 .field { display: grid; gap: 6px; }
 .field input { border: 2px solid var(--ink); border-radius: 8px; padding: 10px 12px; background: var(--surface); font-size: 17px; max-width: 360px; }
+/* Width given outright (it already filled its row), so on a small phone with large text the name box no longer pushes the
+   sign-up screen sideways. */
+.field input { width: 100%; min-width: 0; }
 .goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
 .goal { position: relative; }
 .goal input { position: absolute; opacity: 0; }
