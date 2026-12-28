@@ -1886,7 +1886,7 @@
   function needsView() {
     var labels = { hunger: 'Belle', energy: 'Energy', fun: 'Fun', social: 'Social', hygiene: 'Hygiene', stress: 'Calm' };
     var icons = { hunger: '🍲', energy: '⚡', fun: '🎉', social: '💬', hygiene: '🫧', stress: '😌' };
-    return '<section class="needs hud" aria-label="Needs"><button type="button" class="hud-face" id="hud-face" data-tab="me" aria-label="Your ' + esc(personOf(homeCityOf())) + '"><canvas id="hud-avatar" width="56" height="56" aria-hidden="true"></canvas></button>' + ['hunger', 'energy', 'fun', 'social', 'hygiene', 'stress'].map(function (k) {
+    return '<section class="needs hud" aria-label="Needs"><button type="button" class="hud-face" id="hud-face" data-tab="me" aria-label="Your ' + esc(personOf(homeCityOf())) + '"><img id="hud-avatar" width="56" height="56" alt="" aria-hidden="true"' + (hudURL ? ' src="' + hudURL + '"' : '') + '></button>' + ['hunger', 'energy', 'fun', 'social', 'hygiene', 'stress'].map(function (k) {
       var v = Math.round(k === 'stress' ? 100 - S.needs.stress : S.needs[k]);
       var cls = v < 25 ? 'low' : v < 50 ? 'mid' : '';
       return '<button type="button" class="need n-' + k + (ui.needOpen === k ? ' open' : '') + '" id="need-' + k + '" data-need="' + k + '" aria-expanded="' + (ui.needOpen === k) + '"><div class="row"><span><span class="need-ic" aria-hidden="true">' + icons[k] + '</span> ' + labels[k] + '</span><span class="num">' + v + '</span></div>' +
@@ -1988,7 +1988,7 @@
   }
 
   // The face in the HUD: draw the full avatar off-screen, then crop the head.
-  var hudOff = null;
+  var hudOff = null, hudSmall = null, hudKey = '', hudURL = '';
   // Welcome back: when you open the game on a saved life, a card with your face, the day and your money, a big
   // Continue, and who is signed in on this device with Log out (the same two-tap sign-out as Me → Settings).
   function shortMoney(n) { var a = Math.abs(n), s0 = n < 0 ? '-' : ''; return s0 + '₦' + (a >= 1e9 ? (a / 1e9).toFixed(1).replace(/\.0$/, '') + 'bn' : a >= 1e6 ? (a / 1e6).toFixed(1).replace(/\.0$/, '') + 'm' : a >= 1e3 ? Math.round(a / 1e3) + 'k' : Math.round(a)); }
@@ -2007,14 +2007,21 @@
   function drawHudAvatar() {
     var c = document.getElementById('hud-avatar');
     if (!c || !S || !window.LasgidiAvatar) return;
-    if (!hudOff) hudOff = document.createElement('canvas');
+    // The face is drawn by the 3D avatar and read back from the GPU, which costs 25ms+ on every screen update.
+    // Draw it once per look, outfit and accessory into a small cached canvas, and only copy that afterwards.
+    var look = S.look || { skin: 2, hair: 0, shape: 1 }, outfit = S.outfit || {}, extra = myExtra(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    var key = JSON.stringify([look, outfit, extra, dpr, !!window.THREE, document.documentElement.classList.contains('lite')]);
     try {
-      window.LasgidiAvatar.draw(hudOff, S.look || { skin: 2, hair: 0, shape: 1 }, S.outfit || {}, myExtra());
-      var r = hudOff.width / 180, g = c.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
-      c.width = 56 * dpr; c.height = 56 * dpr; c.style.width = '56px'; c.style.height = '56px';
-      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
-      g.drawImage(hudOff, 40 * r, 2 * r, 100 * r, 100 * r, 0, 0, c.width, c.height);
-    } catch (e) { /* the bars still work without a face */ }
+      if (hudKey !== key) {
+        if (!hudOff) hudOff = document.createElement('canvas');
+        window.LasgidiAvatar.draw(hudOff, look, outfit, extra);
+        var r = hudOff.width / 180; hudSmall = document.createElement('canvas'); hudSmall.width = hudSmall.height = 56 * dpr;
+        hudSmall.getContext('2d').drawImage(hudOff, 40 * r, 2 * r, 100 * r, 100 * r, 0, 0, hudSmall.width, hudSmall.height);
+        hudURL = hudSmall.toDataURL('image/png'); hudKey = key;
+      }
+      // An <img> with the cached picture: re-showing it on each screen update costs nothing, where copying onto a fresh canvas waited on the GPU.
+      if (c.getAttribute('src') !== hudURL) c.setAttribute('src', hudURL);
+    } catch (e) { hudKey = ''; /* the bars still work without a face */ }
   }
 
   /* ---------- first-run tour: four short tips, inline (never blocks a tap) ---------- */
