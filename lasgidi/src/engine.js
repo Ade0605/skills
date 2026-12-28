@@ -346,6 +346,8 @@
     return amt < 0 ? 'lifestyle' : 'other';
   }
 
+  // "1 day", "2 days"; shown is an optional formatted number (e.g. 1,204).
+  function nOf(n, word, shown) { return (shown != null ? shown : n) + ' ' + (n === 1 ? (word === 'people' ? 'person' : word.replace(/s$/, '')) : word); }
   function canAfford(s, amount) { return s.cash + s.bank >= amount; }
 
   // Pay from cash first, then bank (POS/transfer). Returns false if short.
@@ -1618,7 +1620,7 @@
       var got = followerGain(s, viral);
       if (!s.creator) s.creator = { followers: 0, posts: 0, lastPost: -1 };
       s.creator.followers += got; s.creator.posts++; s.creator.lastPost = day(s);
-      return (msg || 'Posted. A few hundred views.') + ' +' + got.toLocaleString('en') + ' followers (' + s.creator.followers.toLocaleString('en') + ').';
+      return (msg || 'Posted. A few hundred views.') + ' +' + nOf(got, 'followers', got.toLocaleString('en')) + ' (' + s.creator.followers.toLocaleString('en') + ').';
     },
     npc: function (s, a) {
       var gain = 5 + skillLevel(s, 'charisma');
@@ -3663,7 +3665,7 @@
     var w = s.wwPlan; if (!w) return 'Plan the wedding first';
     var V = D.WHITE_WEDDING.venues[w.plan.venue], left = w.total - w.paid;
     if (s.partner && s.partner.stage === 'married') return 'Already married';
-    if (day(s) < w.date) return 'The wedding is in ' + (w.date - day(s)) + ' days';
+    if (day(s) < w.date) return 'The wedding is in ' + nOf(w.date - day(s), 'days');
     if (day(s) > w.date) return 'The date has passed: the venue kept your deposit';
     if (hour(s) < 9 || hour(s) >= 13) return 'The church service starts between 9am and 1pm';
     if (s.loc !== V.district) return 'Go to ' + D.DISTRICTS[V.district].name + ' for the venue';
@@ -5121,7 +5123,7 @@
     var got = Math.round(followerGain(s, viral) * skitMult(s, theme));
     c.followers += got; c.posts++; c.lastPost = day(s);
     c.skits = c.skits || {}; c.skits[theme] = (c.skits[theme] || 0) + 1;
-    return finish(s, ok(T.icon + ' Skit: ' + T.name + (theme === trendingTheme(s) ? ' (trending this week)' : '') + '. +' + got.toLocaleString('en') + ' followers.' + msg));
+    return finish(s, ok(T.icon + ' Skit: ' + T.name + (theme === trendingTheme(s) ? ' (trending this week)' : '') + '. +' + nOf(got, 'followers', got.toLocaleString('en')) + '.' + msg));
   }
   function liveBlock(s) {
     var c = s.creator;
@@ -5150,7 +5152,7 @@
     var gained = Math.round(viewers * 0.1); c.followers += gained;
     c.lives = (c.lives || 0) + 1; c.peakViewers = Math.max(c.peakViewers || 0, viewers);
     if (viewers >= 1000) unlock(s, 'streamer');
-    return finish(s, ok('🔴 Live: ' + viewers.toLocaleString('en') + ' watching' + (drop ? (home ? ', until NEPA took light and the stream dropped' : ', until the network dropped') : '') + '. Gifts ' + naira(gifts) + ', +' + gained.toLocaleString('en') + ' followers.'));
+    return finish(s, ok('🔴 Live: ' + viewers.toLocaleString('en') + ' watching' + (drop ? (home ? ', until NEPA took light and the stream dropped' : ', until the network dropped') : '') + '. Gifts ' + naira(gifts) + ', +' + nOf(gained, 'followers', gained.toLocaleString('en')) + '.'));
   }
   function creatorInfo(s) {
     return { trend: trendingTheme(s), themes: Object.keys(D.SKIT_THEMES).filter(function (k) { return !D.SKIT_THEMES[k].december || isDecember(s); }).map(function (k) { return { id: k, mult: skitMult(s, k), why: skitBlock(s, k) }; }),
@@ -5678,7 +5680,7 @@
       s.creator.followers += fans; }
     applyFx(s, { fun: Math.round(acc * 15), stress: acc >= 0.6 ? -8 : 4 });
     var crowd = acc >= 0.9 ? 'A standing ovation!' : acc >= 0.7 ? 'The crowd sang along.' : acc >= 0.4 ? 'Polite applause.' : 'Somebody shouted "Next!".';
-    return finish(s, ok('🎤 ' + pct + '% on the beat, best streak ' + best + '. ' + crowd + (tips ? ' ' + (fest || head ? 'Your fee: ' : 'Tips: ') + naira(tips) + '.' : '') + (fans ? ' +' + fans + ' followers.' : '') + car + (!fest && !head && pct >= 70 && !(where.fest) ? ' Eko Detty Fest books acts who score 70% here.' : '')));
+    return finish(s, ok('🎤 ' + pct + '% on the beat, best streak ' + best + '. ' + crowd + (tips ? ' ' + (fest || head ? 'Your fee: ' : 'Tips: ') + naira(tips) + '.' : '') + (fans ? ' +' + nOf(fans, 'followers') + '.' : '') + car + (!fest && !head && pct >= 70 && !(where.fest) ? ' Eko Detty Fest books acts who score 70% here.' : '')));
   }
 
   /* ---------- go-slow hawker: a capped shift from the mini-game ---------- */
@@ -5703,7 +5705,7 @@
     var got = Math.min(price(s, HAWK_CAP), served * price(s, 500), gigPay(s, sales, 1));
     if (got) earn(s, got, 'Hawking sales');
     s.stats.hawkBest = Math.max(s.stats.hawkBest || 0, got);
-    return finish(s, ok('🛒 ' + served + ' sales: ' + naira(got) + (seized ? ', ' + seized + ' items seized' : '') + '. Stock cost ' + naira(stock) + ', so you ' + (got - stock >= 0 ? 'made ' + naira(got - stock) : 'lost ' + naira(stock - got)) + '.'));
+    return finish(s, ok('🛒 ' + nOf(served, 'sales') + ': ' + naira(got) + (seized ? ', ' + nOf(seized, 'items') + ' seized' : '') + '. Stock cost ' + naira(stock) + ', so you ' + (got - stock >= 0 ? 'made ' + naira(got - stock) : 'lost ' + naira(stock - got)) + '.'));
   }
 
   /* ---------- bole grill (Port Harcourt): a capped shift from the mini-game ---------- */

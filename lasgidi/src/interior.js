@@ -308,7 +308,7 @@
       el: wrap,
       update: function (v) {
         view = v;
-        canvas.setAttribute('aria-label', 'Inside your home: ' + v.name + ', ' + v.items.filter(function (i) { return i.x != null; }).length + ' items placed. Use the lists below to arrange it.');
+        canvas.setAttribute('aria-label', 'Inside your home: ' + v.name + ', ' + (function (n) { return n ? n + (n === 1 ? ' item' : ' items') + ' placed.' : 'nothing placed yet.'; })(v.items.filter(function (i) { return i.x != null; }).length) + ' Use the lists below to arrange it.');
         draw();
       }
     };

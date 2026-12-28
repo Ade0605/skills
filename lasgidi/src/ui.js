@@ -310,7 +310,7 @@
   function papersView() {
     var P = L.papersInfo ? L.papersInfo(S) : [], off = (S.offences || []).slice().reverse();
     if (!P.length && !off.length) return '';
-    var html = '<div class="section"><h3>📄 Car papers</h3>' + (P.length ? '<p class="note">Vehicle licence, road worthiness and insurance, renewed once a year. Checkpoints fine expired papers.</p><div class="list">' + P.map(function (p) { var days = Math.round((p.until - S.t) / 1440); return '<div class="item"><div><h3>' + esc(p.name) + '</h3><div class="meta"><span class="' + (p.expired ? 'cost' : days < 30 ? 'muted' : 'gain') + '">' + (p.expired ? 'Expired ' + (-days) + ' days ago' : 'Valid for ' + days + ' more days') + '</span></div></div><button type="button" class="btn sm' + (p.expired || days < 30 ? ' go' : '') + '" id="papers-' + p.i + '" data-papers="' + p.i + '">Renew · ' + N(p.cost) + '</button></div>'; }).join('') + '</div>' : '');
+    var html = '<div class="section"><h3>📄 Car papers</h3>' + (P.length ? '<p class="note">Vehicle licence, road worthiness and insurance, renewed once a year. Checkpoints fine expired papers.</p><div class="list">' + P.map(function (p) { var days = Math.round((p.until - S.t) / 1440); return '<div class="item"><div><h3>' + esc(p.name) + '</h3><div class="meta"><span class="' + (p.expired ? 'cost' : days < 30 ? 'muted' : 'gain') + '">' + (p.expired ? 'Expired ' + nOf(-days, 'days') + ' ago' : 'Valid for ' + days + ' more days') + '</span></div></div><button type="button" class="btn sm' + (p.expired || days < 30 ? ' go' : '') + '" id="papers-' + p.i + '" data-papers="' + p.i + '">Renew · ' + N(p.cost) + '</button></div>'; }).join('') + '</div>' : '');
     if (off.length) html += '<h4>🚔 Your record</h4><div class="list">' + off.slice(0, 8).map(function (o) { return '<div class="item"><div><h3>' + esc(o.what) + '</h3><div class="meta"><span>' + esc(L.clockLabel(Object.assign({}, S, { t: o.t }))) + '</span>' + (o.fine ? '<span class="cost num">' + N(o.fine) + '</span>' : '') + '</div></div></div>'; }).join('') + '</div>';
     return html + '</div>';
   }
@@ -384,6 +384,8 @@
   }
   document.addEventListener('visibilitychange', function () { syncMusic(); if (document.hidden) { ambience(null); weatherAmbience(null); } else if (ui && ui.venueOpen) { try { mountVenue(); } catch (e) {} } });
 
+  // "1 day", "2 days"; shown is an optional formatted number (e.g. 1,204).
+  function nOf(n, word, shown) { return (shown != null ? shown : n) + ' ' + (n === 1 ? (word === 'people' ? 'person' : word.replace(/s$/, '')) : word); }
   function esc(v) {
     return String(v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
   }
@@ -1694,7 +1696,7 @@
       '<div class="btq-panel"><div class="btq-tabs">' + [['wardrobe', 'Wardrobe'], ['shop', 'Boutique'], ['market', 'Market']].map(function (t) { return '<button type="button" class="' + (tab === t[0] ? 'on' : '') + '" id="btq-t-' + t[0] + '" data-btqtab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '<button type="button" class="btq-x" id="btq-close" data-btqclose="1" aria-label="Close">✕</button></div>' +
       '<select class="btq-slot" id="btq-slot" aria-label="Kind of clothes"><option value="">All clothes</option>' + Object.keys(SLOT_NAMES).map(function (k) { return '<option value="' + k + '"' + (B.slot === k ? ' selected' : '') + '>' + SLOT_ICON[k] + ' ' + SLOT_NAMES[k] + '</option>'; }).join('') + '</select>' +
       '<div class="btq-grid">' + (ids.length ? ids.map(card).join('') : '<p class="note">' + (tab === 'wardrobe' ? 'Nothing here yet. Buy something in the Boutique or the Market.' : 'Nothing like that sold in this city.') + '</p>') + '</div>' +
-      (tab === 'wardrobe' ? '<div class="btq-bar"><span>' + (S.wardrobe || []).length + ' items in your wardrobe</span></div>' : '<div class="btq-bar"><span>' + (B.basket.length ? '🧺 ' + B.basket.length + ' item' + (B.basket.length === 1 ? '' : 's') + ' · ' + N(total) : 'Basket empty') + '</span>' + (B.basket.length ? '<button type="button" class="btn sm ghost" id="btq-clear" data-btqclear="1">Clear</button>' : '') + '<button type="button" class="btn sm go" id="btq-buy" data-btqbuy="1"' + (B.basket.length && S.cash + S.bank >= total ? '' : ' disabled') + '>Buy look</button></div>') +
+      (tab === 'wardrobe' ? '<div class="btq-bar"><span>' + nOf((S.wardrobe || []).length, 'items') + ' in your wardrobe</span></div>' : '<div class="btq-bar"><span>' + (B.basket.length ? '🧺 ' + B.basket.length + ' item' + (B.basket.length === 1 ? '' : 's') + ' · ' + N(total) : 'Basket empty') + '</span>' + (B.basket.length ? '<button type="button" class="btn sm ghost" id="btq-clear" data-btqclear="1">Clear</button>' : '') + '<button type="button" class="btn sm go" id="btq-buy" data-btqbuy="1"' + (B.basket.length && S.cash + S.bank >= total ? '' : ' disabled') + '>Buy look</button></div>') +
       (B.msg ? '<p class="btq-msg">' + esc(B.msg) + '</p>' : '') + '</div></div>';
   }
   function drawBoutique() {
@@ -1742,7 +1744,7 @@
     if (S.kids.length) {
       html += '<h3>Children</h3><div class="list">' + L.kidsInfo(S).map(function (k, i) {
         return '<div class="item kid"><div><h3>' + (k.age != null && k.age >= 18 ? '🧑 ' : '🧒 ') + esc(k.name) + (k.age != null ? ' <span class="muted">· ' + k.age + ' · ' + esc(k.stage) + '</span>' : '') + (k.label ? ' <span class="slang" title="' + esc(D.SLANG[k.label][1]) + '">' + esc(D.SLANG[k.label][0]) + '</span>' : '') + (k.last ? ' <span class="kid-grade g' + k.last + '" title="Last report card">' + k.last + '</span>' : '') + '</h3>' +
-          '<div class="meta"><span>' + (k.age != null && k.age >= 18 ? (/university/.test(k.stage) ? 'University fees in ' + k.feesIn + ' days' : /working|married/.test(k.stage) ? 'Moved out; sends a little home each week' : 'Grown up') : k.school ? esc(L.SCHOOLS[k.school].name) + ', next fees in ' + k.feesIn + ' days' : 'school starts in ' + k.feesIn + ' days') + '</span>' + (k.school ? '<span>Homework this term: ' + k.hw + '</span>' : '') + '</div>' +
+          '<div class="meta"><span>' + (k.age != null && k.age >= 18 ? (/university/.test(k.stage) ? 'University fees in ' + nOf(k.feesIn, 'days') : /working|married/.test(k.stage) ? 'Moved out; sends a little home each week' : 'Grown up') : k.school ? esc(L.SCHOOLS[k.school].name) + ', next fees in ' + nOf(k.feesIn, 'days') : 'school starts in ' + nOf(k.feesIn, 'days')) + '</span>' + (k.school ? '<span>Homework this term: ' + k.hw + '</span>' : '') + '</div>' +
           '<div class="kid-bond" aria-label="Bond ' + k.bond + ' of 100"><span>Bond</span><div class="progress"><i style="width:' + k.bond + '%"></i></div></div>' +
           '<div class="inline"><button class="btn sm" id="kid-hw-' + i + '" data-kid="hw:' + i + '"' + (k.hwWhy ? ' disabled title="' + esc(k.hwWhy) + '"' : '') + '>📚 Homework</button><button class="btn sm" id="kid-out-' + i + '" data-kid="out:' + i + '"' + (k.outWhy ? ' disabled title="' + esc(k.outWhy) + '"' : '') + '>🎡 Outing · ' + N(L.price(S, 5000)) + '</button></div>' +
           (k.hwWhy && k.outWhy ? '<div class="why">' + esc(k.hwWhy) + '. ' + esc(k.outWhy) + '.</div>' : '') + '</div></div>';
@@ -3646,14 +3648,14 @@
   function civicView(pl) {
     if (pl.civic === 'police') {
       var P = policeLive(pl), mine = S.cases || [];
-      return '<div class="section civic"><h3>🚓 Live at the station</h3><p class="note">' + P.inToday + ' people came in today, ' + P.outToday + ' went out. ' + P.cell + ' in the cell now. Bail is free.</p>' +
+      return '<div class="section civic"><h3>🚓 Live at the station</h3><p class="note">' + nOf(P.inToday, 'people') + ' came in today, ' + P.outToday + ' went out. ' + P.cell + ' in the cell now. Bail is free.</p>' +
         (mine.length ? '<div class="label">Your cases</div><div class="list">' + mine.slice(-4).reverse().map(function (c) { return '<div class="item"><div><h3>' + esc(c.no) + ' · ' + esc(c.what) + '</h3><div class="meta"><span>Opened day ' + (c.day + 1) + '</span><span>' + (c.mob ? 'IPO "mobilised"' : 'Not mobilised') + '</span><span>' + c.checks + ' follow-ups</span></div></div><b class="num">' + (c.status === 'open' ? '🔎 Open' : c.status === 'solved' ? '✅ Solved' : '🧊 Cold') + '</b></div>'; }).join('') + '</div>' : '') +
         '<div class="label">Case board</div><div class="list">' + P.rows.map(function (r) { return '<div class="item"><div><h3>' + esc(r.no) + '</h3><div class="meta"><span>' + esc(r.what) + '</span></div></div><b class="num" style="color:' + r.step[1] + '">' + esc(r.step[0]) + '</b></div>'; }).join('') + '</div></div>';
     }
     if (pl.civic === 'polling') {
       var V = pollLive(pl); if (!V) return '';
       var mineUnit = myUnit() === pl.district, left = Math.max(0, V.closes - Date.now()), hh = Math.floor(left / 3600000), mm = Math.floor(left % 3600000 / 60000);
-      return '<div class="section civic"><h3>🗳️ ' + (V.phase === 'election' ? 'Live count · ' + V.total + ' votes · closes in ' + hh + 'h ' + mm + 'm' : 'Polls open on Saturday') + '</h3>' +
+      return '<div class="section civic"><h3>🗳️ ' + (V.phase === 'election' ? 'Live count · ' + nOf(V.total, 'votes') + ' · closes in ' + hh + 'h ' + mm + 'm' : 'Polls open on Saturday') + '</h3>' +
         '<p class="note">' + (mineUnit ? 'This is your polling unit.' : 'Your polling unit is ' + esc(unitName(myUnit())) + ' (where your home is). You can watch the count here, but vote there.') + '</p>' +
         (V.rows.length ? '<div class="list">' + V.rows.map(function (r) { return '<div class="item"><div><h3>' + esc(r.party.icon + ' ' + r.party.name) + '</h3></div><b class="num">' + r.votes + '</b></div>'; }).join('') + '</div>' : '') + '</div>' +
         (mineUnit && V.phase === 'election' && S.rules >= 19 ? govVote(!!(online.db && online.me) && accreditedNow()).replace(/<div class="section"><h3>📘[\s\S]*?<\/ul><\/div>/, '') + (accreditedNow() ? '' : '<p class="note">Get accredited at the desk first, then the ballot opens.</p>') : '');
@@ -4186,7 +4188,7 @@
     } else if (!sel) html += '<p class="note">Tap a spot on the sea grid to pick a block.</p>';
     var big = claims.filter(function (k) { return k.id !== me || S.sea; }).slice().sort(function (a, b) { return b.w * b.h - a.w * a.h; }).slice(0, 5);
     if (big.length) html += '<div class="section"><h3>Biggest blocks</h3><ol class="sea-top">' + big.map(function (k) {
-      return '<li><button type="button" class="link-btn" id="sea-go-' + esc(k.id) + '" data-seago="' + k.x + ',' + k.y + '">' + esc(k.id === me ? 'You' : nameOf(k.id)) + '</button> <span class="muted">· ' + k.w + '×' + k.h + ' (' + k.w * k.h + ' plots)' + (k.img ? ' · 🖼️' : '') + '</span></li>';
+      return '<li><button type="button" class="link-btn" id="sea-go-' + esc(k.id) + '" data-seago="' + k.x + ',' + k.y + '">' + esc(k.id === me ? 'You' : nameOf(k.id)) + '</button> <span class="muted">· ' + k.w + '×' + k.h + ' (' + nOf(k.w * k.h, 'plots') + ')' + (k.img ? ' · 🖼️' : '') + '</span></li>';
     }).join('') + '</ol></div>';
     if (online.canEdit) {
       var q = (online.seareview || []).filter(function (r) { return okImg(r.raw.img) && cleanRect(r.raw); });
@@ -4539,7 +4541,7 @@
       pay: function (r) { return L.stageShow(S, r.hits, r.total, r.best); } },
     hawk: { lib: 'LasgidiHawker', label: 'Go-slow hawker', title: '🛒 Hawk in the Oshodi go-slow', salt: 313, collect: 'Count the money and go home',
       note: function () { return 'When a driver raises a hand, pick what they want from your tray (or press 1–4) and tap their car before the light turns green. Hold 🙈 HIDE (or space) when the task force van comes. Your tray costs ' + N(L.price(S, 4000)) + ' and sales are capped at ' + N(L.price(S, 10000)) + '.'; },
-      live: function (st) { return st.served + ' sales, ' + st.goods + ' items left' + (st.van ? '. Task force van coming!' : ''); },
+      live: function (st) { return nOf(st.served, 'sales') + ', ' + nOf(st.goods, 'items') + ' left' + (st.van ? '. Task force van coming!' : ''); },
       done: function (r) { return 'Shift over: ' + r.served + ' sales.'; },
       pay: function (r) { return L.hawkShift(S, r.sales, r.served, r.wrong, r.seized); } },
     bole: { lib: 'LasgidiBole', label: 'Bole grill', title: '🍌 Bole grill · Old GRA', salt: 919, collect: 'Collect your share',
@@ -5452,7 +5454,7 @@
         '<dt>Strikes</dt><dd class="num">' + S.job.missed + ' / 3</dd>' +
         '<dt>Today\'s form</dt><dd class="num">' + Math.round(L.performance(S) * 100) + '%</dd></dl>';
       if (need) {
-        html += '<p class="note">Next: ' + esc(c.titles[S.job.level + 1]) + '. Needs ' + need.shifts + ' shifts (' + S.job.shifts + ' done), ' + esc(need.skillName) + ' ' + need.skill + ' (you: ' + skillLvl + '), average form 55% (you: ' + Math.round(avg * 100) + '%).</p>' +
+        html += '<p class="note">Next: ' + esc(c.titles[S.job.level + 1]) + '. Needs ' + nOf(need.shifts, 'shifts') + ' (' + S.job.shifts + ' done), ' + esc(need.skillName) + ' ' + need.skill + ' (you: ' + skillLvl + '), average form 55% (you: ' + Math.round(avg * 100) + '%).</p>' +
           '<div class="progress"><i style="width:' + Math.min(100, Math.round(S.job.shifts / need.shifts * 100)) + '%"></i></div>';
       } else html += '<p class="note">You are at the top of this ladder.</p>';
       html += '<div class="inline"><button class="btn ghost sm" id="quit-job" data-quit="1">Resign</button></div></div>';
@@ -5512,7 +5514,7 @@
       meta.push('<span class="gain num">~' + N(L.businessEstimate(S, b)) + '/day</span>');
       if (b.site) meta.push('Shop rent ' + N(L.price(S, D.BUSINESS_SITES[b.site].rent * (b.level || 1))) + '/wk');
       if (b.manager) meta.push('Manager ' + N(L.managerPay(S, b)) + '/wk');
-      else meta.push('Last visit ' + (idle ? idle + ' days ago' : 'today') + (idle > 7 ? ' <span class="cost">· staff are stealing</span>' : ''));
+      else meta.push('Last visit ' + (idle ? nOf(idle, 'days') + ' ago' : 'today') + (idle > 7 ? ' <span class="cost">· staff are stealing</span>' : ''));
       var btns = '';
       if (b.site && own(D.DISTRICTS, b.site)) btns += '<button class="btn sm ghost" id="wib-' + i + '" data-venue="myshop_' + i + '">🚪 Walk in</button>';
       if (b.level && b.level < 3) btns += '<button class="btn sm" id="upb-' + i + '" data-upb="' + i + '"' + (S.cash + S.bank >= up ? '' : ' disabled') + '>Upgrade ' + N(up) + '</button>';
@@ -5561,7 +5563,7 @@
     html += ajoCircleView() + '</div>';
 
     html += '<div class="section"><h3>Loans</h3>' + (S.loans.length ? '<div class="list">' + S.loans.map(function (l, i) {
-      return '<div class="item"><div><h3>' + esc(l.name) + '</h3><div class="meta"><span class="cost num">Owe ' + N(l.bal) + '</span>' + (l.rate ? '<span>' + +(l.rate * 100).toFixed(1) + '%/week</span>' : '') + '<span>' + (l.weeksLeft > 0 ? l.weeksLeft + ' weeks left' : 'Overdue') + '</span></div></div>' +
+      return '<div class="item"><div><h3>' + esc(l.name) + '</h3><div class="meta"><span class="cost num">Owe ' + N(l.bal) + '</span>' + (l.rate ? '<span>' + +(l.rate * 100).toFixed(1) + '%/week</span>' : '') + '<span>' + (l.weeksLeft > 0 ? l.weeksLeft + (l.weeksLeft === 1 ? ' week left' : ' weeks left') : 'Overdue') + '</span></div></div>' +
         '<button class="btn sm" id="repay-' + i + '" data-repay="' + i + '">Repay all</button></div>';
     }).join('') + '</div>' : '<p class="note">No debts.</p>') +
       '<div class="list">' + Object.keys(L.LOANS).map(function (k) {
@@ -5670,7 +5672,7 @@
       '<div class="section"><h3>Keyboard</h3><p class="note">Number keys switch tabs in the order shown (1 is Do). A runs the top suggestion. Tab and Enter work everywhere, including the map.</p></div>';    // The dream card, your start and what you owe, and today's hustle lead the Goals tab.
     var dreamPct = Math.round((gp.parts.reduce(function (a, p) { return a + p.value; }, 0) / Math.max(1, gp.parts.length)) * 100), O = D.ORIGINS[S.origin];
     var dream = '<div class="me-dream"><small>LIFETIME DREAM</small><h3>' + esc(g.name) + (S.won ? ' ✓' : '') + '</h3><p>' + esc(g.text) + '</p><div class="me-bar"><i style="width:' + dreamPct + '%"></i></div><span class="me-pct">' + dreamPct + '%</span></div>';
-    var owe = (S.loans || []).map(function (l, i) { return '<div class="me-loan"><div class="inline" style="justify-content:space-between"><span>' + esc(l.name) + '</span><span class="num">' + N(l.bal) + ' left' + (l.weeksLeft > 0 ? ' · ' + l.weeksLeft + ' weeks' : ' · overdue') + '</span></div><div class="me-bar thin"><i style="width:' + Math.max(4, Math.round(100 - l.bal / Math.max(l.bal, l.principal || l.bal) * 100)) + '%"></i></div><button class="btn sm go" id="me-repay-' + i + '" data-repay="' + i + '">Pay it all off</button></div>'; }).join('');
+    var owe = (S.loans || []).map(function (l, i) { return '<div class="me-loan"><div class="inline" style="justify-content:space-between"><span>' + esc(l.name) + '</span><span class="num">' + N(l.bal) + ' left' + (l.weeksLeft > 0 ? ' · ' + l.weeksLeft + (l.weeksLeft === 1 ? ' week' : ' weeks') : ' · overdue') + '</span></div><div class="me-bar thin"><i style="width:' + Math.max(4, Math.round(100 - l.bal / Math.max(l.bal, l.principal || l.bal) * 100)) + '%"></i></div><button class="btn sm go" id="me-repay-' + i + '" data-repay="' + i + '">Pay it all off</button></div>'; }).join('');
     var origin = '<div class="section me-origin"><h3>' + esc(O.name) + '</h3><p class="note">' + esc(O.text) + '</p>' + (owe || '<p class="note">No debts. ' + (S.origin === 'lapo' ? 'Self-made hits different.' : 'Keep it that way.') + '</p>') + '</div>';
     var qd = (D.QUESTS ? Object.keys(D.QUESTS).length : 0), qdone = S.quests ? Object.keys(S.quests).filter(function (k) { return S.quests[k] && S.quests[k].done; }).length : 0;
     var hustle = '<button type="button" class="me-hustle" id="me-hustle" data-tab="phone" data-app="quests"><span class="me-gift">🎁</span><span><b>Today\'s hustle</b><small>' + (qd ? qdone + '/' + qd + ' missions · ' : '') + 'Quests, gems and the letter hunt</small></span><span class="chev">›</span></button>';
@@ -6194,7 +6196,7 @@
         '<div class="inline"><button class="btn go" id="nysc-work" data-nysc="work"' + (n.work ? ' disabled' : '') + '>' + p.icon + ' Work at your PPA</button>' + goBtn('nysc-go-ppa', p.district) + '</div>' + (n.work ? '<p class="why">' + esc(n.work) + '.</p>' : '') +
         '<p class="note">Allawee paid ' + n.paid + ' time' + (n.paid === 1 ? '' : 's') + (n.withheld ? ', withheld ' + n.withheld : '') + '.</p></div>';
     }
-    var off = n.offer && !n.retainWhy ? '<div class="item"><div><h3>💼 Job offer: ' + esc(n.offer.title) + ' · ' + esc(n.offer.name) + '</h3><div class="meta"><span class="gain">' + N(n.offer.pay) + ' a shift to start</span><span>' + Math.max(0, n.offer.until - L.day(S)) + ' days to accept</span></div></div>' +
+    var off = n.offer && !n.retainWhy ? '<div class="item"><div><h3>💼 Job offer: ' + esc(n.offer.title) + ' · ' + esc(n.offer.name) + '</h3><div class="meta"><span class="gain">' + N(n.offer.pay) + ' a shift to start</span><span>' + nOf(Math.max(0, n.offer.until - L.day(S)), 'days') + ' to accept</span></div></div>' +
       '<button class="btn go" id="nysc-retain" data-nysc="retain">Accept</button></div>' : '<p class="note">' + esc(n.retainWhy) + '.</p>';
     return html + '<div class="nysc-done"><p class="nysc-big">🎖️</p><h3>Certificate of National Service</h3><p class="note">You served at ' + esc(p.name) + ' for ' + n.days + ' PPA day' + (n.days === 1 ? '' : 's') + '. Allawee paid ' + n.paid + ' time' + (n.paid === 1 ? '' : 's') + (n.withheld ? ', withheld ' + n.withheld : '') + '. Corper wee! 🫡</p></div><div class="list">' + off + '</div></div>';
   }
@@ -6271,7 +6273,7 @@
       '<div class="inline"><button type="button" class="btn sm go" id="ln-share" data-lnshare="1">📣 Share these numbers</button></div></div>';
   }
   function shareLive() {
-    var st = liveStats(), text = '📈 Lasgidi live: ' + st.now.toLocaleString('en') + ' playing now · ' + st.total.toLocaleString('en') + ' players to date · ' + st.today.toLocaleString('en') + ' visits today · ' + st.all.toLocaleString('en') + ' visits all time. Make it in Lagos: https://lasgidiapp.pages.dev/';
+    var st = liveStats(), text = '📈 Lasgidi live: ' + st.now.toLocaleString('en') + ' playing now · ' + nOf(st.total, 'players', st.total.toLocaleString('en')) + ' to date · ' + nOf(st.today, 'visits', st.today.toLocaleString('en')) + ' today · ' + nOf(st.all, 'visits', st.all.toLocaleString('en')) + ' all time. Make it in Lagos: https://lasgidiapp.pages.dev/';
     var done = function (m) { ui.toasts.push({ msg: m, ok: true }); renderToasts(); };
     try { if (navigator.share) { navigator.share({ text: text }).then(function () { done('Shared.'); }, function () {}); return; } } catch (e) {}
     copyText(text, function () { done('Copied: paste it anywhere.'); }, function () { done(text); });
@@ -6323,9 +6325,9 @@
     html += '<details class="od-box" open><summary>🏛️ Politics</summary><table class="stmt od-t"><tbody>' +
       '<tr class="od-row" data-app="govt" tabindex="0"><td>Governor of Lagos ›</td><td>' + who(g && g.gov, g ? ' ' + partyChip(g.ticket.party) : '') + '</td></tr>' +
       '<tr class="od-row" data-app="govt" tabindex="0"><td>Deputy Governor ›</td><td>' + who(g && g.deputy) + '</td></tr>' +
-      '<tr class="od-row" data-app="govt" tabindex="0"><td>Senator for Lagos ›</td><td>' + who(sen && sen.winner && sen.winner.cand.id, sen && sen.winner ? ' ' + partyChip(sen.winner.cand.party) + ' · ' + sen.winner.votes + ' votes' : '') + '</td></tr>' +
-      '<tr class="od-row" data-app="govt" tabindex="0"><td>President of Nigeria ›</td><td>' + who(pres && pres.winner && pres.winner.cand.id, pres && pres.winner ? ' ' + partyChip(pres.winner.cand.party) + ' · ' + pres.winner.votes + ' votes' : '') + '</td></tr>' +
-      '<tr class="od-row" data-app="govt" tabindex="0"><td>Executive Council ›</td><td>' + (g ? g.cabinet.length + ' posts filled' : '<span class="muted">None</span>') + '</td></tr>' +
+      '<tr class="od-row" data-app="govt" tabindex="0"><td>Senator for Lagos ›</td><td>' + who(sen && sen.winner && sen.winner.cand.id, sen && sen.winner ? ' ' + partyChip(sen.winner.cand.party) + ' · ' + nOf(sen.winner.votes, 'votes') : '') + '</td></tr>' +
+      '<tr class="od-row" data-app="govt" tabindex="0"><td>President of Nigeria ›</td><td>' + who(pres && pres.winner && pres.winner.cand.id, pres && pres.winner ? ' ' + partyChip(pres.winner.cand.party) + ' · ' + nOf(pres.winner.votes, 'votes') : '') + '</td></tr>' +
+      '<tr class="od-row" data-app="govt" tabindex="0"><td>Executive Council ›</td><td>' + (g ? nOf(g.cabinet.length, 'posts') + ' filled' : '<span class="muted">None</span>') + '</td></tr>' +
       '<tr class="od-row" data-app="govt" tabindex="0"><td>This week ›</td><td>' + esc(PHASE_LABEL[govPhase()]) + ' · ' + cands + ' declared · ' + ballots + ' ballots</td></tr></tbody></table>' +
       '<div class="od-parties">' + Object.keys(G.PARTIES).map(function (k) { return '<span>' + partyChip(k) + ' <b class="num">' + (pc[k] || 0) + '</b> member' + ((pc[k] || 0) === 1 ? '' : 's') + '</span>'; }).join('') + '</div></details>';
     // Advertising: what is on the boards, the sea and the radio right now (in-game money only)
@@ -6426,7 +6428,7 @@
         return '<div class="item"><div><h3>' + P.icon + ' ' + esc(P.name) + '</h3><div class="meta">' + (c ? '<span>' + esc(nameOf(c.id)) + '</span>' : '') + status + '</div>' + pick + '</div>' + vote + '</div>';
       }).join('') + '</div></div>';
     var r = g.result;
-    html += '<div class="section"><h3>🏛️ State House of Assembly</h3><p class="note">Every player who voted in last week\'s election sits in the Assembly this week (' + Object.keys(g.assembly).length + ' members) and votes to confirm or reject Commissioners.' + (inAssembly ? ' You are a member.' : '') + '</p>' +
+    html += '<div class="section"><h3>🏛️ State House of Assembly</h3><p class="note">Every player who voted in last week\'s election sits in the Assembly this week (' + nOf(Object.keys(g.assembly).length, 'members') + ') and votes to confirm or reject Commissioners.' + (inAssembly ? ' You are a member.' : '') + '</p>' +
       '<h3>⚖️ Judiciary: Election Tribunal</h3><p class="note">' + (r.simpleMajority ? 'No ticket reached 25% of the vote in two-thirds of the districts. The tribunal returned the ticket with the most valid votes.' : 'The tribunal certified the result: the winning ticket had the most valid votes and the required spread (25% in at least ' + r.need + ' of ' + Object.keys(r.units).length + ' districts).') + '</p></div>';
     return html;
   }
@@ -6793,7 +6795,7 @@
         '<div class="opts"><button class="btn go" id="rep-ok" data-repok="1">On to week ' + (r.w + 1) + '</button></div></div></div>';
     }
     if (S.won && !S.wonSeen) {
-      return '<div class="scrim" role="dialog" aria-modal="true" aria-labelledby="won-title"><div class="sheet"><span class="label">Goal complete</span><h2 id="won-title">' + esc(D.GOALS[S.won.goal].name) + '!</h2><p>' + esc(S.name) + ', you did it in ' + (L.week(S) + 1) + ' weeks. Net worth ' + N(L.netWorth(S)) + ', ' + S.stats.trips + ' trips, ' + S.stats.shifts + ' shifts.</p><div class="opts"><button class="btn go" id="won-ok" data-wonok="1">Keep playing</button></div></div></div>';
+      return '<div class="scrim" role="dialog" aria-modal="true" aria-labelledby="won-title"><div class="sheet"><span class="label">Goal complete</span><h2 id="won-title">' + esc(D.GOALS[S.won.goal].name) + '!</h2><p>' + esc(S.name) + ', you did it in ' + nOf(L.week(S) + 1, 'weeks') + '. Net worth ' + N(L.netWorth(S)) + ', ' + nOf(S.stats.trips, 'trips') + ', ' + nOf(S.stats.shifts, 'shifts') + '.</p><div class="opts"><button class="btn go" id="won-ok" data-wonok="1">Keep playing</button></div></div></div>';
     }
     return '';
   }
