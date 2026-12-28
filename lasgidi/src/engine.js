@@ -4525,7 +4525,8 @@
         }
       }
     }
-    if (s.arrears) out.push({ kind: 'warn', text: 'You owe ' + naira(s.arrears) + ' in rent. Three missed rents and you are out.', act: { type: 'tab', id: 'money' } });
+    // After an eviction the old landlord is still owed; before one, say how close the quit notice is.
+    if (s.arrears) out.push({ kind: 'warn', text: !s.rentLate ? 'You still owe your old landlord ' + naira(s.arrears) + '. Clear it on Money' + (!s.rentRate && /^squat/.test(s.home || '') ? ', then find a new place on Home.' : '.') : 'You owe ' + naira(s.arrears) + ' in rent: missed rent ' + s.rentLate + ' of 3. At 3 the landlord changes the locks.', act: { type: 'tab', id: 'money' } });
     if (!s.job) out.push(jobHint(s));
     else if (distance(homeDistrict(s), D.CAREERS[s.job.id].district) > 12) {
       // A long commute burns money and energy every day; a job near home may pay less but leave more.
