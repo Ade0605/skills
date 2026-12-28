@@ -799,7 +799,26 @@
     }
     rendering = 0;
     compactStrip();
+    modalFocus();
   }
+  // Pop-ups (life events, cards, confirmations) are aria-modal. When one opens, focus moves onto its sheet, so a screen
+  // reader reads the title and story first and a stray Enter cannot pick an option; Tab then cycles inside the topmost one.
+  function topModal() { var m = document.querySelectorAll('[aria-modal="true"]'); for (var i = m.length - 1; i >= 0; i--) if (m[i].getClientRects().length) return m[i]; return null; }
+  function modalTabbables(m) { return [].slice.call(m.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(function (el) { return el.getClientRects().length; }); }
+  function modalFocus() {
+    var m = topModal(); if (!m || m.contains(document.activeElement)) return;
+    var t = m.querySelector('.sheet') || m; if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+    try { t.focus({ preventScroll: true }); } catch (e) {}
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab' || e.defaultPrevented) return;
+    var m = topModal(); if (!m) return;
+    var f = modalTabbables(m), a = document.activeElement; if (!f.length) { e.preventDefault(); return; }
+    var i = f.indexOf(a);
+    if (i < 0) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
+    else if (e.shiftKey && i === 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+  });
   // Small phones: once the player scrolls down, the pinned header shrinks to one line (name, clock, cash and bank), so it
   // no longer covers a third of the screen. The space it gives up stays as margin under it, out of sight above the
   // content, so nothing on screen jumps. Back at the top, the full header returns.
