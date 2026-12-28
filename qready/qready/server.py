@@ -41,7 +41,7 @@ from importlib import resources
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import evidence, review, risk
+from . import certify, evidence, review, risk, supply
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, Finding, band_for
 
 VERSION = "0.1"
@@ -93,6 +93,57 @@ def app_file(parts: list[str]) -> tuple[bytes, str] | None:
     return node.read_bytes(), _APP_TYPES[ext]
 
 
+class Supply:
+    """A prime's supply-chain view (qready.supply) over a programme folder, as albion_supply_demo.py
+    writes one: programme.json, register/, issuer.pub, collector.pub, bundles/<supplier id>/ and
+    supply.json ({"as_of"}). The register is verified against the pinned issuer key, and each shared
+    bundle against the pinned collector key, before any view is computed."""
+
+    def __init__(self, folder: Path):
+        self.dir = folder.resolve()
+        meta = certify.load_json(self.dir / "supply.json")
+        self.as_of = date.fromisoformat(meta["as_of"])
+        self.prog = supply.load_programme(self.dir / "programme.json")
+        self.issuer = (self.dir / "issuer.pub").read_bytes()
+        self.collector = (self.dir / "collector.pub").read_bytes()
+        self.check()  # refuse to start on a register or bundle that does not verify
+        self.cache: dict[str, dict] = {}
+        self.lock = threading.Lock()
+
+    def check(self) -> dict:
+        problems = certify.verify_register(self.dir / "register", self.issuer)
+        if problems:
+            raise ValueError("supply register does not verify: " + "; ".join(problems))
+        supplies = {s["id"]: s.get("supplies", []) for s in self.prog["suppliers"]}
+        bundles = {}
+        root = self.dir / "bundles"
+        for d in sorted(root.iterdir()) if root.is_dir() else []:
+            if d.name not in supplies:
+                raise ValueError(f"shared bundle {d.name} names no supplier of the programme")
+            b = certify.Bundle(d, self.collector)
+            if b.asset not in supplies[d.name]:
+                raise ValueError(f"shared bundle {d.name} is for {b.asset!r}, which that supplier does not supply")
+            bundles[d.name] = b
+        return bundles
+
+    def view(self, q: dict[str, list[str]]) -> dict:
+        try:
+            on = date.fromisoformat(q["on"][0]) if "on" in q else self.as_of
+        except ValueError:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "on: a date, YYYY-MM-DD") from None
+        if not date(2025, 1, 1) <= on <= date(2035, 12, 31):
+            raise ApiError(HTTPStatus.BAD_REQUEST, "on: between 2025-01-01 and 2035-12-31")
+        key = on.isoformat()
+        with self.lock:
+            if key not in self.cache:
+                if len(self.cache) >= 64:
+                    self.cache.clear()
+                self.cache[key] = supply.build_view(self.prog, self.dir / "register", on, self.check())
+            v = self.cache[key]
+        return dict(v, sample_as_of=self.as_of.isoformat(),
+                    shared_bundles=sorted(p.name for p in (self.dir / "bundles").iterdir()) if (self.dir / "bundles").is_dir() else [])
+
+
 class Workspace:
     """Bundles live in <workspace>/scans/<id>/; the collector key in <workspace>/collector.key."""
 
@@ -108,6 +159,7 @@ class Workspace:
             raise ValueError(f"scan root {scan_root} is not a folder")
         self.public = public
         self.keep = keep
+        self.supply: Supply | None = None  # set by make_server with --supply
         self.lock = threading.Lock()  # one job at a time: `qr scan` writes to stdout and the key file
 
     def folders(self) -> list[str]:
@@ -440,7 +492,8 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                 if method == "GET" and p == ["health"]:
                     return self._json(HTTPStatus.OK, {"ok": True, "version": VERSION, "model_version": risk.MODEL_VERSION,
                                                       "scan_root": ws.scan_root.name, "folders": ws.folders(),
-                                                      "public": ws.public, "scans": len(ws.list())})
+                                                      "public": ws.public, "scans": len(ws.list()),
+                                                      "supply": ws.supply is not None})
                 if method == "GET" and p == ["scans"]:
                     return self._json(HTTPStatus.OK, ws.list())
                 if method == "POST" and p == ["scans"]:
@@ -463,6 +516,10 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                         raise ApiError(HTTPStatus.NOT_FOUND, f"this scan has no {name}")
                     extra = {"Content-Disposition": f'attachment; filename="{d.name}-{name}"'} if name.endswith(".pdf") else None
                     return self._send(HTTPStatus.OK, (d / name).read_bytes(), ctype, extra)
+                if method == "GET" and p == ["supply"]:
+                    if ws.supply is None:
+                        raise ApiError(HTTPStatus.NOT_FOUND, "no supply programme on this server (qr serve --supply DIR)")
+                    return self._json(HTTPStatus.OK, ws.supply.view(parse_qs(url.query)))
                 if method == "GET" and p == ["risk"]:
                     return self._json(HTTPStatus.OK, risk_values(parse_qs(url.query)))
                 raise ApiError(HTTPStatus.NOT_FOUND, "not found")
@@ -479,11 +536,13 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
 
 
 def make_server(workspace: Path, scan_root: Path, port: int = 8765, bind: str = "127.0.0.1",
-                public_hosts: list[str] | None = None, writes_per_minute: int = 6, keep: int = 50) -> ThreadingHTTPServer:
+                public_hosts: list[str] | None = None, writes_per_minute: int = 6, keep: int = 50,
+                supply_dir: Path | None = None) -> ThreadingHTTPServer:
     public = bool(public_hosts)
     if bind not in ("127.0.0.1", "localhost") and not public:
         raise ValueError("--bind beyond 127.0.0.1 needs --public HOST, the host name visitors use")
     ws = Workspace(workspace, scan_root, public=public, keep=keep)
+    ws.supply = Supply(supply_dir) if supply_dir else None
     port_ref = [port]
     hosts = frozenset(h.lower() for h in public_hosts or [])
     srv = ThreadingHTTPServer((bind, port), make_handler(ws, port_ref, hosts, RateLimit(writes_per_minute if public else 0)))

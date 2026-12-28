@@ -6,7 +6,7 @@ import { Check, ExternalLink, FlaskConical, Play, ShieldCheck } from 'lucide-rea
 import { toast } from 'sonner'
 import { Badge, Button, Panel } from './components/common'
 
-export type Health = { ok: true; version: string; model_version: string; folders: string[]; public: boolean; scans: number }
+export type Health = { ok: true; version: string; model_version: string; folders: string[]; public: boolean; scans: number; supply?: boolean }
 
 export type LabCell = {
   kex: string; kex_kind: string; cert: string; cert_label: string; cert_bytes: number; error?: string

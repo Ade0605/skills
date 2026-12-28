@@ -90,16 +90,6 @@ export const cryptoAssets: CryptoAsset[] = [
   { id: 'AST-008', service: 'Marketing analytics', asset: 'campaign-export-key', type: 'Application data', algorithm: 'AES-256-GCM', owner: 'Data Platforms', criticality: 'Low', status: 'Ready', evidence: 'KMS metadata', shelfLife: 1, migration: 1 },
 ]
 
-export const suppliers = [
-  { id: 'SUP-01', name: 'Northstar Core Banking', category: 'Core banking', criticality: 'Critical', level: 0, score: 120, passport: 'Missing', evidence: 'No current CBOM', endpoints: 'Not assessed', renewal: '2027-02-14' },
-  { id: 'SUP-02', name: 'Clearline Payments', category: 'Payments', criticality: 'Critical', level: 0, score: 180, passport: 'Expired', evidence: '2025 questionnaire only', endpoints: '2 vulnerable', renewal: '2027-01-30' },
-  { id: 'SUP-03', name: 'Meridian Cloud Services', category: 'Cloud infrastructure', criticality: 'Critical', level: 0, score: 240, passport: 'Draft', evidence: 'Partial CBOM', endpoints: '1 unverified', renewal: '2027-04-12' },
-  { id: 'SUP-04', name: 'Aster Identity', category: 'Identity', criticality: 'High', level: 2, score: 510, passport: 'Verified', evidence: 'CBOM + roadmap', endpoints: 'Hybrid test passed', renewal: '2027-08-19' },
-  { id: 'SUP-05', name: 'Civic Document Cloud', category: 'Archive', criticality: 'High', level: 1, score: 330, passport: 'Shared', evidence: 'Inventory complete', endpoints: 'Classical TLS', renewal: '2027-05-08' },
-  { id: 'SUP-06', name: 'Oakfield Networks', category: 'Network', criticality: 'High', level: 3, score: 680, passport: 'Verified', evidence: 'Lab-tested profile', endpoints: 'Hybrid validated', renewal: '2027-11-02' },
-  { id: 'SUP-07', name: 'Beacon Analytics', category: 'Analytics', criticality: 'Medium', level: 2, score: 490, passport: 'Shared', evidence: 'CBOM + attestation', endpoints: 'Hybrid edge', renewal: '2027-09-20' },
-]
-
 // The S-QRbD ladder is QRbD v0.9. A level is awarded only by an assessor; the score shows progress
 // between levels and never awards one (QRbD 4.1.1). Albion's last assessment found Level 1.
 export const LEVELS = ['No level', 'Aware', 'Inventoried', 'Agile', 'Migrated', 'Quantum-native'] as const

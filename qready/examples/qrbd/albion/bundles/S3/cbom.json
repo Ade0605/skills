@@ -1,0 +1,89 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:974e518d-07d0-47f4-a6ea-a49c45a01b28",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-28T10:14:05+00:00",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "qready-prototype",
+          "version": "0.0.1"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "asset",
+      "name": "Aster ID"
+    }
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/ecc-secp256r1",
+      "name": "ECC-SECP256R1",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "nistQuantumSecurityLevel": 0,
+          "parameterSetIdentifier": "SECP256R1"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/idp.py",
+            "line": 4,
+            "additionalContext": "qr.py.ec-keygen"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "4.12"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/rsa-2048",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "pke",
+          "nistQuantumSecurityLevel": 0,
+          "parameterSetIdentifier": "2048"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/tokens.py",
+            "line": 4,
+            "additionalContext": "qr.py.rsa-keygen"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "broken"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "4.12"
+        }
+      ]
+    }
+  ]
+}

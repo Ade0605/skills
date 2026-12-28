@@ -1,0 +1,10 @@
+id,name,tier,parent,supplies,criticality,certificate,status,certified_level,own_level,effective_level,limited_by,standing,no_crypto_exempt,expires,action
+S1,Northstar Core Banking,1,,Northstar Core,5,,uncertified,0,0,0,,non-compliant,,,No QRbD certificate: require a level 2 assessment by 2027-12-31.
+S1a,Meridian Cloud Services,2,S1,Meridian hosting,4,,uncertified,0,0,0,,non-compliant,,,No QRbD certificate: require a level 2 assessment by 2027-12-31.
+S2,Clearline Payments,1,,Clearline Switch,5,QRBD-2026-31E17B16C1,suspended,1,0,0,,non-compliant,,2028-03-10,Certificate suspended (no fresh evidence since 2026-02-20): treat as uncertified and ask for fresh evidence.
+S3,Aster Identity,1,,Aster ID,4,QRBD-2026-C68FA6BE49,active,2,2,2,,meets,,2028-10-30,No action.
+S4,Oakfield Networks,1,,Oakfield Edge,4,QRBD-2026-506B9D5077,active,3,3,1,S4a,behind plan,,2028-10-03,Held to level 1 by sub-supplier Larch Secure Modules: ask Oakfield Networks to manage it.
+S4a,Larch Secure Modules,2,S4,Larch HSM firmware,4,QRBD-2026-9A32CA9958,active,1,1,1,,behind plan,,2028-11-10,Certified at level 1; needs level 2 by 2027-12-31: ask for the migration plan.
+S5,Civic Document Cloud,1,,Civic Archive; Civic Sign,4,QRBD-2026-4C78CB3811,active,1,0,0,,non-compliant,,2028-11-24,Certificate scope does not cover Civic Sign: ask for the scope to be extended.
+S6,Beacon Analytics,1,,Beacon Insights,2,QRBD-2026-1589D9C153,fix-window,3,3,3,,meets,,2028-08-30,Fixing a new critical weakness by 2027-03-15: follow up before then.
+S7,Kingsway Facilities,1,,Branch facilities management,1,,uncertified,0,0,0,,exempt,yes,,"Exempt (no cryptography): Cleaning and building maintenance; no software, devices or data links supplied. Approved by Third-party risk lead; review by 2027-09-30."

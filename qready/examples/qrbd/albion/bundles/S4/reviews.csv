@@ -1,0 +1,4 @@
+id,band,p_central,status,confidence,algorithm,location,rule_id,code_or_evidence,decision,exposure,note,reviewer
+1979f0697678,Low,0.2,resistant,high,ML-DSA-65,src/sig.py:4,qr.py.mldsa,return mldsa.MLDSA65PrivateKey.generate(),confirm,,,Supplier security lead
+b358f5165d8e,Low,0.2,resistant,high,ML-KEM-768,src/vpn.py:4,qr.py.mlkem,"return mlkem.MLKEM768PrivateKey.generate(), x25519.X25519PrivateKey.generate()",confirm,,,Supplier security lead
+f7b6c6da2dff,Low,0.2,resistant,medium,X25519-hybrid with ML-KEM,src/vpn.py:4,qr.py.x25519+hybrid,"return mlkem.MLKEM768PrivateKey.generate(), x25519.X25519PrivateKey.generate()",confirm,,,Supplier security lead

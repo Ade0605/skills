@@ -264,3 +264,55 @@ def test_review_writes_a_new_signed_bundle(srv):
     assert sorted(x["id"] for x in call(s, "GET", "/api/scans")[1]) == sorted([sid, f"{sid}-r1", f"{sid}-r2"])
     assert not list((tmp / "ws").glob(".sheet-*"))
     assert call(s, "POST", "/api/scans/no-such/review", body)[0] == 404
+
+
+ALBION = Path(__file__).resolve().parents[1] / "examples" / "qrbd" / "albion"
+
+
+def _serve(tmp_path, supply_dir):
+    root = tmp_path / "estate"
+    root.mkdir(exist_ok=True)
+    s = server.make_server(tmp_path / "ws", root, 0, supply_dir=supply_dir)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return s
+
+
+def test_supply_view(tmp_path):
+    s = _serve(tmp_path, ALBION)
+    try:
+        assert call(s, "GET", "/api/health")[1]["supply"] is True
+        st, v, _ = call(s, "GET", "/api/supply")
+        assert st == 200 and v["as_of"] == v["sample_as_of"] == "2026-12-20"
+        # the same view `qr supply-chain` wrote when the sample was built
+        saved = json.loads((ALBION / "view" / "supply-chain.json").read_text())
+        assert {k: v[k] for k in saved} == saved
+        assert v["shared_bundles"] == ["S3", "S4", "S6"]
+        by = {r["id"]: r for r in v["suppliers"]}
+        assert by["S2"]["status"] == "suspended"  # no fresh evidence for 120 days (QRbD v0.9 7.4)
+        assert by["S4"]["effective_level"] == 1 and by["S4"]["limited_by"] == "S4a"
+        assert by["S5"]["uncovered"] == ["Civic Sign"] and by["S5"]["own_level"] == 0
+        assert by["S6"]["status"] == "fix-window" and by["S7"]["standing"] == "exempt"
+        # another day: the level 2 requirement is in force on 31 December 2027
+        st, later, _ = call(s, "GET", "/api/supply?on=2027-12-31")
+        assert st == 200 and later["requirement_now"]["level"] == 2 and later["as_of"] == "2027-12-31"
+        for bad in ("on=2027-02-30", "on=1999-01-01", "on=soon"):
+            assert call(s, "GET", f"/api/supply?{bad}")[0] == 400, bad
+    finally:
+        s.shutdown()
+        s.server_close()
+
+
+def test_supply_needs_a_verified_register(tmp_path):
+    s = _serve(tmp_path, None)
+    try:
+        assert call(s, "GET", "/api/supply")[0] == 404
+        assert call(s, "GET", "/api/health")[1]["supply"] is False
+    finally:
+        s.shutdown()
+        s.server_close()
+    bad = tmp_path / "albion"
+    shutil.copytree(ALBION, bad)
+    reg = bad / "register" / "register.jsonl"
+    reg.write_text(reg.read_text().replace('"level": 1', '"level": 3', 1))
+    with pytest.raises(ValueError, match="does not verify"):
+        server.make_server(tmp_path / "ws2", tmp_path / "estate", 0, supply_dir=bad)

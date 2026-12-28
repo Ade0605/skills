@@ -384,3 +384,10 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
 @media (max-width: 720px) {
   .live-table.review .live-row { grid-template-columns: 1fr; gap: 8px; }
 }
+
+/* Q-Supply engine view */
+.supply-actions { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.supply-actions li { color: var(--paper-muted); font-size: 13px; }
+.supply-actions strong { display: block; color: var(--paper); }
+.level-cell small { display: block; color: var(--muted); font-size: 11px; }
+.warn-text { color: var(--gold); }

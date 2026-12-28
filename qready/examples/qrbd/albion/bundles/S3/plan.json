@@ -1,0 +1,38 @@
+{
+  "asset": "Aster ID",
+  "as_of": "2026-10-20",
+  "items": [
+    {
+      "label": "ECC-SECP256R1",
+      "stream": "code",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 1,
+      "top": 4.12,
+      "band": "Critical",
+      "phase": "Phase 1",
+      "fix": "Elliptic-curve keys are broken by a large quantum computer: move signatures to ML-DSA-65 and key agreement to ML-KEM-768.",
+      "status": "broken",
+      "needs": [],
+      "needed_by": [],
+      "moved_up": null
+    },
+    {
+      "label": "RSA-2048",
+      "stream": "code",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 1,
+      "top": 4.12,
+      "band": "Critical",
+      "phase": "Phase 1",
+      "fix": "RSA is broken by a large quantum computer: move signatures to ML-DSA-65 and key establishment to ML-KEM-768.",
+      "status": "broken",
+      "needs": [],
+      "needed_by": [],
+      "moved_up": null
+    }
+  ]
+}

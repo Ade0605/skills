@@ -378,10 +378,11 @@ this engine. The earlier single-page console is still served at `/classic`.
 
 What is real and what is illustrative in the app:
 - Real: Q-Risk's scores (the engine's P = I x V x U, checked against `/api/risk` when served), the
-  live Q-Code plan and review, the levels (QRbD v0.9; the progress score never awards one), the dated deadlines and signals with
+  live Q-Code plan and review, Q-Supply's standings (the engine's supply-chain view of a register built
+  through the full certification flow, saved for static hosts, recomputed for any date when served), the levels (QRbD v0.9; the progress score never awards one), the dated deadlines and signals with
   their sources (checked 27 Dec 2026), the Q-Lab byte counts and times (a reference run, or a live one),
   the SHA-256 seal and PDF in Q-Proof, and everything in the live panels.
-- Illustrative, and labelled so: Albion's assets, suppliers, counts, score history, compatibility
+- Illustrative, and labelled so: Albion's assets, counts, score history, compatibility
   percentages and service path.
 
 Rebuild after changing `platform-ui/src`:
@@ -393,7 +394,7 @@ cd platform-ui && npm ci --ignore-scripts && npm run build
 Served by `qr serve`, it scans real folders with this engine:
 
 ```bash
-qr serve --workspace ./qp --scan-root ./estate
+qr serve --workspace ./qp --scan-root ./estate --supply examples/qrbd/albion
 ```
 
 Then open http://127.0.0.1:8765/#scan. Each scan runs the same code as `qr scan`, writes a signed bundle
@@ -409,6 +410,7 @@ to `./qp/scans/<asset>-<n>/` and shows its bands, findings, report, CBOM, plan a
 | `GET /api/scans/<id>/report`, `/cbom`, `/plan`, `/manifest`, `/reviews` | the bundle's files (`/reviews` only on a reviewed scan) |
 | `POST /api/scans/<id>/review` | apply assessor decisions, as `qr apply-review` does: `{"reviewer", "decisions": [{"id", "decision"?, "exposure"?, "note"?}]}`; writes a new signed bundle `<id>-rN` whose manifest names this scan as parent. The name is recorded as typed, not signed by the reviewer (`qr sign-review` does that) |
 | `GET /api/risk?impact=&secrecy_years=&migration_years=&status=&exposure=` | P = I x V x U for one asset |
+| `GET /api/supply?on=YYYY-MM-DD` | with `--supply DIR`: the supply-chain view on a date (default: the sample's), from a register verified against the pinned issuer key |
 
 On the Q-Lab view, the same panel runs real TLS 1.3 handshakes (see Q-Lab below).
 

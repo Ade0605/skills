@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>QRbD certificate register</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem;color:#1f2328}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid #d0d7de;
+vertical-align:top}th{font-size:13px;color:#57606a}code{font-size:13px}.muted{color:#57606a;font-size:13px}</style>
+</head><body>
+<h1>QRbD certificate register</h1>
+<p>Certificates issued under QRbD v0.9 (consultation draft). Status as of 2026-12-15. A certificate is valid only
+while it shows <b>active</b> here (or <b>fix-window</b>, while a newly found weakness is being fixed).</p>
+<table><thead><tr><th>Certificate</th><th>Holder</th><th>Scope</th><th>Level</th><th>Issued</th><th>Expires</th>
+<th>Status</th></tr></thead><tbody>
+<tr><td><code>QRBD-2026-31E17B16C1</code></td><td>Clearline Payments (fictional)</td><td>Clearline Switch</td><td>1 Aware</td><td>2026-03-10</td><td>2028-03-10</td><td style='color:#cf222e;font-weight:600'>suspended: no fresh evidence since 2026-02-20</td></tr><tr><td><code>QRBD-2026-1589D9C153</code></td><td>Beacon Analytics (fictional)</td><td>Beacon Insights</td><td>3 Agile</td><td>2026-08-30</td><td>2028-08-30</td><td style='color:#9a6700;font-weight:600'>fix-window until 2027-03-15</td></tr><tr><td><code>QRBD-2026-506B9D5077</code></td><td>Oakfield Networks (fictional)</td><td>Oakfield Edge</td><td>3 Agile</td><td>2026-10-03</td><td>2028-10-03</td><td style='color:#1a7f37;font-weight:600'>active</td></tr><tr><td><code>QRBD-2026-C68FA6BE49</code></td><td>Aster Identity (fictional)</td><td>Aster ID</td><td>2 Inventoried</td><td>2026-10-30</td><td>2028-10-30</td><td style='color:#1a7f37;font-weight:600'>active</td></tr><tr><td><code>QRBD-2026-9A32CA9958</code></td><td>Larch Secure Modules (fictional)</td><td>Larch HSM firmware</td><td>1 Aware</td><td>2026-11-10</td><td>2028-11-10</td><td style='color:#1a7f37;font-weight:600'>active</td></tr><tr><td><code>QRBD-2026-4C78CB3811</code></td><td>Civic Document Cloud (fictional)</td><td>Civic Archive</td><td>1 Aware</td><td>2026-11-24</td><td>2028-11-24</td><td style='color:#1a7f37;font-weight:600'>active</td></tr>
+</tbody></table>
+<p class="muted">Check it yourself: <code>qr register verify --register DIR --issuer-pub FILE</code> checks every
+entry's ML-DSA-65 signature and the hash chain. Issuer key mldsa65:b5d69a60b9c6b7d2;
+7 entries; head hash 94f404b734ac7eb69173ace8.
+Prototype register: not an accredited certification scheme.</p>
+</body></html>

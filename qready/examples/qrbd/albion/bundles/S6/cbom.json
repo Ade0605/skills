@@ -1,0 +1,120 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:0191d219-0991-4799-9739-a232837fdd07",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-28T10:14:05+00:00",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "qready-prototype",
+          "version": "0.0.1"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "asset",
+      "name": "Beacon Insights"
+    }
+  },
+  "components": [
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/ml-dsa-65",
+      "name": "ML-DSA-65",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "nistQuantumSecurityLevel": 3,
+          "parameterSetIdentifier": "65"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/sign.py",
+            "line": 4,
+            "additionalContext": "qr.py.mldsa"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "resistant"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "0.20"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/ml-kem-768",
+      "name": "ML-KEM-768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "nistQuantumSecurityLevel": 3,
+          "parameterSetIdentifier": "768"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/ingest.py",
+            "line": 4,
+            "additionalContext": "qr.py.mlkem"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "resistant"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "0.20"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/x25519-hybrid-with-ml-kem",
+      "name": "X25519-hybrid with ML-KEM",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "parameterSetIdentifier": "hybrid with ML-KEM"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/ingest.py",
+            "line": 4,
+            "additionalContext": "qr.py.x25519+hybrid"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "qready:quantumStatus",
+          "value": "resistant"
+        },
+        {
+          "name": "qready:maxPriorityCentral",
+          "value": "0.20"
+        }
+      ]
+    }
+  ]
+}

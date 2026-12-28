@@ -1,5 +1,5 @@
-"""The Q-Platform app scores risk in the browser with a port of qready/risk.py (platform-ui/src/risk.ts).
-These checks fail if the engine's model changes and the port does not follow."""
+"""Checks that the Q-Platform app shows what the engine computes: the risk model port and the Q-Supply snapshot.
+These fail if the engine changes and the app does not follow."""
 import re
 from pathlib import Path
 
@@ -22,3 +22,15 @@ def test_port_matches_engine_model():
     assert "Math.min(2, Math.max(0, 1 + ((x + y) - z) / 5))" in TS
     assert "p >= 4 ? 'Critical' : p >= 2 ? 'High' : p >= 1 ? 'Medium' : 'Low'" in TS
 
+
+
+def test_supply_snapshot_is_the_engine_output():
+    """The app's static Q-Supply view is the engine's saved output, not a hand-made copy."""
+    import json
+    root = Path(__file__).resolve().parents[1]
+    snap = json.loads((root / "platform-ui" / "src" / "supply-view.json").read_text())
+    saved = json.loads((root / "examples" / "qrbd" / "albion" / "view" / "supply-chain.json").read_text())
+    meta = json.loads((root / "examples" / "qrbd" / "albion" / "supply.json").read_text())
+    assert {k: snap[k] for k in saved} == saved
+    assert snap["sample_as_of"] == meta["as_of"] == saved["as_of"]
+    assert snap["shared_bundles"] == sorted(p.name for p in (root / "examples" / "qrbd" / "albion" / "bundles").iterdir())

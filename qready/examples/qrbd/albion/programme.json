@@ -1,0 +1,119 @@
+{
+  "prime": "Albion Mutual Bank (fictional)",
+  "programme": "Albion supplier PQC programme (fictional)",
+  "requirements": [
+    {
+      "level": 1,
+      "by": "2026-06-30"
+    },
+    {
+      "level": 2,
+      "by": "2027-12-31"
+    },
+    {
+      "level": 3,
+      "by": "2029-12-31"
+    },
+    {
+      "level": 4,
+      "by": "2032-12-31"
+    }
+  ],
+  "suppliers": [
+    {
+      "id": "S1",
+      "name": "Northstar Core Banking",
+      "tier": 1,
+      "supplies": [
+        "Northstar Core"
+      ],
+      "criticality": 5
+    },
+    {
+      "id": "S1a",
+      "name": "Meridian Cloud Services",
+      "tier": 2,
+      "parent": "S1",
+      "supplies": [
+        "Meridian hosting"
+      ],
+      "criticality": 4
+    },
+    {
+      "id": "S2",
+      "name": "Clearline Payments",
+      "tier": 1,
+      "supplies": [
+        "Clearline Switch"
+      ],
+      "criticality": 5,
+      "certificate": "QRBD-2026-31E17B16C1"
+    },
+    {
+      "id": "S3",
+      "name": "Aster Identity",
+      "tier": 1,
+      "supplies": [
+        "Aster ID"
+      ],
+      "criticality": 4,
+      "certificate": "QRBD-2026-C68FA6BE49"
+    },
+    {
+      "id": "S4",
+      "name": "Oakfield Networks",
+      "tier": 1,
+      "supplies": [
+        "Oakfield Edge"
+      ],
+      "criticality": 4,
+      "certificate": "QRBD-2026-506B9D5077"
+    },
+    {
+      "id": "S4a",
+      "name": "Larch Secure Modules",
+      "tier": 2,
+      "parent": "S4",
+      "supplies": [
+        "Larch HSM firmware"
+      ],
+      "criticality": 4,
+      "certificate": "QRBD-2026-9A32CA9958"
+    },
+    {
+      "id": "S5",
+      "name": "Civic Document Cloud",
+      "tier": 1,
+      "supplies": [
+        "Civic Archive",
+        "Civic Sign"
+      ],
+      "criticality": 4,
+      "certificate": "QRBD-2026-4C78CB3811"
+    },
+    {
+      "id": "S6",
+      "name": "Beacon Analytics",
+      "tier": 1,
+      "supplies": [
+        "Beacon Insights"
+      ],
+      "criticality": 2,
+      "certificate": "QRBD-2026-1589D9C153"
+    },
+    {
+      "id": "S7",
+      "name": "Kingsway Facilities",
+      "tier": 1,
+      "supplies": [
+        "Branch facilities management"
+      ],
+      "criticality": 1,
+      "no_crypto": {
+        "reason": "Cleaning and building maintenance; no software, devices or data links supplied",
+        "approved_by": "Third-party risk lead",
+        "review_by": "2027-09-30"
+      }
+    }
+  ]
+}

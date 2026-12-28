@@ -1,0 +1,386 @@
+{
+ "type": "qrbd-supply-chain-view",
+ "prime": "Albion Mutual Bank (fictional)",
+ "programme": "Albion supplier PQC programme (fictional)",
+ "as_of": "2026-12-20",
+ "requirement_now": {
+  "level": 1,
+  "by": "2026-06-30"
+ },
+ "requirement_next": {
+  "level": 2,
+  "by": "2027-12-31"
+ },
+ "register": {
+  "entries": 7,
+  "head_sha384": "94f404b734ac7eb69173ace8c91ee06a7dce82caa4ada66b04d974c926cddf2a56010499c41da15a586fb8ee1e3ab266",
+  "issuer_key": "mldsa65:b5d69a60b9c6b7d2"
+ },
+ "summary": {
+  "suppliers": 9,
+  "counted": 8,
+  "exempt": 1,
+  "meets_next": 2,
+  "weighted_readiness": 0.188,
+  "standing": {
+   "non-compliant": 4,
+   "meets": 2,
+   "behind plan": 2,
+   "exempt": 1
+  },
+  "status": {
+   "uncertified": 3,
+   "suspended": 1,
+   "active": 4,
+   "fix-window": 1
+  },
+  "expiring": 0,
+  "limited_by_subsupplier": 1
+ },
+ "suppliers": [
+  {
+   "id": "S1",
+   "name": "Northstar Core Banking",
+   "tier": 1,
+   "parent": null,
+   "supplies": [
+    "Northstar Core"
+   ],
+   "criticality": 5,
+   "certificate": null,
+   "status": "uncertified",
+   "certified_level": 0,
+   "expires": null,
+   "fix_by": null,
+   "reason": null,
+   "uncovered": [],
+   "notes": [],
+   "own_level": 0,
+   "exemption": {
+    "applies": false,
+    "problem": null
+   },
+   "effective_level": 0,
+   "limited_by": null,
+   "depth": 0,
+   "standing": "non-compliant",
+   "expiring": false,
+   "action": "No QRbD certificate: require a level 2 assessment by 2027-12-31.",
+   "urgency": 3
+  },
+  {
+   "id": "S1a",
+   "name": "Meridian Cloud Services",
+   "tier": 2,
+   "parent": "S1",
+   "supplies": [
+    "Meridian hosting"
+   ],
+   "criticality": 4,
+   "certificate": null,
+   "status": "uncertified",
+   "certified_level": 0,
+   "expires": null,
+   "fix_by": null,
+   "reason": null,
+   "uncovered": [],
+   "notes": [],
+   "own_level": 0,
+   "exemption": {
+    "applies": false,
+    "problem": null
+   },
+   "effective_level": 0,
+   "limited_by": null,
+   "depth": 1,
+   "standing": "non-compliant",
+   "expiring": false,
+   "action": "No QRbD certificate: require a level 2 assessment by 2027-12-31.",
+   "urgency": 3
+  },
+  {
+   "id": "S2",
+   "name": "Clearline Payments",
+   "tier": 1,
+   "parent": null,
+   "supplies": [
+    "Clearline Switch"
+   ],
+   "criticality": 5,
+   "certificate": "QRBD-2026-31E17B16C1",
+   "status": "suspended",
+   "certified_level": 1,
+   "expires": "2028-03-10",
+   "fix_by": null,
+   "reason": "no fresh evidence since 2026-02-20",
+   "uncovered": [],
+   "notes": [],
+   "own_level": 0,
+   "exemption": {
+    "applies": false,
+    "problem": null
+   },
+   "effective_level": 0,
+   "limited_by": null,
+   "depth": 0,
+   "standing": "non-compliant",
+   "expiring": false,
+   "action": "Certificate suspended (no fresh evidence since 2026-02-20): treat as uncertified and ask for fresh evidence.",
+   "urgency": 4
+  },
+  {
+   "id": "S3",
+   "name": "Aster Identity",
+   "tier": 1,
+   "parent": null,
+   "supplies": [
+    "Aster ID"
+   ],
+   "criticality": 4,
+   "certificate": "QRBD-2026-C68FA6BE49",
+   "status": "active",
+   "certified_level": 2,
+   "expires": "2028-10-30",
+   "fix_by": null,
+   "reason": null,
+   "uncovered": [],
+   "notes": [],
+   "own_level": 2,
+   "exemption": {
+    "applies": false,
+    "problem": null
+   },
+   "effective_level": 2,
+   "limited_by": null,
+   "depth": 0,
+   "standing": "meets",
+   "expiring": false,
+   "action": "No action.",
+   "urgency": 0
+  },
+  {
+   "id": "S4",
+   "name": "Oakfield Networks",
+   "tier": 1,
+   "parent": null,
+   "supplies": [
+    "Oakfield Edge"
+   ],
+   "criticality": 4,
+   "certificate": "QRBD-2026-506B9D5077",
+   "status": "active",
+   "certified_level": 3,
+   "expires": "2028-10-03",
+   "fix_by": null,
+   "reason": null,
+   "uncovered": [],
+   "notes": [],
+   "own_level": 3,
+   "exemption": {
+    "applies": false,
+    "problem": null
+   },
+   "effective_level": 1,
+   "limited_by": "S4a",
+   "depth": 0,
+   "standing": "behind plan",
+   "expiring": false,
+   "action": "Held to level 1 by sub-supplier Larch Secure Modules: ask Oakfield Networks to manage it.",
+   "urgency": 1.5
+  },
+  {
+   "id": "S4a",
+   "name": "Larch Secure Modules",
+   "tier": 2,
+   "parent": "S4",
+   "supplies": [
+    "Larch HSM firmware"
+   ],
+   "criticality": 4,
+   "certificate": "QRBD-2026-9A32CA9958",
+   "status": "active",
+   "certified_level": 1,
+   "expires": "2028-11-10",
+   "fix_by": null,
+   "reason": null,
+   "uncovered": [],
+   "notes": [],
+   "own_level": 1,
+   "exemption": {
+    "applies": false,
+    "problem": null
+   },
+   "effective_level": 1,
+   "limited_by": null,
+   "depth": 1,
+   "standing": "behind plan",
+   "expiring": false,
+   "action": "Certified at level 1; needs level 2 by 2027-12-31: ask for the migration plan.",
+   "urgency": 1
+  },
+  {
+   "id": "S5",
+   "name": "Civic Document Cloud",
+   "tier": 1,
+   "parent": null,
+   "supplies": [
+    "Civic Archive",
+    "Civic Sign"
+   ],
+   "criticality": 4,
+   "certificate": "QRBD-2026-4C78CB3811",
+   "status": "active",
+   "certified_level": 1,
+   "expires": "2028-11-24",
+   "fix_by": null,
+   "reason": null,
+   "uncovered": [
+    "Civic Sign"
+   ],
+   "notes": [],
+   "own_level": 0,
+   "exemption": {
+    "applies": false,
+    "problem": null
+   },
+   "effective_level": 0,
+   "limited_by": null,
+   "depth": 0,
+   "standing": "non-compliant",
+   "expiring": false,
+   "action": "Certificate scope does not cover Civic Sign: ask for the scope to be extended.",
+   "urgency": 3
+  },
+  {
+   "id": "S6",
+   "name": "Beacon Analytics",
+   "tier": 1,
+   "parent": null,
+   "supplies": [
+    "Beacon Insights"
+   ],
+   "criticality": 2,
+   "certificate": "QRBD-2026-1589D9C153",
+   "status": "fix-window",
+   "certified_level": 3,
+   "expires": "2028-08-30",
+   "fix_by": "2027-03-15",
+   "reason": null,
+   "uncovered": [],
+   "notes": [],
+   "own_level": 3,
+   "exemption": {
+    "applies": false,
+    "problem": null
+   },
+   "effective_level": 3,
+   "limited_by": null,
+   "depth": 0,
+   "standing": "meets",
+   "expiring": false,
+   "action": "Fixing a new critical weakness by 2027-03-15: follow up before then.",
+   "urgency": 0.5
+  },
+  {
+   "id": "S7",
+   "name": "Kingsway Facilities",
+   "tier": 1,
+   "parent": null,
+   "supplies": [
+    "Branch facilities management"
+   ],
+   "criticality": 1,
+   "certificate": null,
+   "status": "uncertified",
+   "certified_level": 0,
+   "expires": null,
+   "fix_by": null,
+   "reason": null,
+   "uncovered": [],
+   "notes": [],
+   "own_level": 0,
+   "exemption": {
+    "reason": "Cleaning and building maintenance; no software, devices or data links supplied",
+    "approved_by": "Third-party risk lead",
+    "review_by": "2027-09-30",
+    "applies": true,
+    "problem": null
+   },
+   "effective_level": 0,
+   "limited_by": null,
+   "depth": 0,
+   "standing": "exempt",
+   "expiring": false,
+   "action": "Exempt (no cryptography): Cleaning and building maintenance; no software, devices or data links supplied. Approved by Third-party risk lead; review by 2027-09-30.",
+   "urgency": 0
+  }
+ ],
+ "actions": [
+  {
+   "supplier": "Clearline Payments",
+   "id": "S2",
+   "criticality": 5,
+   "action": "Certificate suspended (no fresh evidence since 2026-02-20): treat as uncertified and ask for fresh evidence."
+  },
+  {
+   "supplier": "Northstar Core Banking",
+   "id": "S1",
+   "criticality": 5,
+   "action": "No QRbD certificate: require a level 2 assessment by 2027-12-31."
+  },
+  {
+   "supplier": "Meridian Cloud Services",
+   "id": "S1a",
+   "criticality": 4,
+   "action": "No QRbD certificate: require a level 2 assessment by 2027-12-31."
+  },
+  {
+   "supplier": "Civic Document Cloud",
+   "id": "S5",
+   "criticality": 4,
+   "action": "Certificate scope does not cover Civic Sign: ask for the scope to be extended."
+  },
+  {
+   "supplier": "Oakfield Networks",
+   "id": "S4",
+   "criticality": 4,
+   "action": "Held to level 1 by sub-supplier Larch Secure Modules: ask Oakfield Networks to manage it."
+  },
+  {
+   "supplier": "Larch Secure Modules",
+   "id": "S4a",
+   "criticality": 4,
+   "action": "Certified at level 1; needs level 2 by 2027-12-31: ask for the migration plan."
+  },
+  {
+   "supplier": "Beacon Analytics",
+   "id": "S6",
+   "criticality": 2,
+   "action": "Fixing a new critical weakness by 2027-03-15: follow up before then."
+  }
+ ],
+ "shared_crypto": [
+  {
+   "algorithm": "ECC",
+   "suppliers": [
+    "Aster Identity"
+   ],
+   "uses": 1,
+   "critical": 1
+  },
+  {
+   "algorithm": "RSA",
+   "suppliers": [
+    "Aster Identity"
+   ],
+   "uses": 1,
+   "critical": 1
+  }
+ ],
+ "sample_as_of": "2026-12-20",
+ "shared_bundles": [
+  "S3",
+  "S4",
+  "S6"
+ ]
+}

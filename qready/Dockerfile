@@ -19,9 +19,11 @@ RUN set -e; for f in /tmp/extra-ca/*.pem; do [ -s "$f" ] && export PIP_CERT="$f"
 COPY tests/fixtures/code /srv/estate/payments-gateway
 COPY examples/tls/edge /srv/estate/web-edge
 COPY examples/tls/edge-fixed /srv/estate/web-edge-fixed
+# Q-Supply: Albion's fictional suppliers on a demo register, built by examples/qrbd/albion_supply_demo.py.
+COPY examples/qrbd/albion /srv/supply
 
 RUN useradd --system --uid 10001 --home /data qplatform && mkdir -p /data && chown qplatform /data
 USER qplatform
 EXPOSE 8080
 # PUBLIC_HOST: the host name visitors use, for example demo.example.com (comma-separate several).
-CMD ["sh", "-c", "set -- ; for h in $(echo \"${PUBLIC_HOST:?set PUBLIC_HOST to the demo host name}\" | tr ',' ' '); do set -- \"$@\" --public \"$h\"; done; exec qr serve --workspace /data --scan-root /srv/estate --bind 0.0.0.0 --port \"$PORT\" \"$@\""]
+CMD ["sh", "-c", "set -- ; for h in $(echo \"${PUBLIC_HOST:?set PUBLIC_HOST to the demo host name}\" | tr ',' ' '); do set -- \"$@\" --public \"$h\"; done; exec qr serve --workspace /data --scan-root /srv/estate --supply /srv/supply --bind 0.0.0.0 --port \"$PORT\" \"$@\""]

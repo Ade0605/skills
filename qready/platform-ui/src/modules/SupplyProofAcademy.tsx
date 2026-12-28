@@ -1,40 +1,76 @@
-import { useState } from 'react'
-import { Award, BookOpen, Check, CheckCircle2, ChevronRight, CircleAlert, Clock3, FileJson, FileText, Fingerprint, GraduationCap, Mail, PackageCheck, RefreshCw, Send, ShieldCheck, Users, X } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Award, BookOpen, Check, CheckCircle2, ChevronRight, CircleAlert, Clock3, FileJson, FileText, Fingerprint, GraduationCap, Mail, PackageCheck, RefreshCw, Send, Users, X } from 'lucide-react'
 import { Pie, PieChart, Cell, ResponsiveContainer } from 'recharts'
 import { toast } from 'sonner'
-import { lessons, suppliers, LEVELS, assessedLevel } from '../data'
+import { lessons, LEVELS, assessedLevel } from '../data'
+import { api, useEngine } from '../engine'
+import { SAVED_VIEW, standingTone, statusTone, type SupplyView } from '../supply-live'
 import { saveFile } from '../save'
 import { useDemo } from '../DemoContext'
-import { Badge, Button, Metric, Panel, ProgressBar, SectionHeading, Toggle } from '../components/common'
+import { Badge, Button, Metric, Panel, ProgressBar, SectionHeading } from '../components/common'
 
 export function Supply() {
   const { state, update } = useDemo()
-  const [selected, setSelected] = useState<typeof suppliers[number] | null>(null)
+  const engine = useEngine()
+  const [view, setView] = useState<SupplyView>(SAVED_VIEW)
+  const [live, setLive] = useState(false)
+  const [day, setDay] = useState(SAVED_VIEW.sample_as_of)
+  const [busy, setBusy] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [filter, setFilter] = useState('All')
-  const [sharing, setSharing] = useState<Record<string, boolean>>({ 'SUP-04': true, 'SUP-05': true, 'SUP-07': true })
+  const load = useCallback(async (on: string) => {
+    setBusy(true)
+    try { setView(await api<SupplyView>(`./api/supply?on=${encodeURIComponent(on)}`)); setLive(true) }
+    catch (e) { toast.error(`Supply view refused: ${(e as Error).message}`) } finally { setBusy(false) }
+  }, [])
+  useEffect(() => { if (engine?.supply) void load(SAVED_VIEW.sample_as_of) }, [engine, load])
+  const rows = view.suppliers
+  const byId = Object.fromEntries(rows.map((r) => [r.id, r]))
+  const selected = selectedId ? byId[selectedId] : null
+  const urgent = view.actions.filter((a) => a.criticality >= 4).slice(0, 3)
   const request = (id: string) => {
     if (state.supplierRequests.includes(id)) return
-    const next = [...state.supplierRequests, id]
-    update({ supplierRequests: next }, { module: 'Q-Supply', text: `Evidence request issued to ${suppliers.find((s) => s.id === id)?.name}`, tone: 'info' })
+    update({ supplierRequests: [...state.supplierRequests, id] }, { module: 'Q-Supply', text: `Evidence request issued to ${byId[id]?.name}`, tone: 'info' })
     toast.success('Supplier evidence request recorded')
   }
   const requestCritical = () => {
-    const ids = suppliers.filter((s) => s.criticality === 'Critical').map((s) => s.id)
-    update({ supplierRequests: Array.from(new Set([...state.supplierRequests, ...ids])) }, { module: 'Q-Supply', text: 'Evidence requests issued to three critical suppliers', tone: 'good' })
-    toast.success('Three critical supplier requests recorded')
+    update({ supplierRequests: Array.from(new Set([...state.supplierRequests, ...urgent.map((a) => a.id)])) }, { module: 'Q-Supply', text: `Evidence requests issued to ${urgent.map((a) => a.supplier).join(', ')}`, tone: 'good' })
+    toast.success(`${urgent.length} critical supplier requests recorded`)
   }
-  const visible = suppliers.filter((s) => filter === 'All' || s.criticality === filter || s.passport === filter)
+  const visible = rows.filter((r) => filter === 'All' || (filter === 'Non-compliant' && r.standing === 'non-compliant') || (filter === 'Critical' && r.criticality >= 4) || (filter === 'Certified' && (r.status === 'active' || r.status === 'fix-window')))
+  const lvl = (n: number) => `L${n} ${LEVELS[n] ?? ''}`.trim()
+  const nowReq = view.requirement_now, nextReq = view.requirement_next
+  const stale = Math.round((Date.parse(view.as_of) - Date.parse(view.sample_as_of)) / 86400000)
+  const s = view.summary
+  const nonCompliant = s.standing['non-compliant'] || 0
   return <div className="page-stack">
-    <SectionHeading index="07 / SUPPLIER TRUST NETWORK" title="One passport. Many buyers. Visible gaps." description="Q-Supply combines scoped declarations, CBOM evidence and public-endpoint observations. Suppliers control sharing; customers see only the evidence they are authorised to access." action={<Button onClick={requestCritical}><Send size={16}/>Request 3 critical passports</Button>} />
-    <div className="metrics-row"><Metric label="SUPPLIER NETWORK" value="40" detail="7 representative records"/><Metric label="CRITICAL AT LEVEL 0" value={String(Math.max(0, 3 - state.supplierRequests.length))} detail="Requests reduce unactioned gaps"/><Metric label="VERIFIED PASSPORTS" value="12" detail="Across synthetic network"/><Metric label="EVIDENCE REQUESTS" value={String(state.supplierRequests.length)} detail="Captured in Q-Proof"/></div>
-    <Panel title="Supplier readiness register" eyebrow="PERMISSIONED EVIDENCE / ALBION SCOPE" action={<div className="filter-row">{['All', 'Critical', 'Verified', 'Missing'].map((item) => <button className={filter === item ? 'filter-chip active' : 'filter-chip'} onClick={() => setFilter(item)} key={item}>{item}</button>)}</div>}>
-      <div className="supplier-table"><div className="table-head"><span>SUPPLIER</span><span>CRITICALITY</span><span>LEVEL</span><span>PASSPORT</span><span>ENDPOINT EVIDENCE</span><span>ACTION</span></div>{visible.map((supplier) => <div className="supplier-row" key={supplier.id}><button className="supplier-name" onClick={() => setSelected(supplier)}><span className="supplier-monogram">{supplier.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span><span><strong>{supplier.name}</strong><small>{supplier.id} · {supplier.category}</small></span></button><Badge tone={supplier.criticality === 'Critical' ? 'critical' : 'neutral'}>{supplier.criticality}</Badge><div className="level-cell"><strong>L{supplier.level}</strong><ProgressBar value={supplier.score / 10} tone={supplier.level < 2 ? 'red' : 'acid'}/></div><Badge tone={supplier.passport === 'Verified' ? 'good' : supplier.passport === 'Missing' || supplier.passport === 'Expired' ? 'critical' : 'warn'}>{state.supplierRequests.includes(supplier.id) ? 'Requested' : supplier.passport}</Badge><span>{supplier.endpoints}</span>{supplier.criticality === 'Critical' && supplier.level === 0 ? <Button size="sm" variant="secondary" onClick={() => request(supplier.id)} disabled={state.supplierRequests.includes(supplier.id)}><Mail size={14}/>{state.supplierRequests.includes(supplier.id) ? 'Requested' : 'Request'}</Button> : <Button size="sm" variant="ghost" onClick={() => setSelected(supplier)}>Review<ChevronRight size={14}/></Button>}</div>)}</div>
+    <SectionHeading index="07 / SUPPLIER TRUST NETWORK" title="Every supplier's standing, computed, not claimed." description="Q-Supply checks each supplier's certificate on the signed QRbD register, whether its scope covers what it supplies, and the weakest supplier beneath it, which caps its level (QRbD principle 6). It then ranks what the bank should chase." action={<Button onClick={requestCritical} disabled={!urgent.length || urgent.every((a) => state.supplierRequests.includes(a.id))}><Send size={16}/>Request {urgent.length} critical suppliers</Button>} />
+    <div className="metrics-row"><Metric label="MEET THE NEXT REQUIREMENT" value={`${s.meets_next} / ${s.counted}`} detail={nextReq ? `Level ${nextReq.level} by ${nextReq.by}` : 'No further requirement'}/><Metric label="WEIGHTED READINESS" value={`${Math.round(s.weighted_readiness * 100)}%`} detail="Weighted by criticality"/><Metric label="NON-COMPLIANT NOW" value={String(nonCompliant)} detail={nowReq ? `Below level ${nowReq.level}, required since ${nowReq.by}` : 'No requirement yet'}/><Metric label="EVIDENCE REQUESTS" value={String(state.supplierRequests.length)} detail="Captured in Q-Proof"/></div>
+    <Panel title="Supplier standing" eyebrow={`${view.programme.toUpperCase()} · AS OF ${view.as_of}`} action={<div className="filter-row">{['All', 'Non-compliant', 'Critical', 'Certified'].map((item) => <button className={filter === item ? 'filter-chip active' : 'filter-chip'} onClick={() => setFilter(item)} key={item}>{item}</button>)}</div>}>
+      <p className="panel-note">{live ? 'Computed now by the engine' : `The engine's output for ${view.sample_as_of}, saved with the demo`} from a register of {view.register.entries} signed entries (issuer {view.register.issuer_key}), checked against the pinned issuer key. Suppliers, products and the register are fictional; certificates were issued through the full Q-Ready flow, not typed in.</p>
+      {engine?.supply && <div className="live-controls"><label className="form-label" htmlFor="supply-day">View on date</label><input id="supply-day" className="input" type="date" min="2025-01-01" max="2035-12-31" value={day} onChange={(e) => setDay(e.target.value)}/><Button variant="secondary" onClick={() => load(day)} disabled={busy || !day}>{busy ? 'Computing…' : 'Recompute'}</Button>{[view.sample_as_of, nextReq?.by].filter((d): d is string => !!d && d !== day).map((d) => <Button key={d} size="sm" variant="ghost" onClick={() => { setDay(d); void load(d) }}>{d}</Button>)}</div>}
+      {stale > 0 && <p className="panel-note warn-text">This sample register holds no evidence after {view.sample_as_of}. By {view.as_of}, {stale > 120 ? 'every certificate has gone more than 120 days without fresh evidence, so each counts as suspended (QRbD v0.9 7.4)' : `${stale} days have passed since then; any certificate whose own latest evidence is over 120 days old counts as suspended (QRbD v0.9 7.4)`}. In a running programme, suppliers' surveillance scans keep their certificates current.</p>}
+      <div className="supplier-table"><div className="table-head"><span>SUPPLIER</span><span>CRITICALITY</span><span>CERTIFICATE</span><span>EFFECTIVE LEVEL</span><span>STANDING</span><span>ACTION</span></div>{visible.map((r) => <div className="supplier-row" key={r.id}><button className="supplier-name" style={{ paddingLeft: r.depth * 18 }} onClick={() => setSelectedId(r.id)}><span className="supplier-monogram">{r.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}</span><span><strong>{r.name}</strong><small>{r.id} · {r.supplies.join(', ')}</small></span></button><Badge tone={r.criticality >= 5 ? 'critical' : r.criticality >= 4 ? 'warn' : 'neutral'}>{r.criticality} / 5</Badge><Badge tone={statusTone(r.status)}>{r.status === 'uncertified' ? 'None' : `${r.status} · L${r.certified_level}`}</Badge><div className="level-cell"><strong>{r.standing === 'exempt' ? '—' : lvl(r.effective_level)}</strong>{r.limited_by && <small>held by {byId[r.limited_by]?.name}</small>}</div><Badge tone={standingTone(r.standing)}>{r.standing}</Badge>{r.standing === 'non-compliant' && r.criticality >= 4 ? <Button size="sm" variant="secondary" onClick={() => request(r.id)} disabled={state.supplierRequests.includes(r.id)}><Mail size={14}/>{state.supplierRequests.includes(r.id) ? 'Requested' : 'Request'}</Button> : <Button size="sm" variant="ghost" onClick={() => setSelectedId(r.id)}>Review<ChevronRight size={14}/></Button>}</div>)}</div>
     </Panel>
-    <Panel title="Network effect" eyebrow="REUSABLE, NOT PUBLIC">
-      <div className="network-map"><div className="network-hub"><ShieldCheck size={24}/><strong>Q-Supply</strong><small>Permissioned evidence</small></div>{['Albion Mutual', 'Northstar', 'Aster Identity', 'Meridian Cloud', 'Insurer', 'Assessor'].map((name, i) => <div className={`network-node node-${i + 1}`} key={name}><span>{name.slice(0, 2).toUpperCase()}</span><strong>{name}</strong></div>)}<div className="network-lines"/></div>
-      <p className="panel-note">A supplier can reuse one current evidence profile across authorised buyers. No customer data is made public or shared across tenants by this demonstration.</p>
+    <Panel title="What to chase, most urgent first" eyebrow="ENGINE ACTIONS">
+      <ol className="supply-actions">{view.actions.map((a) => <li key={a.id}><strong>{a.supplier}</strong><span>{a.action}</span></li>)}</ol>
+      {view.shared_crypto.length > 0 && <p className="panel-note">From the Q-Ready evidence {view.shared_bundles.length} suppliers chose to share: {view.shared_crypto.map((c) => `${c.algorithm} (${c.suppliers.join(', ')})`).join('; ')} still in use.</p>}
     </Panel>
-    {selected && <div className="modal-backdrop" onClick={() => setSelected(null)}><aside className="detail-drawer" role="dialog" aria-modal="true" aria-label="Supplier passport" onClick={(e) => e.stopPropagation()}><div className="drawer-head"><div><div className="eyebrow">{selected.id} / SUPPLIER PASSPORT</div><h2>{selected.name}</h2></div><Button variant="ghost" aria-label="Close supplier detail" onClick={() => setSelected(null)}><X size={20}/></Button></div><div className="passport-score"><div><small>S-QRbD SCORE</small><strong>{selected.score}</strong></div><Badge tone={selected.level < 2 ? 'critical' : 'good'}>LEVEL {selected.level}</Badge></div><dl className="detail-list"><div><dt>Evidence status</dt><dd>{selected.evidence}</dd></div><div><dt>Endpoint observation</dt><dd>{selected.endpoints}</dd></div><div><dt>Contract renewal</dt><dd>{selected.renewal}</dd></div><div><dt>Evidence expiry</dt><dd>{selected.passport === 'Verified' ? '90 days remaining' : 'Not current'}</dd></div></dl><Toggle checked={!!sharing[selected.id]} onChange={(value) => { setSharing({ ...sharing, [selected.id]: value }); toast.success(value ? 'Buyer-scoped sharing enabled' : 'Sharing revoked') }} label="Share with Albion Mutual Bank" description="Synthetic permission control for this demo"/><Button onClick={() => request(selected.id)} disabled={state.supplierRequests.includes(selected.id)}><Send size={16}/>{state.supplierRequests.includes(selected.id) ? 'Evidence requested' : 'Request updated evidence'}</Button></aside></div>}
+    {selected && <div className="modal-backdrop" onClick={() => setSelectedId(null)}><aside className="detail-drawer" role="dialog" aria-modal="true" aria-label="Supplier detail" onClick={(e) => e.stopPropagation()}><div className="drawer-head"><div><div className="eyebrow">{selected.id} / SUPPLIER STANDING</div><h2>{selected.name}</h2></div><Button variant="ghost" aria-label="Close supplier detail" onClick={() => setSelectedId(null)}><X size={20}/></Button></div>
+      <div className="passport-score"><div><small>EFFECTIVE LEVEL</small><strong>{selected.standing === 'exempt' ? '—' : selected.effective_level}</strong></div><Badge tone={standingTone(selected.standing)}>{selected.standing.toUpperCase()}</Badge></div>
+      <dl className="detail-list">
+        <div><dt>Supplies</dt><dd>{selected.supplies.join(', ')}</dd></div>
+        <div><dt>Certificate</dt><dd>{selected.certificate ? `${selected.certificate}: ${selected.status}, level ${selected.certified_level}${selected.reason ? ` (${selected.reason})` : ''}` : 'None'}</dd></div>
+        {selected.expires && <div><dt>Expires</dt><dd>{selected.expires}{selected.expiring ? ' · re-certify soon' : ''}</dd></div>}
+        {selected.fix_by && <div><dt>Fix window</dt><dd>Open critical weakness to fix by {selected.fix_by}</dd></div>}
+        {selected.uncovered.length > 0 && <div><dt>Not covered by scope</dt><dd>{selected.uncovered.join(', ')}</dd></div>}
+        {selected.limited_by && <div><dt>Capped by</dt><dd>{byId[selected.limited_by]?.name}, a sub-supplier at level {byId[selected.limited_by]?.effective_level}</dd></div>}
+        {selected.exemption.reason && <div><dt>No-cryptography exemption</dt><dd>{selected.exemption.reason}. Approved by {selected.exemption.approved_by}; review by {selected.exemption.review_by}.</dd></div>}
+        <div><dt>Shared Q-Ready evidence</dt><dd>{view.shared_bundles.includes(selected.id) ? 'Yes, by the supplier’s choice; verified against the collector key' : 'Not shared'}</dd></div>
+        <div><dt>Action</dt><dd>{selected.action}</dd></div>
+      </dl>
+      {selected.standing !== 'exempt' && <Button onClick={() => request(selected.id)} disabled={state.supplierRequests.includes(selected.id)}><Send size={16}/>{state.supplierRequests.includes(selected.id) ? 'Evidence requested' : 'Request updated evidence'}</Button>}
+    </aside></div>}
   </div>
 }
 

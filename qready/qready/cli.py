@@ -447,7 +447,7 @@ def _cmd_serve(args) -> int:
     from . import server
     port = args.port if args.port is not None else int(os.environ.get("PORT", "8765"))
     srv = server.make_server(Path(args.workspace), Path(args.scan_root), port, args.bind, args.public,
-                             args.writes_per_minute, args.keep)
+                             args.writes_per_minute, args.keep, Path(args.supply) if args.supply else None)
     port = srv.server_address[1]
     where = (f"public demo for {', '.join(args.public)} on {args.bind}:{port}" if args.public
              else f"http://127.0.0.1:{port}/")
@@ -616,6 +616,7 @@ def build_parser() -> argparse.ArgumentParser:
     se.add_argument("--bind", default="127.0.0.1", help="address to listen on; anything but 127.0.0.1 needs --public")
     se.add_argument("--writes-per-minute", type=int, default=6, help="with --public: scans and lab runs a minute, all callers")
     se.add_argument("--keep", type=int, default=50, help="with --public: newest scans and lab runs kept")
+    se.add_argument("--supply", metavar="DIR", help="a supply programme folder for Q-Supply, as examples/qrbd/albion_supply_demo.py writes one")
     se.set_defaults(func=_cmd_serve)
     return ap
 

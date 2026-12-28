@@ -1,0 +1,54 @@
+{
+  "asset": "Oakfield Edge",
+  "as_of": "2026-09-25",
+  "items": [
+    {
+      "label": "ML-DSA-65",
+      "stream": "code",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 0,
+      "top": 0.2,
+      "band": "Low",
+      "phase": "Phase 3: monitor",
+      "fix": "No action: post-quantum signature.",
+      "status": "resistant",
+      "needs": [],
+      "needed_by": [],
+      "moved_up": null
+    },
+    {
+      "label": "ML-KEM-768",
+      "stream": "code",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 0,
+      "top": 0.2,
+      "band": "Low",
+      "phase": "Phase 3: monitor",
+      "fix": "No action: post-quantum key establishment.",
+      "status": "resistant",
+      "needs": [],
+      "needed_by": [],
+      "moved_up": null
+    },
+    {
+      "label": "X25519-hybrid with ML-KEM",
+      "stream": "code",
+      "count": 1,
+      "files": 1,
+      "tests": 0,
+      "accepted": 0,
+      "top": 0.2,
+      "band": "Low",
+      "phase": "Phase 3: monitor",
+      "fix": "Appears to be the classical half of a hybrid with ML-KEM in the same file, which stays quantum-safe while ML-KEM holds: confirm the two are combined, then no action.",
+      "status": "resistant",
+      "needs": [],
+      "needed_by": [],
+      "moved_up": null
+    }
+  ]
+}
