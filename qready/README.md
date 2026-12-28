@@ -377,7 +377,8 @@ host it is a guided demo on sample data. Served by `qr serve`, Q-Scan and Q-Lab 
 this engine. The earlier single-page console is still served at `/classic`.
 
 What is real and what is illustrative in the app:
-- Real: the levels (QRbD v0.9; the progress score never awards one), the dated deadlines and signals with
+- Real: Q-Risk's scores (the engine's P = I x V x U, checked against `/api/risk` when served), the
+  live Q-Code plan and review, the levels (QRbD v0.9; the progress score never awards one), the dated deadlines and signals with
   their sources (checked 27 Dec 2026), the Q-Lab byte counts and times (a reference run, or a live one),
   the SHA-256 seal and PDF in Q-Proof, and everything in the live panels.
 - Illustrative, and labelled so: Albion's assets, suppliers, counts, score history, compatibility
@@ -405,7 +406,8 @@ to `./qp/scans/<asset>-<n>/` and shows its bands, findings, report, CBOM, plan a
 | `POST /api/scans` | scan a folder: `{"path", "asset", "impact"?, "secrecy_years"?, "exposure"?, "component_kind"?, "as_of"?}` |
 | `GET /api/scans/<id>` | one scan with its findings, worst first |
 | `GET /api/scans/<id>/verify` | check the signature and every file hash |
-| `GET /api/scans/<id>/report`, `/cbom`, `/plan`, `/manifest` | the bundle's files |
+| `GET /api/scans/<id>/report`, `/cbom`, `/plan`, `/manifest`, `/reviews` | the bundle's files (`/reviews` only on a reviewed scan) |
+| `POST /api/scans/<id>/review` | apply assessor decisions, as `qr apply-review` does: `{"reviewer", "decisions": [{"id", "decision"?, "exposure"?, "note"?}]}`; writes a new signed bundle `<id>-rN` whose manifest names this scan as parent. The name is recorded as typed, not signed by the reviewer (`qr sign-review` does that) |
 | `GET /api/risk?impact=&secrecy_years=&migration_years=&status=&exposure=` | P = I x V x U for one asset |
 
 On the Q-Lab view, the same panel runs real TLS 1.3 handshakes (see Q-Lab below).

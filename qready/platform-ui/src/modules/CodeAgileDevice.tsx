@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { toast } from 'sonner'
 import { useDemo } from '../DemoContext'
 import { LiveLab, REFERENCE_LAB, useEngine, type LabRun } from '../engine'
+import { LiveCode } from '../code-live'
 import { saveFile } from '../save'
 import { Badge, Button, Metric, Panel, ProgressBar, SectionHeading } from '../components/common'
 
@@ -15,6 +16,7 @@ const findings = [
 ]
 
 export function Code() {
+  const engine = useEngine()
   const { state, update } = useDemo()
   const [selected, setSelected] = useState(findings[0])
   const [agentRunning, setAgentRunning] = useState(false)
@@ -35,10 +37,10 @@ export function Code() {
     toast.info('Draft returned for revision')
   }
   return <div className="page-stack">
-    <SectionHeading index="04 / HUMAN-APPROVED REMEDIATION" title="Machine-speed fixes. Accountable approval." description="Q-Code identifies vulnerable patterns, proposes a policy-driven change and captures review evidence. It does not autonomously merge or deploy code." action={<Button onClick={createPr} disabled={agentRunning || state.prApproved}>{agentRunning ? <><span className="spinner"/>Agent working</> : <><GitPullRequest size={16}/>{state.prCreated ? 'Recreate draft PR' : 'Create draft fix PR'}</>}</Button>} />
+    <SectionHeading index="04 / HUMAN-APPROVED REMEDIATION" title="Machine-speed fixes. Accountable approval." description="The walkthrough shows the planned agent: it drafts a change for a person to approve and never merges or deploys. Today the engine produces the signed migration plan and records the assessor’s review of each finding; drafting patches is still to come." action={<Button onClick={createPr} disabled={agentRunning || state.prApproved}>{agentRunning ? <><span className="spinner"/>Agent working</> : <><GitPullRequest size={16}/>{state.prCreated ? 'Recreate draft PR' : 'Create draft fix PR'}</>}</Button>} />
     <div className="metrics-row"><Metric label="REPOSITORIES" value="28" detail="Synthetic Albion code estate"/><Metric label="ACTIONABLE FINDINGS" value="146" detail="4 representative records"/><Metric label="DRAFT PR" value={state.prCreated || state.prApproved ? '#184' : '—'} detail={state.prApproved ? 'Approved by A. Cryptographer' : 'Human gate not yet passed'}/><Metric label="AUTONOMOUS MERGES" value="00" detail="Prohibited by demo policy"/></div>
     <div className="code-layout">
-      <Panel title="Findings queue" eyebrow="SEMGREP + AGENT TRIAGE" className="findings-panel">
+      <Panel title="Findings queue" eyebrow="ILLUSTRATIVE · ALBION SAMPLE" className="findings-panel">
         <div className="finding-list">{findings.map((finding) => <button key={finding.id} className={selected.id === finding.id ? 'finding-item selected' : 'finding-item'} onClick={() => setSelected(finding)}><Badge tone={finding.severity === 'Critical' ? 'critical' : finding.severity === 'High' ? 'warn' : 'info'}>{finding.severity}</Badge><div><strong>{finding.title}</strong><small>{finding.id} · {finding.file}:{finding.line}</small></div><ChevronRight size={16}/></button>)}</div>
       </Panel>
       <Panel title="Proposed code change" eyebrow={`${selected.id} / ${selected.rule}`} className="diff-panel" action={<Badge tone={state.prApproved ? 'good' : state.prCreated ? 'warn' : 'neutral'}>{state.prApproved ? 'APPROVED' : state.prCreated ? 'REVIEW REQUIRED' : 'PROPOSED'}</Badge>}>
@@ -48,6 +50,7 @@ export function Code() {
         <div className="review-actions"><Button variant="danger" onClick={reject} disabled={!state.prCreated || state.prApproved}><X size={16}/>Request revision</Button><Button onClick={approve} disabled={!state.prCreated || state.prApproved}><Check size={16}/>{state.prApproved ? 'Approved and sealed' : 'Approve remediation'}</Button></div>
       </Panel>
     </div>
+    {engine && <LiveCode health={engine}/>}
     <Panel title="Agent execution boundary" eyebrow="POLICY-CONSTRAINED WORKFORCE">
       <div className="agent-boundary">{['Read authorised repository', 'Explain finding and owner', 'Propose tested patch', 'Human cryptographic review', 'Customer merges and deploys'].map((step, i) => <div key={step}><span>{i === 3 ? <KeyRound size={16}/> : <Code2 size={16}/>}</span><strong>{step}</strong>{i < 4 && <ArrowRight size={16}/>}</div>)}</div>
     </Panel>

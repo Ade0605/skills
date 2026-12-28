@@ -214,3 +214,53 @@ def test_lab_endpoints(srv):
     assert st == 201 and r["verified"] is True and len(r["result"]["cells"]) == 9
     st, latest, _ = call(s, "GET", "/api/lab")
     assert latest["bundle_id"] == r["bundle_id"]
+
+
+def test_review_writes_a_new_signed_bundle(srv):
+    s, tmp = srv
+    st, made, _ = call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway", "impact": 5,
+                                                 "exposure": "external", "as_of": "2026-12-27"})
+    sid = made["id"]
+    orig = tmp / "ws" / "scans" / sid
+    before = (orig / evidence.MANIFEST).read_bytes()
+    items = call(s, "GET", f"/api/scans/{sid}")[1]["items"]
+    top, second = items[0], items[1]
+    body = {"reviewer": "A. Assessor", "decisions": [
+        {"id": top["id"], "decision": "false-positive", "note": "test helper, never shipped"},
+        {"id": second["id"], "decision": "confirm"}]}
+    st, rev, _ = call(s, "POST", f"/api/scans/{sid}/review", body)
+    assert st == 201, rev
+    assert rev["id"] == f"{sid}-r1" and rev["verified"] is True
+    assert rev["parent"]["bundle_id"] == made["bundle_id"]
+    assert rev["findings"] == made["findings"] - 1  # the false positive leaves the live count
+    assert rev["review"]["false-positive"] == 1 and rev["review"]["confirm"] == 1 and rev["review"]["signed"] is False
+    # the original bundle is untouched and still verifies
+    assert (orig / evidence.MANIFEST).read_bytes() == before and evidence.verify_bundle(orig) == []
+    det = call(s, "GET", f"/api/scans/{rev['id']}")[1]
+    by = {i["id"]: i for i in det["items"]}
+    assert by[top["id"]]["dismissed"] is True and by[top["id"]]["review"]["reviewer"] == "A. Assessor"
+    assert by[second["id"]]["confidence"] == "high"
+    st, sheet, _ = call(s, "GET", f"/api/scans/{rev['id']}/reviews")
+    assert st == 200 and b"test helper, never shipped" in sheet
+    assert call(s, "GET", f"/api/scans/{sid}/reviews")[0] == 404  # an unreviewed scan has no sheet
+    # reviewing the reviewed bundle keeps earlier decisions and numbers on from the same base
+    st, rev2, _ = call(s, "POST", f"/api/scans/{rev['id']}/review",
+                       {"reviewer": "B. Checker", "decisions": [{"id": items[2]["id"], "decision": "accept-risk"}]})
+    assert st == 201 and rev2["id"] == f"{sid}-r2" and rev2["parent"]["bundle_id"] == rev["bundle_id"]
+    assert rev2["review"]["false-positive"] == 1 and rev2["review"]["accept-risk"] == 1
+    # refused inputs, and none of them leaves a bundle behind
+    fid = top["id"]
+    for bad in ({"reviewer": "", "decisions": [{"id": fid, "decision": "confirm"}]},
+                {"reviewer": "A", "decisions": []},
+                {"reviewer": "A", "decisions": [{"id": "nope", "decision": "confirm"}]},
+                {"reviewer": "A", "decisions": [{"id": fid, "decision": "delete"}]},
+                {"reviewer": "A", "decisions": [{"id": fid}]},
+                {"reviewer": "A", "decisions": [{"id": fid, "decision": "confirm"}, {"id": fid, "decision": "confirm"}]},
+                {"reviewer": "=HYPERLINK(1)", "decisions": [{"id": fid, "decision": "confirm"}]},
+                {"reviewer": "A", "decisions": [{"id": fid, "decision": "confirm", "note": "@SUM(A1)"}]},
+                {"reviewer": "A", "decisions": [{"id": fid, "decision": "confirm", "note": "two\nlines"}]},
+                {"reviewer": "A", "decisions": [{"id": fid, "exposure": "everywhere"}]}):
+        assert call(s, "POST", f"/api/scans/{sid}/review", bad)[0] == 400, bad
+    assert sorted(x["id"] for x in call(s, "GET", "/api/scans")[1]) == sorted([sid, f"{sid}-r1", f"{sid}-r2"])
+    assert not list((tmp / "ws").glob(".sheet-*"))
+    assert call(s, "POST", "/api/scans/no-such/review", body)[0] == 404

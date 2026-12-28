@@ -26,6 +26,7 @@ paths. It still needs HTTPS in front of it, which every container host provides.
 from __future__ import annotations
 
 import contextlib
+import csv
 import io
 import json
 import re
@@ -40,13 +41,14 @@ from importlib import resources
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import evidence, risk
+from . import evidence, review, risk
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, Finding, band_for
 
 VERSION = "0.1"
 _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$")
 _FILES = {"cbom": ("cbom.json", "application/json"), "plan": ("plan.json", "application/json"),
-          "report": ("report.pdf", "application/pdf"), "manifest": (evidence.MANIFEST, "application/json")}
+          "report": ("report.pdf", "application/pdf"), "manifest": (evidence.MANIFEST, "application/json"),
+          "reviews": ("reviews.csv", "text/csv; charset=utf-8")}
 _STATUSES = tuple(risk.BASE)
 
 
@@ -145,7 +147,8 @@ class Workspace:
         return {"id": d.name, "asset": m.get("asset_ref"), "as_of": opts.get("as_of"), "bundle_id": m.get("bundle_id"),
                 "key_id": m.get("collector", {}).get("key_id"), "findings": len(live), "bands": bands,
                 "vulnerable": sum(1 for f in live if f.quantum_status in ("broken", "unknown")),
-                "asset_profile": opts.get("asset_profile"), "verified": not evidence.verify_bundle(d)}
+                "asset_profile": opts.get("asset_profile"), "verified": not evidence.verify_bundle(d),
+                "parent": m.get("parent"), "review": opts.get("review")}
 
     def list(self) -> list[dict]:
         out = [self.summary(d) for d in self.scans.iterdir() if (d / evidence.MANIFEST).is_file()]
@@ -155,7 +158,8 @@ class Workspace:
         d = self.bundle_dir(scan_id)
         rows = [{"id": f.id, "label": f.label, "band": f.band, "scores": f.scores, "rule_id": f.rule_id,
                  "quantum_status": f.quantum_status, "primitive": f.primitive, "path": f.path, "line": f.line,
-                 "confidence": f.confidence, "fix_hint": f.fix_hint, "dismissed": f.dismissed}
+                 "confidence": f.confidence, "fix_hint": f.fix_hint, "dismissed": f.dismissed,
+                 "exposure": f.exposure, "review": f.review}
                 for f in self.findings(d)]
         order = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3}
         rows.sort(key=lambda r: (r["dismissed"], order[r["band"]], -r["scores"].get("central", 0), r["path"] or ""))
@@ -208,6 +212,73 @@ class Workspace:
             self._prune(self.scans)
         if rc != 0:
             raise ApiError(HTTPStatus.BAD_REQUEST, " ".join(self._tidy(buf_err.getvalue())) or "scan failed")
+        return dict(self.summary(out), log=self._tidy(buf_out.getvalue()))
+
+    # ---- assessor review ----
+    def review(self, scan_id: str, body: dict) -> dict:
+        """Apply decisions to a scan, as `qr apply-review` does with a filled-in sheet: a new signed
+        bundle whose manifest names this one as its parent. The original is never changed.
+
+        body: {"reviewer": name, "decisions": [{"id", "decision"?, "exposure"?, "note"?}]}. Decisions
+        already on the scan are kept unless a row replaces them. The name is recorded as typed: this
+        is not a reviewer's own signature (that is `qr sign-review`)."""
+        from .cli import main
+
+        d = self.bundle_dir(scan_id)
+        reviewer = body.get("reviewer")
+        if not isinstance(reviewer, str) or not reviewer.strip() or len(reviewer) > 80:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "reviewer: a name, up to 80 characters")
+        rows = body.get("decisions")
+        if not isinstance(rows, list) or not 1 <= len(rows) <= 500:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "decisions: a list of 1 to 500 rows")
+        findings = self.findings(d)
+        ids = {f.id for f in findings}
+        wanted: dict[str, dict] = {}
+        for n, r in enumerate(rows, start=1):
+            if not isinstance(r, dict) or r.get("id") not in ids:
+                raise ApiError(HTTPStatus.BAD_REQUEST, f"row {n}: id must name a finding of this scan")
+            decision, exposure, note = r.get("decision") or "", r.get("exposure") or "", r.get("note") or ""
+            if decision not in ("", *review.DECISIONS):
+                raise ApiError(HTTPStatus.BAD_REQUEST, f"row {n}: decision is one of {', '.join(review.DECISIONS)}")
+            if exposure not in ("", *EXPOSURES):
+                raise ApiError(HTTPStatus.BAD_REQUEST, f"row {n}: exposure is one of {', '.join(EXPOSURES)}")
+            if not decision and not exposure:
+                raise ApiError(HTTPStatus.BAD_REQUEST, f"row {n}: give a decision or an exposure")
+            if not isinstance(note, str) or len(note) > 300:
+                raise ApiError(HTTPStatus.BAD_REQUEST, f"row {n}: note, up to 300 characters")
+            if r["id"] in wanted:
+                raise ApiError(HTTPStatus.BAD_REQUEST, f"row {n}: finding {r['id']} appears twice")
+            wanted[r["id"]] = {"decision": decision, "exposure": exposure, "note": note.strip(), "reviewer": reviewer.strip()}
+        for text in (reviewer, *(w["note"] for w in wanted.values())):
+            # The sheet is a CSV an assessor may open in a spreadsheet: no formulas, no line breaks.
+            if re.search(r"[\x00-\x1f\x7f]", text) or text.strip()[:1] in ("=", "+", "-", "@"):
+                raise ApiError(HTTPStatus.BAD_REQUEST, "reviewer and notes: plain text, not starting with = + - @")
+        sheet_rows = list(csv.DictReader(io.StringIO(review.write_sheet(findings))))
+        for row in sheet_rows:
+            if row["id"] in wanted:
+                row.update(wanted[row["id"]])
+        buf = io.StringIO()
+        w = csv.DictWriter(buf, fieldnames=review.COLUMNS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(sheet_rows)
+        base = re.sub(r"-r\d+$", "", d.name)
+        with self.lock:
+            n = 1
+            while (self.scans / f"{base}-r{n}").exists():
+                n += 1
+            out = self.scans / f"{base}-r{n}"
+            sheet = self.root / f".sheet-{base}-r{n}.csv"
+            sheet.write_text(buf.getvalue(), encoding="utf-8")
+            buf_out, buf_err = io.StringIO(), io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buf_out), contextlib.redirect_stderr(buf_err):
+                    rc = main(["apply-review", str(d), str(sheet), "--out", str(out), "--key", str(self.key)])
+            finally:
+                sheet.unlink(missing_ok=True)
+            self._prune(self.scans)
+        if rc != 0:
+            shutil.rmtree(out, ignore_errors=True)
+            raise ApiError(HTTPStatus.BAD_REQUEST, " ".join(self._tidy(buf_err.getvalue())) or "review failed")
         return dict(self.summary(out), log=self._tidy(buf_out.getvalue()))
 
     # ---- Q-Lab ----
@@ -380,12 +451,16 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                     return self._json(HTTPStatus.CREATED, ws.lab_run(self._body()))
                 if method == "GET" and len(p) == 2 and p[0] == "scans":
                     return self._json(HTTPStatus.OK, ws.detail(p[1]))
+                if method == "POST" and len(p) == 3 and p[0] == "scans" and p[2] == "review":
+                    return self._json(HTTPStatus.CREATED, ws.review(p[1], self._body()))
                 if method == "GET" and len(p) == 3 and p[0] == "scans" and p[2] == "verify":
                     problems = evidence.verify_bundle(ws.bundle_dir(p[1]))
                     return self._json(HTTPStatus.OK, {"ok": not problems, "problems": problems})
                 if method == "GET" and len(p) == 3 and p[0] == "scans" and p[2] in _FILES:
                     name, ctype = _FILES[p[2]]
                     d = ws.bundle_dir(p[1])
+                    if not (d / name).is_file():
+                        raise ApiError(HTTPStatus.NOT_FOUND, f"this scan has no {name}")
                     extra = {"Content-Disposition": f'attachment; filename="{d.name}-{name}"'} if name.endswith(".pdf") else None
                     return self._send(HTTPStatus.OK, (d / name).read_bytes(), ctype, extra)
                 if method == "GET" and p == ["risk"]:
