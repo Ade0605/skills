@@ -43,6 +43,7 @@ The old address, `https://ade0605.github.io/skills/`, forwards there (`src/move.
 
 1. In `lasgidi/`, run `npm ci && npm run build`.
 2. Make a folder holding `index.html`, `manifest.webmanifest`, `icon.svg`, `sw.js`, `src/`, `vendor/` and `img/`, plus `dist/lasgidi.html` renamed to `play.html`.
+   Add `_headers` too, then run `node tools/minify-site.js <folder>` and `node tools/site-csp.js <folder>`. These shrink the scripts and give `play.html` its security policy, the same as the deploy does.
 3. Drag the folder onto **app.netlify.com/drop**, or create a Cloudflare Pages project with *Direct upload*.
 4. To add a custom domain, use the host's **Domain settings**. It shows you the DNS records to add.
 

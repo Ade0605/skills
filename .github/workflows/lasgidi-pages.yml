@@ -50,6 +50,9 @@ jobs:
       - name: Shrink the scripts (same safe minify as the single-file build)
         working-directory: lasgidi
         run: node tools/minify-site.js ../_site
+      - name: Content-Security-Policy for the pages with inline scripts (after minify, so the hashes match)
+        working-directory: lasgidi
+        run: node tools/site-csp.js ../_site
       - name: Publish to the gh-pages branch
         working-directory: _site
         run: |
