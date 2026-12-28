@@ -654,9 +654,11 @@
     yearFests(s).forEach(function (f) {
       if (s.rules >= 37 && districtCity(f.district) !== cityOf(s)) return; // rules 37: news from the city you are in
       if (f.phase === 'soon') log(s, f.icon + ' ' + f.name + ' starts in ' + f.daysTo + (f.daysTo === 1 ? ' day' : ' days') + ' at ' + placeName(f.place) + '. Day 1: ' + f.tomorrow.head + '.', 'story');
-      else log(s, f.icon + ' ' + f.name + ', day ' + f.day + ' of ' + f.days + ': ' + f.today.theme + ' with ' + f.today.head + (f.today.support.length ? ' and ' + f.today.support.join(', ') : '') + '. ' + String(f.from).padStart(2, '0') + ':00–' + String(f.to).padStart(2, '0') + ':00.', 'story');
+      else log(s, f.icon + ' ' + f.name + ', day ' + f.day + ' of ' + f.days + ': ' + f.today.theme + '. ' + f.today.head + (f.today.support.length ? ', with ' + andList(f.today.support) : '') + '. ' + String(f.from).padStart(2, '0') + ':00–' + String(f.to).padStart(2, '0') + ':00.', 'story');
     });
   }
+  // "a", "a and b", "a, b and c"
+  function andList(xs) { return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]; }
   function placeName(id) { var p = D.PLACES.filter(function (x) { return x.id === id; })[0]; return p ? p.name : id; }
   function leagueTitle(s, S) {
     var L0 = s.league, top = leagueTable(s, S, 7)[0];
