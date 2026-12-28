@@ -963,7 +963,7 @@ The engine is deterministic: all randomness comes from a seeded PRNG kept in the
 
 ## Hosting on your own site
 
-`lasgidi/docs/HOSTING.md` covers free hosting on GitHub Pages (there's a ready workflow in `.github/workflows/lasgidi-pages.yml`), Netlify or Cloudflare Pages, a custom domain such as gidilife.app, and online features through a free Supabase project. `src/claude-shim.js` gives the game the same `window.claude` surface it uses on claude.ai, backed by Supabase with anonymous sign-in. `supabase/schema.sql` holds the tables and row-level security, which mirror the artifact's rules. The shim is never loaded on claude.ai, so the artifact build is unchanged.
+`lasgidi/docs/HOSTING.md` covers free hosting on GitHub Pages (there's a ready workflow in `.github/workflows/lasgidi-pages.yml`), Netlify or Cloudflare Pages, a custom domain such as gidilife.app, and online features through a free Supabase project. `src/online.js` gives the game the same `window.claude` surface it uses on claude.ai, backed by Supabase with anonymous sign-in. `supabase/schema.sql` holds the tables and row-level security, which mirror the artifact's rules. The shim is never loaded on claude.ai, so the artifact build is unchanged.
 
 ## Real-cash cosmetics and wallet top-ups: the Style shop (self-hosted only)
 

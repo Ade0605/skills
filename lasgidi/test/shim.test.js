@@ -1,10 +1,10 @@
 'use strict';
-// The own-site online shim (src/claude-shim.js) against an in-memory fake of the Supabase client that applies the same
+// The own-site online shim (src/online.js) against an in-memory fake of the Supabase client that applies the same
 // rules as supabase/schema.sql (which is tested for real in Postgres separately): own docs only, editor-only collections,
 // database-set message senders, live snapshots.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { make } = require('../src/claude-shim.js');
+const { make } = require('../src/online.js');
 
 const ADMIN_ONLY = ['sponsored', 'adimg', 'seaimg', 'photo'], REVIEW = ['adreview', 'seareview', 'photoreview'];
 function world() {
