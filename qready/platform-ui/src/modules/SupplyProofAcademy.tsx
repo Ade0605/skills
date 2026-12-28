@@ -1,3 +1,4 @@
+import { LiveRegister } from '../register-live'
 import { LivePack } from '../pack-live'
 import { useCallback, useEffect, useState } from 'react'
 import { LiveAssess } from '../proof-live'
@@ -58,6 +59,7 @@ export function Supply() {
       <ol className="supply-actions">{view.actions.map((a) => <li key={a.id}><strong>{a.supplier}</strong><span>{a.action}</span></li>)}</ol>
       {view.shared_crypto.length > 0 && <p className="panel-note">From the Q-Ready evidence {view.shared_bundles.length} suppliers chose to share: {view.shared_crypto.map((c) => `${c.algorithm} (${c.suppliers.join(', ')})`).join('; ')} still in use.</p>}
     </Panel>
+    {engine?.supply && <LiveRegister health={engine}/>}
     {selected && <div className="modal-backdrop" onClick={() => setSelectedId(null)}><aside className="detail-drawer" role="dialog" aria-modal="true" aria-label="Supplier detail" onClick={(e) => e.stopPropagation()}><div className="drawer-head"><div><div className="eyebrow">{selected.id} / SUPPLIER STANDING</div><h2>{selected.name}</h2></div><Button variant="ghost" aria-label="Close supplier detail" onClick={() => setSelectedId(null)}><X size={20}/></Button></div>
       <div className="passport-score"><div><small>EFFECTIVE LEVEL</small><strong>{selected.standing === 'exempt' ? '—' : selected.effective_level}</strong></div><Badge tone={standingTone(selected.standing)}>{selected.standing.toUpperCase()}</Badge></div>
       <dl className="detail-list">

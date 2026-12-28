@@ -146,6 +146,66 @@ class Supply:
         return dict(v, sample_as_of=self.as_of.isoformat(),
                     shared_bundles=sorted(p.name for p in (self.dir / "bundles").iterdir()) if (self.dir / "bundles").is_dir() else [])
 
+    # ---- the programme's QRbD certificate register ----
+    def _on(self, q: dict) -> date:
+        try:
+            on = date.fromisoformat(q["on"][0]) if q.get("on") else self.as_of
+        except (ValueError, TypeError):
+            raise ApiError(HTTPStatus.BAD_REQUEST, "on: a date, YYYY-MM-DD") from None
+        if not date(2025, 1, 1) <= on <= date(2035, 12, 31):
+            raise ApiError(HTTPStatus.BAD_REQUEST, "on: between 2025-01-01 and 2035-12-31")
+        return on
+
+    def _issued(self) -> dict[str, dict]:
+        reg = self.dir / "register"
+        return {e["payload"]["certificate_id"]: e["payload"]["certificate"] for e in certify.read_register(reg)
+                if e["payload"]["event"] == "issued"}
+
+    def register(self, q: dict) -> dict:
+        """The register as of a date: the whole hash chain re-verified against the pinned issuer key, then
+        each certificate's status replayed from its entries (certify.status)."""
+        reg, on = self.dir / "register", self._on(q)
+        problems = certify.verify_register(reg, self.issuer)
+        entries = certify.read_register(reg)
+        certs = []
+        for st in certify.all_status(reg, on).values():
+            c = self._issued()[st["certificate_id"]]["payload"]
+            certs.append({k: st.get(k) for k in ("certificate_id", "applicant", "scope", "level", "level_name", "issued", "expires",
+                                                    "status", "fix_by", "reason", "history", "evidence_as_of")}
+                         | {"open_findings": len(st["open_findings"]), "standard": c.get("standard"), "assessor": c.get("assessor"),
+                            "panel": c.get("panel"), "conditions": c.get("conditions")})
+        certs.sort(key=lambda c: (c["applicant"], c["certificate_id"]))
+        return {"on": on.isoformat(), "verified": not problems, "problems": problems, "entries": len(entries),
+                "head_sha384": certify.doc_hash(entries[-1]) if entries else None, "issuer_key_id": evidence.key_id(self.issuer),
+                "certificates": certs}
+
+    def certificate(self, cert_id: str) -> dict:
+        doc = self._issued().get(cert_id)
+        if doc is None:
+            raise ApiError(HTTPStatus.NOT_FOUND, "no such certificate on the register")
+        return doc
+
+    def check_certificate(self, body: dict) -> dict:
+        """A certificate someone presents: signed by the pinned issuer key, the same document the register
+        published, and its status on the date asked (certify.status)."""
+        doc, on = body.get("certificate"), self._on({"on": [body["on"]]} if body.get("on") else {})
+        if not isinstance(doc, dict) or not isinstance(doc.get("payload"), dict) or doc["payload"].get("type") != "qrbd-certificate":
+            raise ApiError(HTTPStatus.BAD_REQUEST, "certificate: a QRbD certificate (JSON)")
+        cid = doc["payload"].get("certificate_id")
+        problems = certify.verify_doc(doc, self.issuer, role="issuer")
+        published = self._issued().get(cid) if isinstance(cid, str) else None
+        if published is None:
+            on_register = "not on the register"
+        elif certify.doc_hash(published) == certify.doc_hash(doc):
+            on_register = "matches the published certificate"
+        else:
+            on_register = "differs from the published certificate"
+        st = certify.status(self.dir / "register", cid, on) if published is not None else None
+        return {"certificate_id": cid, "on": on.isoformat(), "signature_ok": not problems, "problems": problems,
+                "issuer_key_id": evidence.key_id(self.issuer), "on_register": on_register,
+                "status": st["status"] if st else None, "fix_by": st["fix_by"] if st else None, "reason": st["reason"] if st else None,
+                "valid": not problems and on_register == "matches the published certificate" and bool(st) and st["status"] in ("active", "fix-window")}
+
 
 class Workspace:
     """Bundles live in <workspace>/scans/<id>/; the collector key in <workspace>/collector.key."""
@@ -988,6 +1048,14 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                         raise ApiError(HTTPStatus.NOT_FOUND, f"this scan has no {name}")
                     extra = {"Content-Disposition": f'attachment; filename="{d.name}-{name}"'} if name.endswith(".pdf") else None
                     return self._send(HTTPStatus.OK, (d / name).read_bytes(), ctype, extra)
+                if p and p[0] == "register" and ws.supply is None:
+                    raise ApiError(HTTPStatus.NOT_FOUND, "no supply programme on this server (qr serve --supply DIR)")
+                if method == "GET" and p == ["register"]:
+                    return self._json(HTTPStatus.OK, ws.supply.register(parse_qs(url.query)))
+                if method == "GET" and len(p) == 2 and p[0] == "register":
+                    return self._json(HTTPStatus.OK, ws.supply.certificate(p[1]))
+                if method == "POST" and p == ["register", "check"]:
+                    return self._json(HTTPStatus.OK, ws.supply.check_certificate(self._body(write=False)))
                 if method == "GET" and p == ["supply"]:
                     if ws.supply is None:
                         raise ApiError(HTTPStatus.NOT_FOUND, "no supply programme on this server (qr serve --supply DIR)")

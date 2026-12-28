@@ -7,7 +7,7 @@ import re
 import shutil
 import threading
 import time
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -605,3 +605,61 @@ def test_progress_between_dated_scans(srv):
     assert v["projection"]["urgent_start"] - v["projection"]["urgent_now"] == urgent > 0
     assert v["projection"]["target"] == "2027-06-30" and v["projection"]["on_track"] in (True, False)
     assert call(s, "GET", "/api/progress?asset=Payments%20gateway&target=soon")[0] == 400
+
+
+def test_certificate_register_and_check(tmp_path):
+    import copy
+    from qready import certify, evidence
+    s = _serve(tmp_path, ALBION)
+    try:
+        st, r, _ = call(s, "GET", "/api/register")
+        assert st == 200 and r["verified"] and r["entries"] == 7 and r["on"] == "2026-12-20"
+        assert r["issuer_key_id"] == evidence.key_id((ALBION / "issuer.pub").read_bytes())
+        by = {c["certificate_id"]: c for c in r["certificates"]}
+        assert len(by) == 6
+        fw = by["QRBD-2026-1589D9C153"]
+        assert fw["status"] == "fix-window" and fw["fix_by"] == "2027-03-15" and fw["open_findings"] == 1
+        # the same statuses certify.status replays
+        for cid, c in by.items():
+            assert c["status"] == certify.status(ALBION / "register", cid, date(2026, 12, 20))["status"]
+        assert call(s, "GET", "/api/register?on=2027-03-16")[1]["certificates"] and \
+            {c["certificate_id"]: c["status"] for c in call(s, "GET", "/api/register?on=2027-03-16")[1]["certificates"]}["QRBD-2026-1589D9C153"] == "overdue"
+        assert call(s, "GET", "/api/register?on=1999-01-01")[0] == 400
+
+        lapsed = by["QRBD-2026-31E17B16C1"]
+        assert lapsed["status"] == "suspended" and lapsed["reason"].startswith("no fresh evidence since")
+        old = call(s, "GET", "/api/register/QRBD-2026-31E17B16C1")[1]
+        o = call(s, "POST", "/api/register/check", {"certificate": old})[1]
+        assert o["signature_ok"] and o["on_register"] == "matches the published certificate" and o["status"] == "suspended" and not o["valid"]
+        active = next(c for c in r["certificates"] if c["status"] == "active")
+        cert = call(s, "GET", f"/api/register/{active['certificate_id']}")[1]
+        assert cert["payload"]["applicant"] == active["applicant"]
+        assert call(s, "GET", "/api/register/QRBD-NOPE")[0] == 404
+        ok = call(s, "POST", "/api/register/check", {"certificate": cert})[1]
+        assert ok["signature_ok"] and ok["on_register"] == "matches the published certificate" and ok["status"] == "active" and ok["valid"]
+        # after its expiry date it no longer stands
+        after = (date.fromisoformat(cert["payload"]["expires"]) + timedelta(days=1)).isoformat()
+        assert call(s, "POST", "/api/register/check", {"certificate": cert, "on": after})[1]["status"] == "expired"
+
+        edited = copy.deepcopy(cert)
+        edited["payload"]["level"] = 3
+        e = call(s, "POST", "/api/register/check", {"certificate": edited})[1]
+        assert not e["signature_ok"] and e["on_register"] == "differs from the published certificate" and not e["valid"]
+
+        other, _ = evidence.load_or_create_key(tmp_path / "other.key")
+        forged = certify.sign_doc(edited["payload"], other, "issuer")
+        f = call(s, "POST", "/api/register/check", {"certificate": forged})[1]
+        assert not f["signature_ok"] and not f["valid"]
+
+        ghost = copy.deepcopy(forged)
+        ghost["payload"]["certificate_id"] = "QRBD-2026-000000000"
+        g = call(s, "POST", "/api/register/check", {"certificate": ghost})[1]
+        assert g["on_register"] == "not on the register" and g["status"] is None and not g["valid"]
+        assert call(s, "POST", "/api/register/check", {"certificate": {"payload": {"type": "x"}}})[0] == 400
+    finally:
+        s.shutdown(); s.server_close()
+
+
+def test_register_needs_a_programme(srv):
+    s, _ = srv
+    assert call(s, "GET", "/api/register")[0] == 404
