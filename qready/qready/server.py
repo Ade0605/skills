@@ -401,14 +401,16 @@ class Workspace:
                     with self.lock:
                         samples.append(certify.resample(b, src))
         on = date.today()
-        statuses = None
+        statuses = shared = None
         if self.supply is not None:  # the supplier tree (L5) is the Q-Supply programme, checked on the register
-            app["suppliers"] = [{"name": x["name"], **({"certificate": x["certificate"]} if x.get("certificate") else {})}
+            app["suppliers"] = [{k: x[k] for k in ("id", "name", "certificate", "no_crypto") if x.get(k)}
                                 for x in self.supply.prog["suppliers"]]
             with self.supply.lock:
                 statuses = certify.all_status(self.supply.dir / "register", on)
+                shared = self.supply.check()  # verified shared evidence: it can void an exemption
         try:
-            payload = certify.assess(app, bundles, self.CHECKER, on, samples, statuses)
+            payload = certify.assess(app, bundles, self.CHECKER, on, samples, statuses,
+                                     shared)
         except ValueError as e:
             raise ApiError(HTTPStatus.BAD_REQUEST, str(e)) from None
         met = payload["level_met"]

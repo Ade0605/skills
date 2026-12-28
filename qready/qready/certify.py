@@ -193,7 +193,8 @@ def _check(level: int, cid: str, requirement: str, met: bool, detail: str = "", 
 
 
 def evaluate(app: dict, bundles: list[Bundle], on: date, samples: list[dict],
-             supplier_status: dict[str, dict] | None = None) -> list[dict]:
+             supplier_status: dict[str, dict] | None = None,
+             supplier_bundles: dict[str, Bundle] | None = None) -> list[dict]:
     """Every requirement of every level, met or not. A level is met when it and all below it are."""
     checks = []
     by_asset = {}
@@ -288,14 +289,26 @@ def evaluate(app: dict, bundles: list[Bundle], on: date, samples: list[dict],
                          detail))
     checks.append(_check(5, "monitoring", "Enrolled in continuous surveillance",
                          (app.get("monitoring") or {}).get("enrolled"), ""))
+    # A supplier with an approved no-cryptography exemption in force is left out, by the same rule as the
+    # supply-chain view (supply._exemption): void once its review date passes or its shared evidence shows
+    # cryptography, and then it counts in full.
+    from .supply import _exemption
     suppliers = app.get("suppliers", [])
-    bad = []
+    bad, exempt = [], []
     for s in suppliers:
+        ex = _exemption(s, (supplier_bundles or {}).get(s.get("id", "")), on)
+        if ex["applies"]:
+            exempt.append(f"{s.get('name')} (review by {ex['review_by']})")
+            continue
         st = (supplier_status or {}).get(s.get("certificate", ""))
         if not st or st["status"] not in ("active", "fix-window") or st["level"] < 4:
-            bad.append(f"{s.get('name')}: " + (f"{st['status']}, level {st['level']}" if st else "not on the register"))
-    checks.append(_check(5, "supplier-tree", "Every supplier certified at level 4 or above", not bad,
-                         "; ".join(bad) if bad else f"{len(suppliers)} supplier(s)"))
+            bad.append(f"{s.get('name')}: " + (f"{st['status']}, level {st['level']}" if st else "not on the register")
+                       + (f" (no-cryptography exemption does not apply: {ex['problem']})" if ex["problem"] else ""))
+    note = f"exempt as holding no cryptography: {', '.join(exempt)}" if exempt else ""
+    checks.append(_check(5, "supplier-tree", "Every supplier certified at level 4 or above, or exempt as holding "
+                         "no cryptography", not bad,
+                         "; ".join(bad + ([note] if note else [])) if bad
+                         else f"{len(suppliers)} supplier(s)" + (f"; {note}" if note else "")))
     return checks
 
 
@@ -345,12 +358,12 @@ def level_met(checks: list[dict]) -> int:
 # ---------------------------------------------------------------- assessment, decision, certificate
 
 def assess(app: dict, bundles: list[Bundle], assessor: str, on: date, samples: list[dict],
-           supplier_status: dict | None = None) -> dict:
+           supplier_status: dict | None = None, supplier_bundles: dict | None = None) -> dict:
     check_application(app)
     coi = conflicts(app, assessor, on)
     if coi:
         raise ValueError("conflict of interest: " + "; ".join(coi))
-    checks = evaluate(app, bundles, on, samples, supplier_status)
+    checks = evaluate(app, bundles, on, samples, supplier_status, supplier_bundles)
     met = level_met(checks)
     baseline = sorted({f.id for b in bundles for f in b.live if f.band == "Critical" and f.quantum_status == "broken"})
     return {"type": "qrbd-assessment", "standard": STANDARD, "risk_model": risk.MODEL_VERSION, "application": app,

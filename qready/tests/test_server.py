@@ -406,6 +406,9 @@ def test_readiness_check_uses_the_supplier_register(tmp_path):
         assert not tree["met"]
         assert "Northstar Core Banking: not on the register" in tree["detail"]  # uncertified
         assert "Clearline Payments: " in tree["detail"]  # level 1 only, so never enough for level 5
+        # Kingsway's no-cryptography exemption is honoured, as Q-Supply honours it, until its review date
+        assert "exempt as holding no cryptography: Kingsway Facilities (review by 2027-09-30)" in tree["detail"]
+        assert "Kingsway Facilities:" not in tree["detail"]
     finally:
         s.shutdown()
         s.server_close()

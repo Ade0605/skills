@@ -202,6 +202,30 @@ def test_supplier_tree_for_level_5(certified):
     assert "not on the register" in next(c for c in checks if c["id"] == "supplier-tree")["detail"]
 
 
+def test_supplier_tree_honours_no_crypto_exemptions(certified):
+    """The same rule as the supply-chain view: in force until its review date, void once shared evidence
+    shows cryptography; a void exemption counts the supplier in full."""
+    w = certified
+    on = certify.date(2026, 12, 20)
+    status = certify.all_status(Path(w["reg"]), on)
+    ex = {"reason": "Cleaning only", "approved_by": "CISO", "review_by": "2027-06-30"}
+    app = dict(w["app_data"], level_sought=5, suppliers=[
+        {"name": "FieldLink supplier", "certificate": w["cert_id"]},
+        {"id": "S9", "name": "Cleaners Ltd", "no_crypto": ex}])
+
+    def tree(on, bundles=None):
+        return next(c for c in certify.evaluate(app, [], on, [], status, bundles) if c["id"] == "supplier-tree")
+
+    t = tree(on)
+    assert t["met"] and t["detail"] == "2 supplier(s); exempt as holding no cryptography: Cleaners Ltd (review by 2027-06-30)"
+    late = tree(certify.date(2027, 7, 1), None)  # past its review date: counts in full
+    assert not late["met"] and "Cleaners Ltd: not on the register (no-cryptography exemption does not apply: " \
+        "the exemption was due for review by 2027-06-30)" in late["detail"]
+    rev = certify.Bundle(w["tmp"] / "rev", None)  # shared evidence with live cryptographic uses voids it
+    shown = tree(on, {"S9": rev})
+    assert not shown["met"] and f"shows {len(rev.live)} cryptographic use(s)" in shown["detail"]
+
+
 # ---------------------------------------------------------------- QRbD v0.9 additions
 
 def test_v09_standard_exceptions_and_model_on_record(certified):
