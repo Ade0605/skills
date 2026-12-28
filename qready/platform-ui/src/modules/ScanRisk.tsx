@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { cryptoAssets, type CryptoAsset } from '../data'
 import { useDemo } from '../DemoContext'
 import { LiveScan, api, useEngine } from '../engine'
+import { LiveQueue } from '../risk-live'
 import { BASE, EXPOSURE, MODEL_VERSION, SCENARIO_YEAR, band, isoDay, pScore, scoreValues, urgency, yearsTo, type Exposure, type Scenario, type Status } from '../risk'
 import { saveFile } from '../save'
 import { Badge, Button, Metric, Panel, ProgressBar, SectionHeading } from '../components/common'
@@ -129,6 +130,7 @@ export function Risk() {
         <div className="priority-list">{sorted.map((asset, i) => <button key={asset.name} onClick={() => setSelected(asset.name)} className={selected === asset.name ? 'priority-item selected' : 'priority-item'}><span className="priority-rank">0{i + 1}</span><div><strong>{asset.name}</strong><small>{asset.owner} · X {asset.shelf}y / Y {asset.migration}y · {asset.exposure} · {asset.band}</small><ProgressBar value={asset.p * 10} tone={bandTone(asset.band)}/></div><span className="priority-score">{asset.p.toFixed(2)}</span></button>)}</div>
       </Panel>
     </div>
+    {engine && <LiveQueue health={engine}/>}
     <Panel title="Exposure matrix" eyebrow="BUSINESS IMPACT × URGENCY (U, 0 TO 2)">
       <div className="risk-matrix"><div className="matrix-y">BUSINESS IMPACT →</div><div className="matrix-grid">{[5, 4, 3, 2, 1].flatMap((impact) => [1, 2, 3, 4, 5].map((bin) => <div className={`matrix-cell heat-${Math.min(5, Math.ceil((impact + bin) / 2))}`} key={`${impact}-${bin}`}>{assets.filter((asset) => asset.impact === impact && urgencyBin(asset.u) === bin).map((asset) => <button key={asset.name} onClick={() => setSelected(asset.name)} title={asset.name}><Database size={13}/><span>{asset.name}</span></button>)}</div>))}</div><div className="matrix-x">URGENCY U →</div></div>
     </Panel>

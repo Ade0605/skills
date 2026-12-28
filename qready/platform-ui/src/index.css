@@ -467,3 +467,12 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
 .live-table.gate-items .live-row > div { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
 .live-table.gate-items code { overflow-wrap: anywhere; font-size: 12px; color: var(--muted); }
 .live-queue { margin-top: 14px; }
+.scenario-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.scenario-pick .scenario-chip { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border: 1px solid var(--line, #355044); border-radius: 8px; background: transparent; color: inherit; cursor: pointer; text-align: left; }
+.scenario-pick .scenario-chip.active { border-color: #c8f547; background: rgba(200, 245, 71, 0.08); }
+.scenario-pick .scenario-chip strong { text-transform: capitalize; }
+.scenario-pick .scenario-chip small { opacity: 0.75; }
+.queue-items .live-row { grid-template-columns: 34px minmax(0, 1fr) auto; }
+.queue-p { display: flex; align-items: center; gap: 8px; }
+@media (max-width: 600px) { .scenario-pick .scenario-chip { padding: 8px; } .scenario-pick .scenario-chip small { font-size: 11px; } }
+.queue-items .live-row > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .queue-items code { overflow-wrap: anywhere; }
