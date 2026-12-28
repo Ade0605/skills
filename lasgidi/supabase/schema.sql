@@ -131,6 +131,8 @@ do $$ begin
   begin
     create extension if not exists pg_cron;
     perform cron.schedule('lasgidi-msgs-cleanup', '*/5 * * * *', $q$ delete from public.msgs where at < now() - interval '10 minutes' $q$);
+    -- pg_cron logs every run forever (the cleanup above alone adds about 100,000 rows a year): keep a week of it.
+    perform cron.schedule('lasgidi-cron-log-trim', '23 3 * * *', $q$ delete from cron.job_run_details where end_time < now() - interval '7 days' $q$);
   exception when others then raise notice 'pg_cron not available: old messages are hidden by the read policy but not deleted';
   end;
 end $$;
