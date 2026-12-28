@@ -118,3 +118,23 @@ test('shim: presence lists peers; messages carry the real sender; direct chat on
   const u = await a.use('user'); await u.setName('Alice'); const ps = await (await b.use('user')).profiles(['11111111-1111-1111-1111-111111111111', 'nope']);
   assert.equal(ps['11111111-1111-1111-1111-111111111111'].name, 'Alice');
 });
+
+// The website's database only accepts collections on its docs_known list. A collection the game writes to but the list
+// lacks fails silently, and for website players only, so every name the game uses must be on it.
+test('every collection the game writes to is allowed by the website database', () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(__dirname + '/../src/ui.js', 'utf8');
+  const used = new Set();
+  for (const m of src.matchAll(/\.doc\(\s*['"]([a-z]+)\//g)) used.add(m[1]);
+  for (const m of src.matchAll(/\.collection\(\s*['"]([a-z]+)['"]/g)) used.add(m[1]);
+  for (const m of src.matchAll(/govWrite\(\s*'([a-z]+)'/g)) used.add(m[1]);
+  ['weekly', 'monthly', 'yearly'].forEach(c => assert.ok(src.includes("'" + c + "'"), c + ' (runColl) is still used'));
+  ['weekly', 'monthly', 'yearly'].forEach(c => used.add(c));
+  assert.ok(used.size >= 30, 'found the collections (' + used.size + ')');
+  const schema = fs.readFileSync(__dirname + '/../supabase/schema.sql', 'utf8');
+  const lists = [...schema.matchAll(/constraint docs_known check \(coll in \(([\s\S]*?)\)\)/g)].map(m => new Set(m[1].match(/[a-z]+/g)));
+  assert.equal(lists.length, 2, 'the create-table list and the re-run list');
+  assert.deepEqual([...lists[0]].sort(), [...lists[1]].sort(), 'both lists in schema.sql are the same');
+  const missing = [...used].filter(c => !lists[0].has(c));
+  assert.deepEqual(missing, [], 'add these to both docs_known lists in supabase/schema.sql, then re-run it on the database');
+});
