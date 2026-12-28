@@ -91,6 +91,23 @@ def test_one_person_cannot_lower_risk_on_a_critical_finding_alone(w, capsys):
     assert "needs a second person" in capsys.readouterr().err
 
 
+def test_a_critical_false_positive_is_still_counted_after_it_scores_zero(w, capsys):
+    """A false-positive scores 0, so in the reviewed bundle its finding is Low. The assessor's re-check
+    must still count it as a two-person decision, on the band it was decided on."""
+    crit = w["critical"][0]["id"]
+    for r in w["rows"]:
+        r["decision"] = "false-positive" if r["id"] == crit else "confirm"
+    _write(w["sheet"], w["rows"])
+    assert _apply(w, _sign(w, "R. Okafor")) != 0  # refused at apply time without a checker
+    assert _apply(w, _sign(w, "R. Okafor"), _sign(w, "M. Hughes", "checker"), out="ok") == 0
+    b = certify.Bundle(w["tmp"] / "ok", None)
+    f = next(x for x in b.findings if x.id == crit)
+    assert f.band == "Low" and f.review["band_at_review"] == "Critical"
+    assert b.signoff["two_person"] == {"required": 1, "met": 1} and not b.signoff["problems"]
+    check, _ = _review_check(w["tmp"] / "ok", w["app"])
+    assert check["met"] and "two-person 1/1" in check["detail"]
+
+
 def test_confirming_needs_only_the_reviewer(w):
     for r in w["rows"]:
         r["decision"] = "confirm"

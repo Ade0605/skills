@@ -24,7 +24,7 @@ import hashlib
 import json
 from datetime import date
 
-from . import certify
+from . import certify, review
 from .models import Finding
 
 ROLES = ("reviewer", "checker")
@@ -44,6 +44,13 @@ def sheet_hash(text: str) -> str:
 def sign(sheet_text: str, reviews: dict[str, dict], manifest: dict, manifest_bytes: bytes, name: str,
          role: str, key, on: date) -> dict:
     """A signed sign-off of one review sheet for one scan."""
+    return certify.sign_doc(payload(sheet_text, reviews, manifest, manifest_bytes, name, role, on), key, role)
+
+
+def payload(sheet_text: str, reviews: dict[str, dict], manifest: dict, manifest_bytes: bytes, name: str,
+            role: str, on: date) -> dict:
+    """What a sign-off signs. Built apart from the key, so a signer can hold their key elsewhere (the
+    web app keeps it in the signer's browser) and sign evidence.canonical(payload) there."""
     name = " ".join(name.split())
     if not name:
         raise ValueError("a sign-off needs the signer's name")
@@ -52,11 +59,11 @@ def sign(sheet_text: str, reviews: dict[str, dict], manifest: dict, manifest_byt
     decided = sorted(fid for fid, r in reviews.items() if r.get("decision") and _norm(r.get("reviewer", "")) == _norm(name))
     if role == "reviewer" and not decided:
         raise ValueError(f"no decision in this sheet names {name} as reviewer: sign as checker instead")
-    payload = {"type": "qready-review-signoff", "signer": name, "role": role, "date": on.isoformat(),
-               "scan_bundle_id": manifest["bundle_id"],
-               "scan_manifest_sha384": hashlib.sha384(manifest_bytes).hexdigest(),
-               "sheet_sha384": sheet_hash(sheet_text), "decided": decided}
-    return certify.sign_doc(payload, key, role)
+    doc = {"type": "qready-review-signoff", "signer": name, "role": role, "date": on.isoformat(),
+           "scan_bundle_id": manifest["bundle_id"],
+           "scan_manifest_sha384": hashlib.sha384(manifest_bytes).hexdigest(),
+           "sheet_sha384": sheet_hash(sheet_text), "decided": decided}
+    return doc
 
 
 def load_roster(doc: dict) -> dict[str, bytes]:
@@ -120,7 +127,9 @@ def check(sheet_text: str, reviews: dict[str, dict], findings: list[Finding], sc
             problems.append(f"finding {fid}: {r['reviewer']} has not signed for this decision")
             continue
         f = by_id.get(fid)
-        if r["decision"] in LOWERS_RISK and f is not None and f.band in TWO_PERSON_BANDS:
+        # the band the decision was made on, not the one it led to (a false-positive scores 0)
+        band = review.band_at_review(f, r["decision"]) if f is not None else None
+        if r["decision"] in LOWERS_RISK and band in TWO_PERSON_BANDS:
             required += 1
             own_keys = keys_by_name.get(who, set())
             second = [s for s in signers if s["role"] == "checker" and _norm(s["name"]) != who
@@ -128,7 +137,7 @@ def check(sheet_text: str, reviews: dict[str, dict], findings: list[Finding], sc
             if second:
                 met += 1
             else:
-                problems.append(f"finding {fid}: {r['decision']} on a {f.band} finding needs a second person "
+                problems.append(f"finding {fid}: {r['decision']} on a {band} finding needs a second person "
                                 "to sign as checker")
     public = [{k: s[k] for k in ("name", "role", "key_id", "date")} for s in signers]
     return {"problems": problems, "signers": public, "two_person": {"required": required, "met": met},
@@ -147,7 +156,6 @@ def bundle_check(bundle) -> dict | None:
     path = bundle.path / SIGNOFF_FILE
     if not path.exists():
         return None
-    from . import review
     stored = json.loads(path.read_text(encoding="utf-8"))
     sheet = (bundle.path / "reviews.csv").read_text(encoding="utf-8")
     parent = bundle.manifest.get("parent") or {}

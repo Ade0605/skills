@@ -25,9 +25,11 @@ paths. It still needs HTTPS in front of it, which every container host provides.
 
 from __future__ import annotations
 
+import base64
 import contextlib
-import hashlib
 import csv
+import hashlib
+import os
 import io
 import json
 import re
@@ -35,14 +37,14 @@ import shutil
 import threading
 import time
 from collections import deque
-from datetime import date
+from datetime import date, datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import certify, evidence, review, risk, supply
+from . import certify, evidence, review, risk, signoff, supply
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, Finding, band_for
 
 VERSION = "0.1"
@@ -268,16 +270,8 @@ class Workspace:
         return dict(self.summary(out), log=self._tidy(buf_out.getvalue()))
 
     # ---- assessor review ----
-    def review(self, scan_id: str, body: dict) -> dict:
-        """Apply decisions to a scan, as `qr apply-review` does with a filled-in sheet: a new signed
-        bundle whose manifest names this one as its parent. The original is never changed.
-
-        body: {"reviewer": name, "decisions": [{"id", "decision"?, "exposure"?, "note"?}]}. Decisions
-        already on the scan are kept unless a row replaces them. The name is recorded as typed: this
-        is not a reviewer's own signature (that is `qr sign-review`)."""
-        from .cli import main
-
-        d = self.bundle_dir(scan_id)
+    def _sheet(self, d: Path, body: dict) -> str:
+        """The filled-in review sheet for these decisions on this scan, exactly as apply-review reads it."""
         reviewer = body.get("reviewer")
         if not isinstance(reviewer, str) or not reviewer.strip() or len(reviewer) > 80:
             raise ApiError(HTTPStatus.BAD_REQUEST, "reviewer: a name, up to 80 characters")
@@ -314,6 +308,21 @@ class Workspace:
         w = csv.DictWriter(buf, fieldnames=review.COLUMNS, lineterminator="\n")
         w.writeheader()
         w.writerows(sheet_rows)
+        return buf.getvalue()
+
+    def review(self, scan_id: str, body: dict) -> dict:
+        """Apply decisions to a scan, as `qr apply-review` does with a filled-in sheet: a new signed
+        bundle whose manifest names this one as its parent. The original is never changed.
+
+        body: {"reviewer": name, "decisions": [{"id", "decision"?, "exposure"?, "note"?}]}. Decisions
+        already on the scan are kept unless a row replaces them. The name is recorded as typed: for
+        decisions signed by the people who made them, use a draft (draft_create) instead."""
+        d = self.bundle_dir(scan_id)
+        return self._apply(d, self._sheet(d, body))
+
+    def _apply(self, d: Path, sheet_text: str, signoffs: list[dict] | None = None) -> dict:
+        from .cli import main
+
         base = re.sub(r"-r\d+$", "", d.name)
         with self.lock:
             n = 1
@@ -321,18 +330,151 @@ class Workspace:
                 n += 1
             out = self.scans / f"{base}-r{n}"
             sheet = self.root / f".sheet-{base}-r{n}.csv"
-            sheet.write_text(buf.getvalue(), encoding="utf-8")
+            sheet.write_text(sheet_text, encoding="utf-8")
+            args = ["apply-review", str(d), str(sheet), "--out", str(out), "--key", str(self.key)]
+            files = [sheet]
+            for k, doc in enumerate(signoffs or [], 1):
+                f = self.root / f".signoff-{base}-r{n}-{k}.json"
+                certify.write_json(f, doc)
+                files.append(f)
+                args += ["--signoff", str(f)]
+            if signoffs is not None:
+                args.append("--require-signoff")
             buf_out, buf_err = io.StringIO(), io.StringIO()
             try:
                 with contextlib.redirect_stdout(buf_out), contextlib.redirect_stderr(buf_err):
-                    rc = main(["apply-review", str(d), str(sheet), "--out", str(out), "--key", str(self.key)])
+                    rc = main(args)
             finally:
-                sheet.unlink(missing_ok=True)
+                for f in files:
+                    f.unlink(missing_ok=True)
             self._prune(self.scans)
         if rc != 0:
             shutil.rmtree(out, ignore_errors=True)
             raise ApiError(HTTPStatus.BAD_REQUEST, " ".join(self._tidy(buf_err.getvalue())) or "review failed")
         return dict(self.summary(out), log=self._tidy(buf_out.getvalue()))
+
+    # ---- signed review drafts ----
+    # A draft fixes a review sheet so the people who made its decisions, and a second person where the
+    # two-person rule needs one, can each sign it with their own ML-DSA-65 key, which stays in their
+    # own browser: the server builds what is signed and checks the signatures, and never sees a key.
+    # Once every decision is signed for, the draft is applied with --require-signoff.
+    MAX_DRAFTS = 20
+
+    def _draft_path(self, did: str) -> Path:
+        if not re.fullmatch(r"[0-9a-f]{16}", did or ""):
+            raise ApiError(HTTPStatus.NOT_FOUND, "no such draft")
+        p = self.root / "drafts" / f"{did}.json"
+        if not p.is_file():
+            raise ApiError(HTTPStatus.NOT_FOUND, "no such draft")
+        return p
+
+    def _draft_state(self, draft: dict) -> dict:
+        d = self.bundle_dir(draft["scan"])
+        m, raw = self._manifest(d)
+        rows = review.read_sheet(draft["sheet"])
+        result = signoff.check(draft["sheet"], rows, self.findings(d), m["bundle_id"],
+                               hashlib.sha384(raw).hexdigest(), draft["signoffs"])
+        decided = {r["reviewer"] for r in rows.values() if r.get("decision")}
+        return {"id": draft["id"], "scan": draft["scan"], "asset": m.get("asset_ref"), "created": draft["created"],
+                "sheet_sha384": signoff.sheet_hash(draft["sheet"]), "decisions": sum(1 for r in rows.values() if r.get("decision")),
+                "reviewers": sorted(decided), "signers": result["signers"], "two_person": result["two_person"],
+                "problems": result["problems"], "ready": not result["problems"]}
+
+    def _manifest(self, d: Path) -> tuple[dict, bytes]:
+        raw = (d / evidence.MANIFEST).read_bytes()
+        return json.loads(raw), raw
+
+    def draft_create(self, scan_id: str, body: dict) -> dict:
+        d = self.bundle_dir(scan_id)
+        sheet = self._sheet(d, body)
+        folder = self.root / "drafts"
+        folder.mkdir(exist_ok=True)
+        draft = {"id": os.urandom(8).hex(), "scan": scan_id, "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                 "sheet": sheet, "signoffs": []}
+        with self.lock:
+            certify.write_json(folder / f"{draft['id']}.json", draft)
+            old = sorted(folder.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+            for p in old[self.MAX_DRAFTS:]:
+                p.unlink(missing_ok=True)
+        return self._draft_state(draft)
+
+    def drafts(self) -> list[dict]:
+        folder = self.root / "drafts"
+        out = []
+        for p in sorted(folder.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True) if folder.is_dir() else []:
+            try:
+                out.append(self._draft_state(certify.load_json(p)))
+            except ApiError:  # its scan was pruned
+                p.unlink(missing_ok=True)
+        return out
+
+    def draft(self, did: str) -> dict:
+        draft = certify.load_json(self._draft_path(did))
+        rows = review.read_sheet(draft["sheet"])
+        items = {i["id"]: i for i in self.detail(draft["scan"])["items"]}
+        decisions = [{"id": fid, "decision": r.get("decision", ""), "exposure": r.get("exposure", ""), "note": r.get("note", ""),
+                      "reviewer": r.get("reviewer", ""), "band": items.get(fid, {}).get("band"),
+                      "label": items.get(fid, {}).get("label"), "path": items.get(fid, {}).get("path")}
+                     for fid, r in sorted(rows.items())]
+        return dict(self._draft_state(draft), items=decisions)
+
+    def draft_payload(self, did: str, body: dict) -> dict:
+        """What a signer signs: the payload and its exact bytes (evidence.canonical), base64."""
+        draft = certify.load_json(self._draft_path(did))
+        name, role = body.get("name"), body.get("role", "reviewer")
+        if not isinstance(name, str) or not name.strip() or len(name) > 80 or re.search(r"[\x00-\x1f\x7f]", name):
+            raise ApiError(HTTPStatus.BAD_REQUEST, "name: your name as in the sheet, up to 80 characters")
+        d = self.bundle_dir(draft["scan"])
+        m, raw = self._manifest(d)
+        try:
+            p = signoff.payload(draft["sheet"], review.read_sheet(draft["sheet"]), m, raw, name, role, date.today())
+        except ValueError as e:
+            raise ApiError(HTTPStatus.BAD_REQUEST, str(e)) from None
+        return {"payload": p, "message": base64.b64encode(evidence.canonical(p)).decode(), "alg": evidence.SIG_ALG}
+
+    def draft_sign(self, did: str, body: dict) -> dict:
+        """Add a sign-off made in the signer's browser. It must verify and sign this draft's sheet and scan;
+        a later sign-off by the same name and role replaces the earlier one."""
+        path = self._draft_path(did)
+        doc = body.get("signoff")
+        if not isinstance(doc, dict) or not isinstance(doc.get("payload"), dict) or not isinstance(doc.get("signature"), dict):
+            raise ApiError(HTTPStatus.BAD_REQUEST, "signoff: {payload, signature}")
+        doc = {"payload": doc["payload"], "signature": {k: doc["signature"].get(k) for k in ("alg", "role", "key_id", "public_key", "value")}}
+        if doc["signature"]["alg"] != evidence.SIG_ALG:
+            raise ApiError(HTTPStatus.BAD_REQUEST, f"signature alg must be {evidence.SIG_ALG}")
+        bad = certify.verify_doc(doc)
+        if bad:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "sign-off: " + "; ".join(bad))
+        with self.lock:
+            draft = certify.load_json(path)
+            d = self.bundle_dir(draft["scan"])
+            m, raw = self._manifest(d)
+            p = doc["payload"]
+            try:  # it must sign exactly what the server would have built for this signer and role today or earlier
+                want = signoff.payload(draft["sheet"], review.read_sheet(draft["sheet"]), m, raw, str(p.get("signer", "")),
+                                       str(p.get("role", "")), date.fromisoformat(str(p.get("date"))))
+            except ValueError as e:
+                raise ApiError(HTTPStatus.BAD_REQUEST, f"sign-off: {e}") from None
+            if p != want or doc["signature"]["role"] != p["role"] or p["date"] > date.today().isoformat():
+                raise ApiError(HTTPStatus.BAD_REQUEST, "sign-off does not sign this draft as built for that signer")
+            draft["signoffs"] = [s for s in draft["signoffs"]
+                                 if (s["payload"]["signer"], s["payload"]["role"]) != (p["signer"], p["role"])] + [doc]
+            certify.write_json(path, draft)
+        return self._draft_state(draft)
+
+    def draft_apply(self, did: str) -> dict:
+        path = self._draft_path(did)
+        draft = certify.load_json(path)
+        state = self._draft_state(draft)
+        if not state["ready"]:
+            raise ApiError(HTTPStatus.CONFLICT, "not every decision is signed for: " + "; ".join(state["problems"][:3]))
+        made = self._apply(self.bundle_dir(draft["scan"]), draft["sheet"], draft["signoffs"])
+        path.unlink(missing_ok=True)
+        return made
+
+    def draft_delete(self, did: str) -> dict:
+        self._draft_path(did).unlink(missing_ok=True)
+        return {"deleted": did}
 
     # ---- QRbD readiness check ----
     CHECKER = "Q-Platform readiness check"
@@ -572,7 +714,7 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                 return host in public_hosts or host.rsplit(":", 1)[0] in public_hosts
             return host in {f"127.0.0.1:{port_ref[0]}", f"localhost:{port_ref[0]}"}
 
-        def _body(self) -> dict:
+        def _body(self, write: bool = True) -> dict:
             if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
                 raise ApiError(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "send application/json")
             try:
@@ -587,7 +729,7 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                 raise ApiError(HTTPStatus.BAD_REQUEST, "body is not JSON") from None
             if not isinstance(body, dict):
                 raise ApiError(HTTPStatus.BAD_REQUEST, "body must be a JSON object")
-            if not limit.take():
+            if write and not limit.take():
                 raise ApiError(HTTPStatus.TOO_MANY_REQUESTS, "this demo is busy: try again in a minute")
             return body
 
@@ -639,6 +781,20 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                     return self._json(HTTPStatus.OK, ws.list())
                 if method == "POST" and p == ["scans"]:
                     return self._json(HTTPStatus.CREATED, ws.scan(self._body()))
+                if p[:1] == ["drafts"]:
+                    if method == "GET" and len(p) == 1:
+                        return self._json(HTTPStatus.OK, ws.drafts())
+                    if method == "GET" and len(p) == 2:
+                        return self._json(HTTPStatus.OK, ws.draft(p[1]))
+                    if method == "DELETE" and len(p) == 2:
+                        return self._json(HTTPStatus.OK, ws.draft_delete(p[1]))
+                    if method == "POST" and len(p) == 3 and p[2] == "payload":
+                        return self._json(HTTPStatus.OK, ws.draft_payload(p[1], self._body(write=False)))
+                    if method == "POST" and len(p) == 3 and p[2] == "signoffs":
+                        return self._json(HTTPStatus.OK, ws.draft_sign(p[1], self._body()))
+                    if method == "POST" and len(p) == 3 and p[2] == "apply":
+                        self._body()  # {} : counted as a write
+                        return self._json(HTTPStatus.CREATED, ws.draft_apply(p[1]))
                 if method == "POST" and p == ["assess"]:
                     return self._json(HTTPStatus.OK, ws.assess(self._body()))
                 if method == "POST" and p == ["device"]:
@@ -649,6 +805,8 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                     return self._json(HTTPStatus.CREATED, ws.lab_run(self._body()))
                 if method == "GET" and len(p) == 2 and p[0] == "scans":
                     return self._json(HTTPStatus.OK, ws.detail(p[1]))
+                if method == "POST" and len(p) == 3 and p[0] == "scans" and p[2] == "drafts":
+                    return self._json(HTTPStatus.CREATED, ws.draft_create(p[1], self._body()))
                 if method == "POST" and len(p) == 3 and p[0] == "scans" and p[2] == "review":
                     return self._json(HTTPStatus.CREATED, ws.review(p[1], self._body()))
                 if method == "GET" and len(p) == 3 and p[0] == "scans" and p[2] == "verify":
@@ -676,6 +834,9 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
 
         def do_POST(self):
             self._route("POST")
+
+        def do_DELETE(self):
+            self._route("DELETE")
 
     return Handler
 

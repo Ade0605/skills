@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from qready import evidence, risk, server
+from qready import certify, evidence, risk, server
 from qready.lab import supported as lab_supported
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -412,3 +412,79 @@ def test_readiness_check_uses_the_supplier_register(tmp_path):
     finally:
         s.shutdown()
         s.server_close()
+
+
+def _browser_signoff(s, did, name, role, key):
+    """What the web app does: fetch the payload, sign its exact bytes with a key held in the browser."""
+    import base64
+    from qready import evidence
+    st, got, _ = call(s, "POST", f"/api/drafts/{did}/payload", {"name": name, "role": role})
+    assert st == 200, got
+    message = base64.b64decode(got["message"])
+    assert json.loads(message) == got["payload"]  # what the signer is shown is what is signed
+    pub = evidence.public_raw(key)
+    return {"payload": got["payload"], "signature": {
+        "alg": got["alg"], "role": role, "key_id": evidence.key_id(pub),
+        "public_key": base64.b64encode(pub).decode(), "value": base64.b64encode(key.sign(message)).decode()}}
+
+
+def test_signed_review_draft_with_two_person_rule(srv):
+    from cryptography.hazmat.primitives.asymmetric import mldsa
+    s, tmp = srv
+    made = call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway"})[1]
+    items = call(s, "GET", f"/api/scans/{made['id']}")[1]["items"]
+    urgent = next(i for i in items if i["band"] in ("Critical", "High"))
+    rest = [i for i in items if i["id"] != urgent["id"]]
+    decisions = [{"id": urgent["id"], "decision": "false-positive", "note": "test key, never shipped"}] + \
+                [{"id": i["id"], "decision": "confirm"} for i in rest]
+    st, draft, _ = call(s, "POST", f"/api/scans/{made['id']}/drafts", {"reviewer": "Ada Reviewer", "decisions": decisions})
+    assert st == 201 and not draft["ready"] and draft["decisions"] == len(items) and draft["reviewers"] == ["Ada Reviewer"]
+    did = draft["id"]
+    assert call(s, "GET", "/api/drafts")[1][0]["id"] == did
+    detail = call(s, "GET", f"/api/drafts/{did}")[1]
+    assert {i["id"] for i in detail["items"]} == {i["id"] for i in items}
+    # nobody can apply it unsigned
+    st, err, _ = call(s, "POST", f"/api/drafts/{did}/apply", {})
+    assert st == 409 and "not every decision is signed for" in err["error"]
+
+    ada, ben = mldsa.MLDSA65PrivateKey.generate(), mldsa.MLDSA65PrivateKey.generate()
+    st, state, _ = call(s, "POST", f"/api/drafts/{did}/signoffs", {"signoff": _browser_signoff(s, did, "Ada Reviewer", "reviewer", ada)})
+    assert st == 200, state
+    assert state["two_person"] == {"required": 1, "met": 0} and not state["ready"]
+    assert any("needs a second person" in p for p in state["problems"])
+    # Ada cannot be her own checker, by name or by key
+    st, state, _ = call(s, "POST", f"/api/drafts/{did}/signoffs", {"signoff": _browser_signoff(s, did, "Ada Reviewer", "checker", ada)})
+    assert not state["ready"]
+    st, state, _ = call(s, "POST", f"/api/drafts/{did}/signoffs", {"signoff": _browser_signoff(s, did, "Someone Else", "checker", ada)})
+    assert not state["ready"]
+
+    # refused: a forged signature, a payload changed after signing, someone with no decisions as reviewer
+    good = _browser_signoff(s, did, "Ben Checker", "checker", ben)
+    forged = json.loads(json.dumps(good))
+    forged["signature"]["value"] = good["signature"]["value"][:-8] + "AAAAAAA="
+    assert call(s, "POST", f"/api/drafts/{did}/signoffs", {"signoff": forged})[0] == 400
+    changed = json.loads(json.dumps(good))
+    changed["payload"]["decided"] = ["x"]
+    assert call(s, "POST", f"/api/drafts/{did}/signoffs", {"signoff": changed})[0] == 400
+    st, err, _ = call(s, "POST", f"/api/drafts/{did}/payload", {"name": "Ben Checker", "role": "reviewer"})
+    assert st == 400 and "sign as checker instead" in err["error"]
+    other = call(s, "POST", f"/api/scans/{made['id']}/drafts", {"reviewer": "Ada Reviewer", "decisions": decisions[:1]})[1]
+    assert call(s, "POST", f"/api/drafts/{other['id']}/signoffs", {"signoff": good})[0] == 400  # another sheet
+    assert call(s, "DELETE", f"/api/drafts/{other['id']}")[0] == 200
+    assert call(s, "GET", f"/api/drafts/{other['id']}")[0] == 404
+
+    st, state, _ = call(s, "POST", f"/api/drafts/{did}/signoffs", {"signoff": good})
+    assert state["ready"] and state["two_person"] == {"required": 1, "met": 1}
+    assert sorted((x["name"], x["role"]) for x in state["signers"]) == [
+        ("Ada Reviewer", "checker"), ("Ada Reviewer", "reviewer"), ("Ben Checker", "checker"), ("Someone Else", "checker")]
+    # (Ada's own check and "Someone Else" with Ada's key are recorded, but neither counts as the second person)
+    st, rev, _ = call(s, "POST", f"/api/drafts/{did}/apply", {})
+    assert st == 201 and rev["verified"] and rev["parent"]["bundle_id"] == made["bundle_id"]
+    assert call(s, "GET", f"/api/drafts/{did}")[0] == 404  # applied drafts are gone
+    b = certify.Bundle(tmp / "ws" / "scans" / rev["id"], None)
+    assert b.signoff["problems"] == [] and b.signoff["two_person"] == {"required": 1, "met": 1}
+    # and the readiness check now finds the review signed
+    r = call(s, "POST", "/api/assess", {"scans": [rev["id"]], "owner": "o", "policy": "p",
+                                        "data_classes": [{"name": "d", "secrecy_years": 10}]})[1]
+    signed = next(c for c in r["checks"] if c["id"] == "review-signed")
+    assert signed["met"] and "two-person 1/1" in signed["detail"]

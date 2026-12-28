@@ -25,6 +25,7 @@ from pathlib import Path
 from .models import EXPOSURES, Finding
 
 DECISIONS = ("confirm", "false-positive", "accept-risk")
+BANDS = ("Critical", "High", "Medium", "Low")
 COLUMNS = ("id", "band", "p_central", "status", "confidence", "algorithm", "location", "rule_id",
            "code_or_evidence", "decision", "exposure", "note", "reviewer")
 EDITABLE = ("decision", "exposure", "note", "reviewer")
@@ -93,11 +94,27 @@ def read_sheet(text: str) -> dict[str, dict]:
             raise ValueError(f"row {n}: finding {fid} appears twice")
         out[fid] = {"decision": decision or None, "exposure": exposure or None,
                     "note": (row.get("note") or "").strip(), "reviewer": (row.get("reviewer") or "").strip()}
+        band = (row.get("band") or "").strip()
+        if band in BANDS:  # the band the reviewer saw (write_sheet fills it in)
+            out[fid]["band"] = band
     return out
 
 
-def apply(findings: list[Finding], reviews: dict[str, dict]) -> dict:
-    """Apply decisions by ID. Returns counts, including IDs that matched nothing (fixed or moved)."""
+def band_at_review(f: Finding, decision: str, fallback: str | None = None) -> str | None:
+    """The band a decision was made on. A false-positive scores 0, so once applied the finding's own band
+    no longer shows what was decided on: the decision records it as band_at_review. A decision carried
+    over unchanged from an earlier review keeps the band it was first made on. fallback: use this rather
+    than the finding's band (a new scan's findings are not scored yet when its sheet is applied)."""
+    prior = f.review or {}
+    if prior.get("decision") == decision and prior.get("band_at_review"):
+        return prior["band_at_review"]
+    return fallback if fallback is not None else f.band
+
+
+def apply(findings: list[Finding], reviews: dict[str, dict], scored: bool = True) -> dict:
+    """Apply decisions by ID. Returns counts, including IDs that matched nothing (fixed or moved).
+    scored=False: the findings have no bands yet (a new scan carrying a sheet forward), so the band each
+    decision was made on is taken from the sheet's band column."""
     by_id = {f.id: f for f in findings}
     applied = Counter()
     for fid, r in reviews.items():
@@ -110,7 +127,10 @@ def apply(findings: list[Finding], reviews: dict[str, dict]) -> dict:
             applied["exposure"] += 1
         if r.get("decision"):
             f.review = {"decision": r["decision"], "reviewer": r.get("reviewer", ""), "note": r.get("note", ""),
-                        "scanner_confidence": (f.review or {}).get("scanner_confidence", f.confidence)}
+                        "scanner_confidence": (f.review or {}).get("scanner_confidence", f.confidence),
+                        "band_at_review": band_at_review(f, r["decision"], None if scored else r.get("band", ""))}
+            if not f.review["band_at_review"]:
+                del f.review["band_at_review"]
             applied[r["decision"]] += 1
             if r["decision"] == "confirm":
                 f.confidence = "high"

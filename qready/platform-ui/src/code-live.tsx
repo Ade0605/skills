@@ -1,9 +1,11 @@
 // Q-Code on the live engine: the signed migration plan of a real scan, and the assessor review that
 // writes a new signed bundle (`qr apply-review`). Nothing here edits code or opens a pull request.
 import { useCallback, useEffect, useState } from 'react'
-import { Check, ExternalLink, GitBranch, Play, ShieldCheck } from 'lucide-react'
+import { Check, ExternalLink, FileSignature, GitBranch, Play, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge, Button, Panel } from './components/common'
+import { KeyCard, SignoffDrafts } from './signoff-live'
+import { signAndSubmit, useReviewerKey } from './signoff-api'
 import { api, type Health } from './engine'
 
 type Review = { decision: string; reviewer: string; note: string } | null
@@ -26,6 +28,9 @@ export function LiveCode({ health }: { health: Health }) {
   const [reviewer, setReviewer] = useState('')
   const [busy, setBusy] = useState(false)
   const [all, setAll] = useState(false)
+  const k = useReviewerKey()
+  const [drafts, setDrafts] = useState(0)
+  const [focus, setFocus] = useState<string | null>(null)
 
   const refresh = useCallback(async (pick?: string) => {
     const list = await api<Summary[]>('./api/scans')
@@ -58,6 +63,15 @@ export function LiveCode({ health }: { health: Health }) {
       await refresh(made.id)
       toast.success(`Review applied: new signed bundle ${made.id}`)
     } catch (e) { toast.error(`Review refused: ${(e as Error).message}`) } finally { setBusy(false) }
+  }
+  const signed = async () => {
+    if (!k.key) return
+    setBusy(true)
+    try {
+      const { draft, made } = await signAndSubmit(sid, reviewer.trim(), pending.map(([id, c]) => ({ id, decision: c.decision, note: c.note })), k.key)
+      if (made) { await refresh(made.id); toast.success(`Signed review applied: new bundle ${made.id}`) }
+      else { setFocus(draft.id); setDrafts((n) => n + 1); toast.message(`Signed by ${reviewer.trim()}. A second person must sign as checker before it applies.`) }
+    } catch (e) { toast.error(`Signed review refused: ${(e as Error).message}`) } finally { setBusy(false) }
   }
 
   if (scans === null) return null
@@ -98,9 +112,12 @@ export function LiveCode({ health }: { health: Health }) {
         <div className="live-controls">
           <label className="form-label" htmlFor="code-reviewer">Reviewer</label>
           <input id="code-reviewer" className="input" maxLength={80} placeholder="Name of the person deciding" value={reviewer} onChange={(e) => setReviewer(e.target.value)}/>
-          <Button onClick={apply} disabled={busy || !pending.length || !reviewer.trim()}><ShieldCheck size={16}/>{busy ? 'Applying…' : `Apply ${pending.length || ''} decision${pending.length === 1 ? '' : 's'}`}</Button>
+          <Button onClick={signed} disabled={busy || !k.key || !pending.length || !reviewer.trim()}><FileSignature size={16}/>{busy ? 'Working…' : 'Sign and submit'}</Button>
+          <button className="link-button" onClick={apply} disabled={busy || !pending.length || !reviewer.trim()}>Apply unsigned</button>
         </div>
-        <p className="panel-note">A false positive scores 0 and leaves the plan; accepted risk stays scored and is marked; a confirmation raises confidence to high. The name is recorded as typed and the new bundle is signed by this server's key, not the reviewer's. A reviewer's own signature, and a second person for lowering a Critical or High finding, come from <code>qr sign-review</code>.</p>
+        <KeyCard k={k}/>
+        <p className="panel-note">A false positive scores 0 and leaves the plan; accepted risk stays scored and is marked; a confirmation raises confidence to high. "Sign and submit" signs your decisions with your own key; a false positive or accepted risk on a Critical or High finding then waits below for a second person to sign as checker. "Apply unsigned" records the name as typed, and QRbD v0.9 shows the assessor that the review is not signed.</p>
+        <SignoffDrafts refreshKey={drafts} focus={focus} k={k} onApplied={(id) => { refresh(id) }}/>
         <div className="live-links">{[['plan', 'Migration plan (JSON)'], ['report', 'Report (PDF)'], ...(detail.parent ? [['reviews', 'Review sheet (CSV)']] : []), ['manifest', 'Signed manifest']].map(([k, label]) => <a key={k} href={`./api/scans/${enc(detail.id)}/${k}`} target="_blank" rel="noreferrer">{label}<ExternalLink size={13}/></a>)}</div>
       </>}
     </>}

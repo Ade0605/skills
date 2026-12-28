@@ -87,7 +87,7 @@ def _cmd_scan(args) -> int:
     extra = {"binaries.json": extra_binaries} if extra_binaries else {}
     if args.reviews:
         sheet = Path(args.reviews).read_text(encoding="utf-8")
-        counts = review.apply(findings, review.read_sheet(sheet))
+        counts = review.apply(findings, review.read_sheet(sheet), scored=False)
         extra["reviews.csv"] = sheet
         print(f"Carried forward {counts.get('reviewed', 0)} earlier decisions"
               + (f"; {counts['unmatched']} no longer match a finding (fixed or moved)" if counts.get("unmatched") else ""))
