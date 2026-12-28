@@ -4387,6 +4387,12 @@
       : function (a, b) { return a.mins - b.mins || a.cost - b.cost; });
     return opts[0];
   }
+  // For advice: the cheapest ride, but not a long walk when the player can pay for something better.
+  function adviseRoute(s, dest) {
+    var opts = travelOptions(s, dest).filter(function (o) { return !o.disabled; })
+      .sort(function (a, b) { return a.cost - b.cost || a.mins - b.mins; });
+    return opts.filter(function (o) { return !(o.mode === 'trek' && o.km > 3); })[0] || opts[0] || null;
+  }
 
   function hhmm(mins) { return String(Math.floor(mins / 60) % 24).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0'); }
 
@@ -4412,6 +4418,11 @@
     return { kind: 'warn', text: 'Your belle is empty and food is out of reach. Go home and ask a neighbour.' };
   }
 
+  // What one more missed shift means. Strikes survive a quick re-hire, so a rejoined worker can already be on 3.
+  function strikeNote(s, verb) {
+    var n = s.job.missed || 0;
+    return n >= 2 ? 'gets you sacked (you already have ' + n + ' strike' + (n === 1 ? '' : 's') + ')' : verb + ' strike ' + (n + 1) + ' of 3';
+  }
   function shiftHint(s) {
     var c = D.CAREERS[s.job.id], m = minuteOfDay(s), st = c.start * 60;
     if (c.days.indexOf(dow(s)) < 0 || s.job.lastShift === day(s) || m > st + 60) return null;
@@ -4422,7 +4433,7 @@
       var slack = st + 15 - m;
       if (p.hunger <= 5 && p.energy > 5 && slack >= 45) { var fh = foodHint(s); if (fh && fh.act && fh.act.type === 'act') return { kind: 'warn', text: 'Eat before your ' + title + ' shift or you will collapse on the job. ' + fh.text.replace(/^[^.]+\.\s*/, ''), act: fh.act }; }
       if (p.energy <= 5 && homeDistrict(s) === s.loc && slack >= 120) return { kind: 'warn', text: 'You are too tired for a ' + fmtMins(shiftMins) + ' shift. Nap first; there is time.', act: { type: 'act', id: 'home_nap' } };
-      return { kind: 'warn', text: 'You are not fit for today\'s ' + fmtMins(shiftMins) + ' ' + title + ' shift. Working it means collapsing; skipping it is a strike (' + s.job.missed + '/3 so far).' };
+      return { kind: 'warn', text: 'You are not fit for today\'s ' + fmtMins(shiftMins) + ' ' + title + ' shift. Working it means collapsing; skipping it ' + strikeNote(s, 'is') + '.' };
     }
     if (s.loc === c.district) {
       if (m >= st - 60) return { kind: 'go', text: 'Your ' + title + ' shift is open. Clock in' + (m > st + 15 ? ' now. You are already late.' : ' before ' + hhmm(st + 15) + ' for full pay.'), act: { type: 'act', id: 'work_shift' } };
@@ -4436,7 +4447,7 @@
     // Leaving later only helps if the cheap ride still makes it then.
     if (m + r.mins <= st + 15 && st - (m + r.mins) > 60) return { kind: 'info', text: 'Shift at ' + hhmm(st) + ' in ' + D.DISTRICTS[c.district].name + '. Leave by ' + hhmm(Math.max(0, st - r.mins)) + ' (' + D.MODES[r.mode].name + ', ' + fmtMins(r.mins) + (r.cost ? ', ' + naira(r.cost) : '') + ').' };
     var arrive = m + r.mins;
-    if (arrive > st + 60) return { kind: 'warn', text: 'You will miss today\'s ' + title + ' shift. That is a strike (' + s.job.missed + '/3 so far).' };
+    if (arrive > st + 60) return { kind: 'warn', text: 'You will miss today\'s ' + title + ' shift. That ' + strikeNote(s, 'is') + '.' };
     if (st - arrive <= 90) return { kind: 'go', text: 'Leave now for work in ' + D.DISTRICTS[c.district].name + ': ' + D.MODES[r.mode].name + ', ' + fmtMins(r.mins) + (r.cost ? ', ' + naira(r.cost) : '') + (arrive > st + 15 ? '. You will be late.' : '.'), act: { type: 'travel', dest: c.district, mode: r.mode } };
     return { kind: 'info', text: 'Shift at ' + hhmm(st) + ' in ' + D.DISTRICTS[c.district].name + '. Leave by ' + hhmm(Math.max(0, st - r.mins)) + ' (' + D.MODES[r.mode].name + ', ' + fmtMins(r.mins) + ').' };
   }
@@ -4452,7 +4463,7 @@
       if (nearHome && s.job && c.pay[0] < D.CAREERS[s.job.id].pay[s.job.level] * 0.6) return;
       if (skillLevel(s, c.skill) < c.req[0] && !connect) return;
       if (c.degree && !s.edu.degree && !connect) return;
-      var r = c.district === s.loc ? { mins: 0, cost: 0 } : route(s, c.district, 'cheap');
+      var r = c.district === s.loc ? { mins: 0, cost: 0 } : adviseRoute(s, c.district);
       if (!r) return;
       // Rank by the daily commute from home, not by where you stand now.
       var commuteKm = homeDistrict(s) === c.district ? 0 : distance(homeDistrict(s), c.district);
@@ -4490,7 +4501,7 @@
       }
       else if ((lh0 = lodgeHint(s))) out.push(lh0);
       else {
-        var r = route(s, homeDistrict(s), 'cheap');
+        var r = adviseRoute(s, homeDistrict(s));
         out.push({ kind: 'warn', text: 'You are exhausted. Go home to sleep' + (r ? ' (' + D.MODES[r.mode].name + ', ' + fmtMins(r.mins) + ').' : '.'), act: r ? { type: 'travel', dest: homeDistrict(s), mode: r.mode } : null });
       }
     }
@@ -4558,8 +4569,8 @@
         return (ra - rb) || (a.price - b.price) || ((b.fx[lowNeed] || 0) - (a.fx[lowNeed] || 0));
       })[0];
       if (calm && !((calm.fx[lowNeed] || 0) > 0)) lowNeed = 'stress';
-      out.push(calm ? { kind: 'info', text: (lowNeed === 'stress' ? 'Stress is high and your work suffers. ' : 'Stress is high because your ' + ({ social: 'social life', fun: 'enjoyment', hygiene: 'hygiene' })[lowNeed] + ' is low. ') + calm.label + (calm.price ? ' (' + naira(calm.price) + ')' : ' (free)') + '.', act: { type: 'act', id: calm.id } }
-        : { kind: 'info', text: 'Stress is high and your work suffers. Worship on Lagos Island, a beach day or Nollywood at home will calm you down.' });
+      out.push(calm ? { kind: 'info', text: (lowNeed === 'stress' ? (s.job ? 'Stress is high and your work suffers. ' : 'Stress is high. ') : 'Stress is high because your ' + ({ social: 'social life', fun: 'enjoyment', hygiene: 'hygiene' })[lowNeed] + ' is low. ') + calm.label + (calm.price ? ' (' + naira(calm.price) + ')' : ' (free)') + '.', act: { type: 'act', id: calm.id } }
+        : { kind: 'info', text: (s.job ? 'Stress is high and your work suffers. ' : 'Stress is high. ') + 'Worship on Lagos Island, a beach day or Nollywood at home will calm you down.' });
     }
     if (s.rules >= 6 && s.partner) {
       var pr = s.partner, la = loveActions(s).map(function (x) { return describe(s, x); }).filter(function (x) { return !x.disabled; });
