@@ -4,6 +4,7 @@ import { LEVELS, assessedLevel, deadlines, intelligence, type ModuleId } from '.
 import { useDemo } from '../DemoContext'
 import { useEngine } from '../engine'
 import { LiveImpact } from '../sentinel-live'
+import { LiveOverview } from '../overview-live'
 import { Badge, Button, Metric, Panel, ProgressBar, SectionHeading } from '../components/common'
 
 const scoreHistory = [
@@ -12,6 +13,7 @@ const scoreHistory = [
 ]
 
 export function Overview({ navigate, startDemo }: { navigate: (id: ModuleId) => void; startDemo: () => void }) {
+  const engine = useEngine()
   const { state, score } = useDemo()
   const completed = [state.scanComplete, state.prApproved, state.labValidated, state.supplierRequests.length >= 3].filter(Boolean).length
   const radarData = [
@@ -23,6 +25,7 @@ export function Overview({ navigate, startDemo }: { navigate: (id: ModuleId) => 
   return <div className="page-stack">
     <SectionHeading index="ALBION MUTUAL BANK / DEMONSTRATION TENANT" title="Cryptographic transition, under control." description="A single evidence chain from external signals to verified migration. All customer names, infrastructure and measurements in this workspace are fictional lab data." action={<Button onClick={startDemo}><Play size={16} />Start 20-minute demo</Button>} />
 
+    {engine && <LiveOverview health={engine} navigate={navigate}/>}
     <div className="command-grid">
       <Panel className="score-panel">
         <div className="score-top"><div><div className="eyebrow">S-QRbD PROGRESS SCORE / CURRENT SCOPE</div><div className="score-number">{score}<span>/1000</span></div></div><Badge tone="warn">ASSESSED LEVEL {assessedLevel} · {LEVELS[assessedLevel].toUpperCase()}</Badge></div>

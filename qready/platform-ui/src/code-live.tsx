@@ -10,7 +10,7 @@ import { api, type Health } from './engine'
 
 type Review = { decision: string; reviewer: string; note: string } | null
 type Item = { id: string; label: string; band: string; path: string | null; line: number | null; confidence: string; dismissed: boolean; fix_hint: string | null; review: Review; scores: { central: number } }
-type Summary = { id: string; asset: string; as_of: string; bundle_id: string; key_id: string; findings: number; verified: boolean; parent: { bundle_id: string } | null; review: Record<string, number | boolean> | null; bands: Record<string, number> }
+type Summary = { id: string; gate?: boolean; asset: string; as_of: string; bundle_id: string; key_id: string; findings: number; verified: boolean; parent: { bundle_id: string } | null; review: Record<string, number | boolean> | null; bands: Record<string, number> }
 type Detail = Summary & { items: Item[] }
 type PlanItem = { label: string; stream: string; count: number; files: number; band: string; phase: string; fix: string | null; needs: string[]; moved_up: string | null; accepted: number }
 
@@ -83,7 +83,7 @@ export function LiveCode({ health }: { health: Health }) {
     {!scans.length ? <div className="live-controls"><span className="panel-note">No scan yet.</span><Button onClick={scanFirst} disabled={busy || !health.folders.length}><Play size={16}/>{busy ? 'Scanning…' : `Scan ${health.folders[0] || 'a folder'}`}</Button></div> : <>
       <div className="live-controls">
         <label className="form-label" htmlFor="code-scan">Scan</label>
-        <select id="code-scan" className="select" value={sid} onChange={(e) => setSid(e.target.value)}>{scans.map((s) => <option key={s.id} value={s.id}>{s.id}{s.parent ? ' (reviewed)' : ''} · {s.findings} findings</option>)}</select>
+        <select id="code-scan" className="select" value={sid} onChange={(e) => setSid(e.target.value)}>{scans.map((s) => <option key={s.id} value={s.id}>{s.id}{s.parent ? ' (reviewed)' : ''}{s.gate ? ' (CI gate change)' : ''} · {s.findings} findings</option>)}</select>
       </div>
       {detail && <>
         <p className="panel-note">Bundle {detail.bundle_id}{detail.parent ? <>, reviewing {detail.parent.bundle_id}</> : null}, signed with {detail.key_id}: {detail.verified ? <strong className="ok-text"><Check size={13}/> verifies</strong> : <strong className="bad-text">does not verify</strong>}.{detail.review ? ` Review so far: ${detail.review.confirm || 0} confirmed, ${detail.review['false-positive'] || 0} false positive, ${detail.review['accept-risk'] || 0} risk accepted.` : ''}</p>

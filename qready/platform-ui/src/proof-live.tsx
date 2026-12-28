@@ -8,7 +8,7 @@ import { Badge, Button, Panel } from './components/common'
 import { api, type Health } from './engine'
 import { LEVELS } from './data'
 
-type Scan = { id: string; asset: string; as_of: string; findings: number; parent: { bundle_id: string } | null; review: Record<string, number | boolean> | null }
+type Scan = { id: string; gate?: boolean; asset: string; as_of: string; findings: number; parent: { bundle_id: string } | null; review: Record<string, number | boolean> | null }
 type CheckRow = { level: number; id: string; requirement: string; met: boolean; detail: string; advisory?: boolean }
 type Result = { standard: string; date: string; level_sought: number; level_met: number; level_name: string | null; checks: CheckRow[]; gaps: CheckRow[]; evidence: { asset: string; bundle_id: string; as_of: string; findings: number; reviewed: number }[]; samples: { asset: string; rescanned: number; not_in_evidence: number }[]; note: string }
 
@@ -27,6 +27,7 @@ export function LiveAssess({ health }: { health: Health }) {
       const rev = (id: string) => Number(/-r(\d+)$/.exec(id)?.[1] ?? 0)
       const best = new Map<string, Scan>()
       for (const s of list) {
+        if (s.gate) continue  // scans of proposed changes made by the CI gate are not the estate
         const b = best.get(s.asset)
         if (!b || s.as_of > b.as_of || (s.as_of === b.as_of && rev(s.id) > rev(b.id))) best.set(s.asset, s)
       }

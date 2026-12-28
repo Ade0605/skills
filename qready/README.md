@@ -381,7 +381,7 @@ What is real and what is illustrative in the app:
   live Q-Code plan and review (with signed sign-off: each person's ML-DSA-65 key is made and kept in their
   own browser, and a second person signs as checker where the two-person rule needs one), the Q-Proof readiness check (the QRbD v0.9 level checks of `qr assess`
   run on the server's signed scans, with the sample rescan and, when configured, the Q-Supply
-  register for the supplier tree; nothing is signed or awarded), Q-Sentinel's NIST IR 8547 impact on the estate's signed scans, the Q-Agile CI gate (the TLS edge's migration passes; a later rollback that drops the hybrid group
+  register for the supplier tree; nothing is signed or awarded), Q-Sentinel's NIST IR 8547 impact on the estate's signed scans, an Overview counted from the latest signed scan of each asset (scans the CI gate makes of proposed changes are marked `gate: true` and left out of these estate views), the Q-Agile CI gate (the TLS edge's migration passes; a later rollback that drops the hybrid group
   is blocked), live Q-Device (a binary scan of a firmware update package and a real
   ML-DSA-65 update signature, checked, next to RSA-2048 for size), Q-Supply's standings (the engine's supply-chain view of a register built
   through the full certification flow, saved for static hosts, recomputed for any date when served), the levels (QRbD v0.9; the progress score never awards one), the dated deadlines and signals with

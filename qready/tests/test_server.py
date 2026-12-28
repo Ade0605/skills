@@ -510,6 +510,10 @@ def test_gate_between_two_versions(tmp_path):
         st, g, _ = call(s, "POST", "/api/gate", {"baseline": "web-edge-fixed", "candidate": "web-edge"})
         assert not g["result"]["passed"] and {v["why"] for v in g["result"]["violations"]} == {"new"}
         assert call(s, "POST", "/api/gate", {"baseline": "web-edge", "candidate": "web-edge"})[0] == 400
+        # the gate's scans are proposed changes, not the estate: the estate views leave them out
+        assert call(s, "GET", "/api/timeline")[1]["scans"] == []
+        own = call(s, "POST", "/api/scans", {"path": "web-edge-fixed", "asset": "Albion web edge (fictional)"})[1]
+        assert [x["id"] for x in call(s, "GET", "/api/timeline")[1]["scans"]] == [own["id"]]
         assert call(s, "POST", "/api/gate", {"baseline": "../x", "candidate": "web-edge"})[0] == 403
     finally:
         s.shutdown()

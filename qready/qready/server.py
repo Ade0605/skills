@@ -206,7 +206,8 @@ class Workspace:
                 "parent": m.get("parent"), "review": opts.get("review")}
 
     def list(self) -> list[dict]:
-        out = [self.summary(d) for d in self.scans.iterdir() if (d / evidence.MANIFEST).is_file()]
+        gate = self.gate_scans()
+        out = [dict(self.summary(d), gate=d.name in gate) for d in self.scans.iterdir() if (d / evidence.MANIFEST).is_file()]
         return sorted(out, key=lambda s: (s["as_of"] or "", s["id"]), reverse=True)
 
     def detail(self, scan_id: str) -> dict:
@@ -566,16 +567,26 @@ class Workspace:
                 "note": "A readiness check on this evidence, not an assessment: only an assessor and a panel award "
                         "a level (QRbD 4.1.1)."}
 
+    def gate_scans(self) -> set[str]:
+        try:
+            return set(json.loads((self.root / "gate-scans.json").read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            return set()
+
     # ---- Q-Sentinel: NIST IR 8547 impact ----
     def timeline(self) -> dict:
         """Every quantum-vulnerable public-key use in the latest scan of each asset, with when IR 8547
-        deprecates and disallows it (timeline.py). The latest: newest as-of date, then highest review."""
+        deprecates and disallows it (timeline.py). The latest: newest as-of date, then scan number, then
+        review. Scans the CI gate made of proposed changes are not the estate, and are left out."""
         from . import timeline as tl
         best: dict[str, dict] = {}
         def order(s):  # as-of date, then scan number (name-N), then review (-rN), all as numbers
             m = re.search(r"-(\d+)(?:-r(\d+))?$", s["id"])
             return (s["as_of"] or "", int(m.group(1)) if m else 0, int(m.group(2) or 0) if m else 0)
+        skip = self.gate_scans()
         for s in self.list():
+            if s["id"] in skip:
+                continue
             b = best.get(s["asset"])
             if b is None or order(s) > order(b):
                 best[s["asset"]] = s
@@ -598,6 +609,9 @@ class Workspace:
         shared = os.path.commonprefix([names[0].split("-"), names[1].split("-")])
         asset = f"Albion {' '.join(shared) if shared else names[0].replace('-', ' ')} (fictional)"
         made = [self.scan({"path": n, "asset": asset, "exposure": "external", "impact": 4}) for n in names]
+        with self.lock:  # scans of proposed changes: kept out of the estate views (timeline, overview)
+            ids = self.gate_scans() | {m["id"] for m in made}
+            (self.root / "gate-scans.json").write_text(json.dumps(sorted(ids)), encoding="utf-8")
         trusted = evidence.public_raw(evidence.load_or_create_key(self.key)[0])
         base, cur = (certify.Bundle(self.bundle_dir(m["id"]), trusted) for m in made)
         policy = dict(ci_gate.DEFAULT_POLICY)
