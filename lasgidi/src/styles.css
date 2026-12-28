@@ -1115,7 +1115,7 @@ body:has(#cruise-view) .toasts, body:has(#room-view) .toasts, body:has(#airport-
 .mb-city .chev { opacity: .7; margin-left: 4px; }
 .mb-hunt { width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--hc); background: radial-gradient(circle at 50% 40%, #3a2a2e, #120d0f); background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--hc) 55%, #000), #120d0f); color: #fff; display: grid; place-items: center; position: relative; cursor: pointer; box-shadow: 0 0 0 4px color-mix(in srgb, var(--hc) 25%, transparent); }
 .mb-hunt b { font: 900 1.3rem system-ui, sans-serif; line-height: 1; }
-.mb-hunt small { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); background: #17181a; color: #fff; font-size: .62rem; font-weight: 700; padding: 1px 6px; border-radius: 99px; white-space: nowrap; }
+.mb-hunt small { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); background: #17181a; color: #fff; font-size: clamp(9px, .62rem, 14px); font-weight: 700; padding: 1px 6px; border-radius: 99px; white-space: nowrap; }
 .mb-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 6; background: var(--card, #fff); color: inherit; border-radius: 18px; padding: 8px; min-width: 250px; box-shadow: 0 10px 30px rgba(0,0,0,.22); display: grid; gap: 4px; }
 .mb-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; font-weight: 600; }
 .mb-here { color: #15803d; font-size: .8rem; font-weight: 700; }
@@ -1134,12 +1134,12 @@ body:has(#cruise-view) .toasts, body:has(#room-view) .toasts, body:has(#airport-
 .gem-clue small { color: #6b46c1; font-weight: 800; letter-spacing: .04em; font-size: .7rem; }
 .gem-clue p { margin: 4px 0; font-weight: 700; font-size: 1.05rem; }
 .gem-clue .note { font-weight: 500; font-size: .85rem; color: #4b4560; }
-.gem-tiers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; }
+.gem-tiers { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.gem-tiers > .gem-tier { flex: 1 1 0; min-width: max-content; }
 .gem-tier { text-align: center; background: var(--chip, #f1f2f5); border-radius: 14px; padding: 6px 2px; }
 .gem-tier small { display: block; color: var(--muted, #6b7280); font-size: .7rem; }
 .gem-tier b { font-size: .85rem; }
 /* Small phones (about 320-360px wide): the five prize tiles go on two rows (3 + 2) instead of pushing the page sideways. */
-@media (max-width: 360px) { .gem-tiers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .gem-tier.got { background: #dcfce7; } .gem-tier.cur { outline: 2px solid #6b46c1; }
 .gem-done { font-weight: 700; }
 
