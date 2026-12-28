@@ -245,7 +245,7 @@
       // Screen point (relative to the canvas) of a floor tile's centre, for tests and keyboard help.
       walker: function () { return WKH ? { x: WKH.x, z: WKH.z, walking: !!(WKH.path && WKH.path.length) } : null; }, // for tests
       tilePoint: function (x, y) { var v = new T.Vector3(x + 0.5, 0, y + 0.5).project(cam); return { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }; },
-      update: function (v) { view = v; cv.setAttribute('aria-label', 'Inside your home in 3D: ' + v.name + ', ' + (v.items || []).filter(function (i) { return i.x != null; }).length + ' items placed. Tap an item, then drag it or tap a tile to move it.');
+      update: function (v) { view = v; cv.setAttribute('aria-label', 'Inside your home in 3D: ' + v.name + ', ' + (function (n) { return n ? n + (n === 1 ? ' item' : ' items') + ' placed.' : 'nothing placed yet.'; })((v.items || []).filter(function (i) { return i.x != null; }).length) + ' Tap an item, then drag it or tap a tile to move it.');
         var k = JSON.stringify([v.size, v.type, v.paint, v.items, (v.vehicles || []).map(function (x) { return x.id; }), v.look, v.outfit]); if (k !== key) { key = k; build(); }
         var pk = JSON.stringify([key, v.party]); if (pk !== partyKey) { partyKey = pk; buildParty(); }
         selectGlow(); if (!raf) raf = root.requestAnimationFrame(frame); }
