@@ -399,3 +399,26 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
 .device-order strong { color: var(--paper); }
 .device-order small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 .device-sig p code { overflow-wrap: anywhere; }
+
+/* Q-Proof readiness check */
+.assess-scans { margin: 0 0 14px; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; }
+.check-row { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 6px 0; color: var(--paper-muted); font-size: 13px; cursor: pointer; }
+.check-row input { width: 20px; height: 20px; flex: 0 0 20px; margin-top: 1px; accent-color: var(--acid); }
+.check-row code { overflow-wrap: anywhere; }
+.assess-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; margin-bottom: 10px; }
+.assess-grid label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.assess-grid .form-label { margin: 0; }
+.assess-grid .input, .assess-grid .select { font-size: 16px; }
+.assess-toggles { display: flex; flex-wrap: wrap; gap: 0 22px; margin-bottom: 12px; }
+.assess-result { margin-top: 18px; }
+.assess-verdict { padding: 16px; border: 1px solid var(--acid); display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.assess-verdict span { color: var(--muted); font: 11px var(--font-mono); text-transform: uppercase; }
+.assess-verdict strong { font-size: 24px; color: var(--paper); }
+.assess-verdict small { color: var(--muted); font-size: 12px; }
+.assess-level { margin: 14px 0; border-left: 2px solid var(--line); padding-left: 14px; }
+.assess-check { display: flex; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line-soft); font-size: 13px; color: var(--paper-muted); }
+.assess-check:first-of-type { border-top: 0; }
+.assess-check svg { flex: 0 0 15px; margin-top: 2px; }
+.assess-check strong { color: var(--paper); font-weight: 500; }
+.assess-check small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.muted-icon { color: var(--muted); }

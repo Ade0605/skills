@@ -378,7 +378,9 @@ this engine. The earlier single-page console is still served at `/classic`.
 
 What is real and what is illustrative in the app:
 - Real: Q-Risk's scores (the engine's P = I x V x U, checked against `/api/risk` when served), the
-  live Q-Code plan and review, live Q-Device (a binary scan of a firmware update package and a real
+  live Q-Code plan and review, the Q-Proof readiness check (the QRbD v0.9 level checks of `qr assess`
+  run on the server's signed scans, with the sample rescan and, when configured, the Q-Supply
+  register for the supplier tree; nothing is signed or awarded), live Q-Device (a binary scan of a firmware update package and a real
   ML-DSA-65 update signature, checked, next to RSA-2048 for size), Q-Supply's standings (the engine's supply-chain view of a register built
   through the full certification flow, saved for static hosts, recomputed for any date when served), the levels (QRbD v0.9; the progress score never awards one), the dated deadlines and signals with
   their sources (checked 27 Dec 2026), the Q-Lab byte counts and times (a reference run, or a live one),
@@ -411,6 +413,7 @@ to `./qp/scans/<asset>-<n>/` and shows its bands, findings, report, CBOM, plan a
 | `GET /api/scans/<id>/report`, `/cbom`, `/plan`, `/manifest`, `/reviews` | the bundle's files (`/reviews` only on a reviewed scan) |
 | `POST /api/scans/<id>/review` | apply assessor decisions, as `qr apply-review` does: `{"reviewer", "decisions": [{"id", "decision"?, "exposure"?, "note"?}]}`; writes a new signed bundle `<id>-rN` whose manifest names this scan as parent. The name is recorded as typed, not signed by the reviewer (`qr sign-review` does that) |
 | `GET /api/risk?impact=&secrecy_years=&migration_years=&status=&exposure=` | P = I x V x U for one asset |
+| `POST /api/assess` | `{scans, level_sought, owner, policy, data_classes, agility, monitoring, resample}`: the QRbD v0.9 level checks on those signed scans, as `qr assess` runs them, dated today. Unsigned: a readiness check, never a level award (QRbD 4.1.1) |
 | `POST /api/device` | `{"path"}`: scan a firmware folder as firmware, then sign each update file at its top (.zip, .img, .bin, .fw, .hex) with the workspace's ML-DSA-65 update key and check it; returns the scan, what was unpacked, the plan, and signature sizes beside RSA-2048 |
 | `GET /api/supply?on=YYYY-MM-DD` | with `--supply DIR`: the supply-chain view on a date (default: the sample's), from a register verified against the pinned issuer key |
 

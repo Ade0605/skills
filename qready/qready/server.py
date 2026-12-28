@@ -334,6 +334,94 @@ class Workspace:
             raise ApiError(HTTPStatus.BAD_REQUEST, " ".join(self._tidy(buf_err.getvalue())) or "review failed")
         return dict(self.summary(out), log=self._tidy(buf_out.getvalue()))
 
+    # ---- QRbD readiness check ----
+    CHECKER = "Q-Platform readiness check"
+
+    def assess(self, body: dict) -> dict:
+        """Run the QRbD v0.9 level checks (certify.assess, as `qr assess` does) on signed scans in this
+        workspace and the applicant's declarations. It is a readiness check, not an assessment: nothing
+        is signed and no level is awarded (QRbD 4.1.1). With resample, the assessor's sample rescan of
+        each scan's source folder runs too."""
+        def text(v, what, n=120, required=False):
+            if v is None or v == "":
+                if required:
+                    raise ApiError(HTTPStatus.BAD_REQUEST, f"{what}: required")
+                return None
+            if not isinstance(v, str) or len(v) > n or re.search(r"[\x00-\x1f\x7f]", v):
+                raise ApiError(HTTPStatus.BAD_REQUEST, f"{what}: plain text, up to {n} characters")
+            return v.strip() or None
+
+        ids = body.get("scans")
+        if not isinstance(ids, list) or not 1 <= len(ids) <= 10 or not all(isinstance(i, str) for i in ids):
+            raise ApiError(HTTPStatus.BAD_REQUEST, "scans: 1 to 10 scan ids")
+        level = body.get("level_sought", 2)
+        if level not in certify.LEVELS:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "level_sought: 1 to 5")
+        classes = body.get("data_classes") or []
+        if not isinstance(classes, list) or len(classes) > 5:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "data_classes: up to 5")
+        data_classes = []
+        for c in classes:
+            if not isinstance(c, dict) or not isinstance(c.get("secrecy_years"), int) or not 0 <= c["secrecy_years"] <= 100:
+                raise ApiError(HTTPStatus.BAD_REQUEST, "data_classes: each {name, secrecy_years 0 to 100}")
+            data_classes.append({"name": text(c.get("name"), "data class name", 60, True), "secrecy_years": c["secrecy_years"]})
+        ag = body.get("agility") or {}
+        if not isinstance(ag, dict):
+            raise ApiError(HTTPStatus.BAD_REQUEST, "agility: an object")
+        agility = {}
+        if text(ag.get("abstraction"), "agility abstraction", 200):
+            agility["abstraction"] = text(ag.get("abstraction"), "agility abstraction", 200)
+        swap = ag.get("swap_test")
+        if swap:
+            if not isinstance(swap, dict) or not isinstance(swap.get("passed"), bool):
+                raise ApiError(HTTPStatus.BAD_REQUEST, "agility swap_test: {ref, date, passed}")
+            try:
+                when = date.fromisoformat(str(swap.get("date")))
+            except ValueError:
+                raise ApiError(HTTPStatus.BAD_REQUEST, "agility swap_test date: YYYY-MM-DD") from None
+            agility["swap_test"] = {"ref": text(swap.get("ref"), "swap test reference", 120, True),
+                                    "date": when.isoformat(), "passed": swap["passed"]}
+        dirs = [self.bundle_dir(i) for i in dict.fromkeys(ids)]
+        trusted = evidence.public_raw(evidence.load_or_create_key(self.key)[0])
+        try:
+            bundles = [certify.Bundle(d, trusted) for d in dirs]
+        except ValueError as e:
+            raise ApiError(HTTPStatus.BAD_REQUEST, " ".join(self._tidy(str(e))) or "evidence does not verify") from None
+        owner, policy = text(body.get("owner"), "owner"), text(body.get("policy"), "policy")
+        app = {"applicant": "Albion Mutual Bank (fictional)", "scope": sorted({b.asset for b in bundles}),
+               "level_sought": level, "owner": {"name": owner} if owner else {},
+               "policy": {"ref": policy} if policy else {}, "data_classes": data_classes,
+               "agility": agility, "monitoring": {"enrolled": body.get("monitoring") is True}, "advisers": []}
+        samples = []
+        if body.get("resample", True):
+            for b in bundles:
+                loc = b.manifest.get("target", {}).get("locator")
+                src = (self.scan_root / loc).resolve() if loc else None
+                if src and (src == self.scan_root or self.scan_root in src.parents) and src.exists():
+                    with self.lock:
+                        samples.append(certify.resample(b, src))
+        on = date.today()
+        statuses = None
+        if self.supply is not None:  # the supplier tree (L5) is the Q-Supply programme, checked on the register
+            app["suppliers"] = [{"name": x["name"], **({"certificate": x["certificate"]} if x.get("certificate") else {})}
+                                for x in self.supply.prog["suppliers"]]
+            with self.supply.lock:
+                statuses = certify.all_status(self.supply.dir / "register", on)
+        try:
+            payload = certify.assess(app, bundles, self.CHECKER, on, samples, statuses)
+        except ValueError as e:
+            raise ApiError(HTTPStatus.BAD_REQUEST, str(e)) from None
+        met = payload["level_met"]
+        return {"standard": payload["standard"], "date": payload["date"], "risk_model": payload["risk_model"],
+                "level_sought": level, "level_met": met, "level_name": certify.LEVELS.get(met),
+                "checks": payload["checks"], "gaps": payload["gaps"], "advisories": payload["advisories"],
+                "evidence": payload["evidence"],
+                "samples": [{"asset": x["asset"], "rescanned": x["rescanned"], "not_in_evidence": len(x["not_in_evidence"])}
+                            for x in samples],
+                "signed": False,
+                "note": "A readiness check on this evidence, not an assessment: only an assessor and a panel award "
+                        "a level (QRbD 4.1.1)."}
+
     # ---- Q-Device ----
     UPDATE_SUFFIXES = (".zip", ".img", ".bin", ".fw", ".hex")
 
@@ -549,6 +637,8 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                     return self._json(HTTPStatus.OK, ws.list())
                 if method == "POST" and p == ["scans"]:
                     return self._json(HTTPStatus.CREATED, ws.scan(self._body()))
+                if method == "POST" and p == ["assess"]:
+                    return self._json(HTTPStatus.OK, ws.assess(self._body()))
                 if method == "POST" and p == ["device"]:
                     return self._json(HTTPStatus.CREATED, ws.device(self._body()))
                 if method == "GET" and p == ["lab"]:

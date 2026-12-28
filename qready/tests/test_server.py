@@ -353,3 +353,59 @@ def test_device_scan_and_update_signature(tmp_path):
     finally:
         s.shutdown()
         s.server_close()
+
+
+def test_readiness_check(srv):
+    s, tmp = srv
+    made = call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway", "secrecy_years": 10})[1]
+    base = {"owner": "Head of Cryptography", "policy": "Crypto migration policy v1",
+            "data_classes": [{"name": "Payments data", "secrecy_years": 10}], "level_sought": 2}
+    st, r, _ = call(s, "POST", "/api/assess", dict(base, scans=[made["id"]]))
+    assert st == 200, r
+    assert r["signed"] is False and "not an assessment" in r["note"]
+    assert r["level_met"] == 1 and r["level_name"] == "Aware"
+    checks = {c["id"]: c for c in r["checks"]}
+    assert checks["owner"]["met"] and checks["asset-list"]["met"] and checks["fresh"]["met"]
+    assert checks["resample"]["met"] and r["samples"][0]["not_in_evidence"] == 0  # the sample rescan matches
+    assert not checks["cbom-reviewed"]["met"] and [g["id"] for g in r["gaps"]] == ["cbom-reviewed"]
+    # a person reviews every finding: the evidence now supports level 2
+    items = call(s, "GET", f"/api/scans/{made['id']}")[1]["items"]
+    rev = call(s, "POST", f"/api/scans/{made['id']}/review",
+               {"reviewer": "A. Assessor", "decisions": [{"id": i["id"], "decision": "confirm"} for i in items]})[1]
+    st, r2, _ = call(s, "POST", "/api/assess", dict(base, scans=[rev["id"]]))
+    assert r2["level_met"] == 2 and r2["gaps"] == [] and r2["evidence"][0]["reviewed"] == len(items)
+    assert any(a["id"] == "review-signed" for a in r2["advisories"])  # unsigned review: advisory only in v0.9
+    # declarations matter: no owner, no level; a longer secrecy life than the scan used is a gap
+    assert call(s, "POST", "/api/assess", dict(base, scans=[rev["id"]], owner=""))[1]["level_met"] == 0
+    long = call(s, "POST", "/api/assess", dict(base, scans=[rev["id"]], data_classes=[{"name": "Mortgages", "secrecy_years": 25}]))[1]
+    assert long["level_met"] == 1 and [g["id"] for g in long["gaps"]] == ["secrecy-scored"]
+    # stale evidence
+    old = call(s, "POST", "/api/scans", {"path": "app", "asset": "Old gateway", "as_of": "2025-01-01"})[1]
+    assert call(s, "POST", "/api/assess", dict(base, scans=[old["id"]]))[1]["level_met"] == 0
+    # refused: bad input, unknown scan, tampered evidence
+    for bad in ({"scans": []}, dict(base, scans=[made["id"]], level_sought=7),
+                dict(base, scans=[made["id"]], data_classes=[{"name": "x", "secrecy_years": "long"}]),
+                dict(base, scans=[made["id"]], agility={"swap_test": {"ref": "t", "date": "soon", "passed": True}})):
+        assert call(s, "POST", "/api/assess", bad)[0] == 400, bad
+    assert call(s, "POST", "/api/assess", dict(base, scans=["nope"]))[0] == 404
+    (tmp / "ws" / "scans" / made["id"] / "plan.json").write_text("{}")
+    st, bad, _ = call(s, "POST", "/api/assess", dict(base, scans=[made["id"]]))
+    assert st == 400 and "does not verify" in bad["error"] and str(tmp) not in bad["error"]
+
+
+def test_readiness_check_uses_the_supplier_register(tmp_path):
+    root = tmp_path / "estate"
+    (root / "app").mkdir(parents=True)
+    (root / "app" / "a.py").write_text("from cryptography.hazmat.primitives.asymmetric import rsa\n")
+    s = server.make_server(tmp_path / "ws", root, 0, supply_dir=ALBION)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    try:
+        made = call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway"})[1]
+        r = call(s, "POST", "/api/assess", {"scans": [made["id"]], "owner": "o", "policy": "p", "level_sought": 5})[1]
+        [tree] = [c for c in r["checks"] if c["id"] == "supplier-tree"]
+        assert not tree["met"]
+        assert "Northstar Core Banking: not on the register" in tree["detail"]  # uncertified
+        assert "Clearline Payments: " in tree["detail"]  # level 1 only, so never enough for level 5
+    finally:
+        s.shutdown()
+        s.server_close()

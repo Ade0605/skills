@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { LiveAssess } from '../proof-live'
 import { Award, BookOpen, Check, CheckCircle2, ChevronRight, CircleAlert, Clock3, FileJson, FileText, Fingerprint, GraduationCap, Mail, PackageCheck, RefreshCw, Send, Users, X } from 'lucide-react'
 import { Pie, PieChart, Cell, ResponsiveContainer } from 'recharts'
 import { toast } from 'sonner'
@@ -81,6 +82,7 @@ async function manifestHash(manifest: unknown) {
 }
 
 export function Proof() {
+  const engine = useEngine()
   const { state, score, update } = useDemo()
   const [pack, setPack] = useState('Bank of England FPC: PQC an immediate priority')
   const [seal, setSeal] = useState('')
@@ -143,6 +145,7 @@ export function Proof() {
     </Panel>
     <div className="metrics-row"><Metric label="EVIDENCE OBJECTS" value={String(18 + state.activity.length)} detail="Scoped to current demo"/><Metric label="CURRENT / TOTAL" value={`${gates.filter((g) => g.done).length}/${gates.length}`} detail="Control gates"/><Metric label="SUPPLIER REQUESTS" value={String(state.supplierRequests.length)} detail="Third-party evidence"/><Metric label="SIGNATURE STATUS" value="DEMO" detail="SHA-256 integrity, not ML-DSA"/></div>
     <Panel title="Audit lineage" eyebrow="APPEND-ONLY VIEW / BROWSER-PERSISTED"><div className="audit-list">{state.activity.map((item, i) => <div className="audit-item" key={item.id}><div className="audit-line"><span className={i === 0 ? 'audit-node latest' : 'audit-node'}/></div><time>{item.time}</time><Badge>{item.module}</Badge><span>{item.text}</span><Fingerprint size={14}/></div>)}</div></Panel>
+    {engine && <LiveAssess health={engine}/>}
     <div className="proof-strip"><CircleAlert size={20}/><div><strong>Evidence supports scrutiny; it does not guarantee compliance</strong><span>Legal status, scope and limitations remain attached to every export. Production packs require qualified review and real ML-DSA signing.</span></div><Badge tone="warn">DEMONSTRATION</Badge></div>
   </div>
 }
