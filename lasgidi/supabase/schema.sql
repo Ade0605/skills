@@ -50,14 +50,14 @@ alter table public.msgs enable row level security;
 
 -- admins: you can see whether you are one; rows are added by the owner in the SQL editor.
 drop policy if exists admins_self on public.admins;
-create policy admins_self on public.admins for select using (id = auth.uid());
+create policy admins_self on public.admins for select using (id = (select auth.uid()));
 
 -- docs: read
 drop policy if exists docs_read on public.docs;
 create policy docs_read on public.docs for select using (
   case
-    when coll = 'reports' then owner = auth.uid() or public.is_admin() -- your own (an upsert needs it), never anyone else's
-    when coll in ('adreview', 'seareview', 'photoreview', 'sponsorreq') then owner = auth.uid() or public.is_admin()
+    when coll = 'reports' then owner = (select auth.uid()) or (select public.is_admin()) -- your own (an upsert needs it), never anyone else's
+    when coll in ('adreview', 'seareview', 'photoreview', 'sponsorreq') then owner = (select auth.uid()) or (select public.is_admin())
     else true
   end);
 
@@ -65,26 +65,26 @@ create policy docs_read on public.docs for select using (
 drop policy if exists docs_insert on public.docs;
 create policy docs_insert on public.docs for insert to authenticated with check (
   case
-    when coll in ('sponsored', 'adimg', 'seaimg', 'photo', 'sponsorjob') then public.is_admin()
-    else owner = auth.uid() and split_part(path, '/', 2) = auth.uid()::text
+    when coll in ('sponsored', 'adimg', 'seaimg', 'photo', 'sponsorjob') then (select public.is_admin())
+    else owner = (select auth.uid()) and split_part(path, '/', 2) = (select auth.uid())::text
   end);
 drop policy if exists docs_update on public.docs;
 create policy docs_update on public.docs for update to authenticated
   using (
     case
-      when coll in ('sponsored', 'adimg', 'seaimg', 'photo', 'sponsorjob') then public.is_admin()
-      when coll in ('adreview', 'seareview', 'photoreview', 'sponsorreq') then owner = auth.uid() or public.is_admin()
-      else owner = auth.uid()
+      when coll in ('sponsored', 'adimg', 'seaimg', 'photo', 'sponsorjob') then (select public.is_admin())
+      when coll in ('adreview', 'seareview', 'photoreview', 'sponsorreq') then owner = (select auth.uid()) or (select public.is_admin())
+      else owner = (select auth.uid())
     end)
   with check (
     case
-      when coll in ('sponsored', 'adimg', 'seaimg', 'photo', 'sponsorjob') then public.is_admin()
-      when coll in ('adreview', 'seareview', 'photoreview', 'sponsorreq') then (owner = auth.uid() and split_part(path, '/', 2) = auth.uid()::text) or public.is_admin()
-      else owner = auth.uid() and split_part(path, '/', 2) = auth.uid()::text
+      when coll in ('sponsored', 'adimg', 'seaimg', 'photo', 'sponsorjob') then (select public.is_admin())
+      when coll in ('adreview', 'seareview', 'photoreview', 'sponsorreq') then (owner = (select auth.uid()) and split_part(path, '/', 2) = (select auth.uid())::text) or (select public.is_admin())
+      else owner = (select auth.uid()) and split_part(path, '/', 2) = (select auth.uid())::text
     end);
 
 -- An editor approving a review must not take the row over: keep the original owner.
-create or replace function public.docs_keep_owner() returns trigger language plpgsql as
+create or replace function public.docs_keep_owner() returns trigger language plpgsql set search_path = public as
 $$ begin if tg_op = 'UPDATE' then new.owner := old.owner; end if; new.updated_at := now(); return new; end $$;
 drop trigger if exists docs_keep_owner on public.docs;
 create trigger docs_keep_owner before insert or update on public.docs for each row execute function public.docs_keep_owner();
@@ -93,16 +93,16 @@ create trigger docs_keep_owner before insert or update on public.docs for each r
 drop policy if exists profiles_read on public.profiles;
 create policy profiles_read on public.profiles for select using (true);
 drop policy if exists profiles_write on public.profiles;
-create policy profiles_write on public.profiles for insert to authenticated with check (id = auth.uid());
+create policy profiles_write on public.profiles for insert to authenticated with check (id = (select auth.uid()));
 drop policy if exists profiles_update on public.profiles;
-create policy profiles_update on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+create policy profiles_update on public.profiles for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
 -- msgs: the sender is always you (the database sets it); a direct chat is for its two people, deck and wave for all
 drop policy if exists msgs_send on public.msgs;
-create policy msgs_send on public.msgs for insert to authenticated with check (sender = auth.uid());
+create policy msgs_send on public.msgs for insert to authenticated with check (sender = (select auth.uid()));
 drop policy if exists msgs_read on public.msgs;
 create policy msgs_read on public.msgs for select using (
-  at > now() - interval '10 minutes' and (topic <> 'chat' or sender = auth.uid() or recipient = auth.uid()));
+  at > now() - interval '10 minutes' and (topic <> 'chat' or sender = (select auth.uid()) or recipient = (select auth.uid())));
 
 -- The database, not the sender, stamps every message: the time is always now (a message dated in the future would stay
 -- on everyone's screen and never be cleaned up) and the sender is always you. And one device sends at most 20 messages
@@ -118,6 +118,7 @@ $$ begin
 end $$;
 drop trigger if exists msgs_guard on public.msgs;
 create trigger msgs_guard before insert on public.msgs for each row execute function public.msgs_guard();
+revoke execute on function public.msgs_guard() from public, anon, authenticated; -- a trigger, never called directly
 
 -- Realtime: live updates for docs and msgs (presence uses a Realtime channel and needs no table).
 do $$ begin
