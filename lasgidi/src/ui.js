@@ -14,13 +14,15 @@
     if (!S) return;
     try { localStorage.setItem(S.challenge ? runKey(S.challenge.id) : SAVE_KEY, L.serialize(S)); ui.saveWarned = 0; } catch (e) {
       // Storage full or blocked (private browsing, site data off): say so (again every 2 minutes while it lasts), instead of losing the life silently on reload.
-      if (Date.now() - (ui.saveWarned || 0) > 120000 && ui.toasts) { ui.saveWarned = Date.now(); ui.toasts.push({ msg: '⚠️ Your progress could not be saved on this device. Free up some phone storage, or turn off private browsing, so you do not lose this life.', ok: false }); try { renderToasts(); } catch (e2) {} }
+      if (Date.now() - (ui.saveWarned || 0) > 120000 && ui.toasts) { ui.saveWarned = Date.now(); ui.toasts.push({ msg: ui.storageBlocked ? '⚠️ This browser is not letting the game save, so this life is lost when you close the page. Open the game in a normal tab, or allow site data for it.' : '⚠️ Your progress could not be saved on this device. Free up some phone storage, or turn off private browsing, so you do not lose this life.', ok: false }); try { renderToasts(); } catch (e2) {} }
     }
     publishHome();
   }
   function load(key) {
+    var code;
+    // Storage itself refused (private browsing, blocked site data): nothing is broken, but nothing will be kept either.
+    try { code = localStorage.getItem(key || SAVE_KEY); } catch (e) { ui.storageBlocked = true; return null; }
     try {
-      var code = localStorage.getItem(key || SAVE_KEY);
       if (code) return L.migrate(L.deserialize(code).state);
     } catch (e) { keepBroken(key || SAVE_KEY, code); } // a broken save: keep a copy before a new life can overwrite it
     return null;
@@ -6839,7 +6841,8 @@
       }).join('') + '</div><div class="inline"><button class="btn ghost" id="heir-skip" data-heir="skip">Start someone new</button></div></div>' : '';
     return '<div class="intro">' +
       '<h1>' + brandWord() + '<span>Make it in Lagos. One week of rent at a time.</span></h1><p class="slogan">“If you can make it in Lagos, you can make it anywhere.”</p>' + heirCard +
-      (ui.saveRescued ? '<p class="save-rescued" role="status">⚠️ Your saved life could not be opened on this device, so you start fresh here. A copy of it was kept, in case Support can help.</p>' : '') +
+      (ui.storageBlocked ? '<p class="save-rescued" role="status">⚠️ This browser is not letting the game save (private browsing or blocked site data), so a life you start here is lost when you close the page. Open the game in a normal tab, or allow site data for it, to keep your progress.</p>' : '') +
+      (ui.saveRescued && !ui.storageBlocked ? '<p class="save-rescued" role="status">⚠️ Your saved life could not be opened on this device, so you start fresh here. A copy of it was kept, in case Support can help.</p>' : '') +
       '<p class="lede">Work, hustle, sleep through NEPA, take the danfo or the ferry, join an ajo, dodge the loan apps and the Ponzi schemes. Rent is due every Saturday at noon.</p>' +
       onboardView(o) +
       (lives().length ? '<div class="field"><span class="label">Your past lives · best scores</span>' + livesView(5) + '</div>' : '') +
