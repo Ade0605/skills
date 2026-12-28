@@ -4445,7 +4445,7 @@
     var r = pick[1], yr = pick[0] === 'y';
     return '<div class="scrim" role="dialog" aria-modal="true" aria-labelledby="rc-title"><div class="sheet"><span class="label">' + (yr ? '🗓️ Yearly recap' : '📅 Monthly recap') + '</span><h2 id="rc-title">' + esc(r.label) + '</h2>' +
       '<p class="squares" aria-label="Net worth by ' + (yr ? 'month' : 'week') + '">' + r.sq + '</p>' +
-      '<p>Net worth ' + N(r.start) + ' → <b>' + N(r.end) + '</b> <span class="' + (r.delta >= 0 ? 'gain' : 'cost') + '">(' + (r.delta >= 0 ? '+' : '') + N(r.delta) + ')</span></p>' +
+      '<p>Net worth ' + N(r.start) + ' → <b>' + N(r.end) + '</b> <span class="' + (r.delta >= 0 ? 'gain' : 'cost') + '" style="white-space:nowrap">(' + (r.delta >= 0 ? '+' : '') + N(r.delta) + ')</span></p>' +
       (S.weeklyDone ? '<p class="note">Started as ' + esc(runName(S.weeklyDone.id)) + ' ' + esc(S.weeklyDone.id) + ' (' + N(S.weeklyDone.worth) + ' after ' + S.weeklyDone.weeks + ' weeks). Still going.</p>' : '') +
       '<div class="opts"><button class="btn go" id="rc-ok" data-recapok="' + pick[0] + ':' + r.k + '">Keep going</button><button class="btn ghost" id="rc-share" data-copytext="' + esc(recapShare(r, yr)) + '">📋 Copy to share</button></div></div></div>';
   }
