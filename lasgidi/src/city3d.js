@@ -354,9 +354,15 @@
     /* ---------- frame ---------- */
     function size() { var w = el.clientWidth || 360, h = el.clientHeight || 400; if (w === W && h === H) return; W = w; H = h; renderer.setSize(W, H, false); cv.style.width = W + 'px'; cv.style.height = H + 'px'; cam.aspect = W / H; cam.updateProjectionMatrix(); }
     var LOW = !!(root.LasgidiGL && root.LasgidiGL.lite && root.LasgidiGL.lite());
+    var warm = null, warming = null; // the city whose shaders are built
     function frame(now) {
       if (root.LasgidiGL && !root.LasgidiGL.live(el)) { raf = el.isConnected ? root.requestAnimationFrame(frame) : 0; return; } // hidden or under another view: skip the frame
       if ((LOW && last && now - last < 32) || (root.LasgidiGL && root.LasgidiGL.sleepy && root.LasgidiGL.sleepy(last, now))) { raf = el.isConnected ? root.requestAnimationFrame(frame) : 0; return; } // lite and low-end phones: about 30 frames a second is plenty for the map
+      // The first frame of a city builds about a dozen shader programs, which froze the page for a second or more (four
+      // on a budget phone). Build them in the background first where the browser can (KHR_parallel_shader_compile).
+      if (warm !== city) { if (warming !== city) { warming = city; var wc = city, wdone = function () { if (warming === wc) warm = wc; };
+          try { size(); if (renderer.compileAsync) { renderer.compileAsync(S3, cam).then(wdone, wdone); setTimeout(wdone, 4000); } else wdone(); } catch (e) { wdone(); } } // never wait more than 4s
+        if (warm !== city) { raf = el.isConnected ? root.requestAnimationFrame(frame) : 0; return; } }
       root.LasgidiGL && root.LasgidiGL.pace(renderer);
       size(); var t = reduce ? 5 : now / 1000, dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
       var hr = sc.hour == null ? 12 : sc.hour, night = hr >= 19 || hr < 6, dusk = hr >= 17 && hr < 19, w = sc.weather, wet = w === 'rain' || w === 'storm';
