@@ -574,12 +574,16 @@ class Workspace:
             return set()
 
     # ---- Q-Sentinel: NIST IR 8547 impact ----
+    @staticmethod
+    def _order(s: dict) -> tuple:
+        """As-of date, then scan number (name-N), then review (-rN), all as numbers: later is newer."""
+        m = re.search(r"-(\d+)(?:-r(\d+))?$", s["id"])
+        return (s["as_of"] or "", int(m.group(1)) if m else 0, int(m.group(2) or 0) if m else 0)
+
     def estate(self) -> list[dict]:
-        """The latest scan of each asset: newest as-of date, then scan number, then review. Scans the CI
-        gate made of proposed changes are not the estate, and are left out."""
-        def order(s):  # as-of date, then scan number (name-N), then review (-rN), all as numbers
-            m = re.search(r"-(\d+)(?:-r(\d+))?$", s["id"])
-            return (s["as_of"] or "", int(m.group(1)) if m else 0, int(m.group(2) or 0) if m else 0)
+        """The latest scan of each asset (_order). Scans the CI gate made of proposed changes are not the
+        estate, and are left out."""
+        order = self._order
         best: dict[str, dict] = {}
         skip = self.gate_scans()
         for s in self.list():
@@ -597,6 +601,43 @@ class Workspace:
         best = self.estate()
         scans = [(s["id"], s["asset"], [f for f in self.findings(self.bundle_dir(s["id"])) if not f.dismissed]) for s in best]
         return dict(tl.impact(scans), scans=[{"id": s["id"], "asset": s["asset"], "as_of": s["as_of"]} for s in best])
+
+    # ---- migration progress ----
+    def progress(self, query: dict) -> dict:
+        """Migration progress of one asset (progress.build, as `qr progress` does) over its estate scans:
+        one per as-of date, the newest of that day (_order), CI gate scans left out. Each scan is verified
+        against this workspace's collector key first. With target, a straight-line projection to it."""
+        from . import progress as prog
+        assets = sorted({s["asset"] for s in self.estate()})
+        asset = (query.get("asset") or [""])[0]
+        if asset not in assets:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "asset: one of the assets scanned here" if assets else "no signed scans yet")
+        target = None
+        if (query.get("target") or [""])[0]:
+            try:
+                target = date.fromisoformat(query["target"][0])
+            except ValueError:
+                raise ApiError(HTTPStatus.BAD_REQUEST, "target: a date, YYYY-MM-DD") from None
+        skip = self.gate_scans()
+        per_day: dict[str, dict] = {}
+        for s in self.list():
+            if s["asset"] == asset and s["id"] not in skip and s["as_of"]:
+                b = per_day.get(s["as_of"])
+                if b is None or self._order(s) > self._order(b):
+                    per_day[s["as_of"]] = s
+        if len(per_day) < 2:
+            return {"asset": asset, "assets": assets, "dates": sorted(per_day), "view": None,
+                    "note": "Progress needs scans of this asset on at least two different as-of dates."}
+        trusted = evidence.public_raw(evidence.load_or_create_key(self.key)[0])
+        chosen = [per_day[d] for d in sorted(per_day)]
+        try:
+            bundles = [certify.Bundle(self.bundle_dir(s["id"]), trusted) for s in chosen]
+            view = prog.build(bundles, target)
+        except ValueError as e:
+            raise ApiError(HTTPStatus.BAD_REQUEST, str(e)) from None
+        for sc, s in zip(view["scans"], chosen):
+            sc["scan"] = s["id"]
+        return {"asset": asset, "assets": assets, "dates": sorted(per_day), "view": view, "note": None}
 
     # ---- Q-Proof: signed evidence pack ----
     PACK_TYPE = "qready-evidence-pack"
@@ -919,6 +960,8 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                     return self._json(HTTPStatus.CREATED, ws.pack(self._body()))
                 if method == "POST" and p == ["pack", "verify"]:
                     return self._json(HTTPStatus.OK, ws.pack_verify(self._body(write=False)))
+                if method == "GET" and p == ["progress"]:
+                    return self._json(HTTPStatus.OK, ws.progress(parse_qs(url.query)))
                 if method == "GET" and p == ["timeline"]:
                     return self._json(HTTPStatus.OK, ws.timeline())
                 if method == "POST" and p == ["gate"]:

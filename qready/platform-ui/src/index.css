@@ -486,3 +486,12 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
 .pack-verdict { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; padding: 10px 12px; border: 1px solid currentColor; border-radius: 8px; }
 .pack-verdict span { color: var(--text, #f2ecdc); font-size: 13px; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .pack-form { grid-template-columns: 1fr; } .pack-items .live-row { grid-template-columns: 1fr; } }
+.progress-pick { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 0.6fr); gap: 10px; align-items: center; margin: 12px 0; }
+.progress-add .progress-pick { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 0.7fr) auto minmax(0, 0.6fr); }
+.progress-chart { height: 220px; }
+.progress-steps .live-row { grid-template-columns: minmax(0, 0.45fr) minmax(0, 1.55fr); }
+.progress-steps .live-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.progress-steps code { overflow-wrap: anywhere; white-space: normal; }
+.progress-add { margin-top: 14px; }
+.progress-add summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 900px) { .progress-pick, .progress-add .progress-pick { grid-template-columns: 1fr; } .progress-steps .live-row { grid-template-columns: 1fr; } }

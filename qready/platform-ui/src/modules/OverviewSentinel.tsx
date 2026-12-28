@@ -1,3 +1,4 @@
+import { LiveProgress } from '../progress-live'
 import { Activity, ArrowRight, Check, ChevronRight, CircleAlert, FileCheck2, Play, Radar, RotateCcw, ShieldCheck } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, PolarAngleAxis, PolarGrid, Radar as RadarShape, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { LEVELS, assessedLevel, deadlines, intelligence, type ModuleId } from '../data'
@@ -26,6 +27,7 @@ export function Overview({ navigate, startDemo }: { navigate: (id: ModuleId) => 
     <SectionHeading index="ALBION MUTUAL BANK / DEMONSTRATION TENANT" title="Cryptographic transition, under control." description="A single evidence chain from external signals to verified migration. All customer names, infrastructure and measurements in this workspace are fictional lab data." action={<Button onClick={startDemo}><Play size={16} />Start 20-minute demo</Button>} />
 
     {engine && <LiveOverview health={engine} navigate={navigate}/>}
+    {engine && <LiveProgress health={engine}/>}
     <div className="command-grid">
       <Panel className="score-panel">
         <div className="score-top"><div><div className="eyebrow">S-QRbD PROGRESS SCORE / CURRENT SCOPE</div><div className="score-number">{score}<span>/1000</span></div></div><Badge tone="warn">ASSESSED LEVEL {assessedLevel} · {LEVELS[assessedLevel].toUpperCase()}</Badge></div>

@@ -576,3 +576,32 @@ def test_signed_evidence_pack(srv, tmp_path):
     v = call(s, "POST", "/api/pack/verify", {"pack": pack})[1]
     assert v["signature_ok"] and not v["ok"] and v["scans"][0]["state"] == "differs from the scan held here"
     assert call(s, "POST", "/api/pack/verify", {"pack": {"payload": {"type": "other"}}})[0] == 400
+
+
+def test_progress_between_dated_scans(srv):
+    s, tmp = srv
+    assert call(s, "GET", "/api/progress?asset=Nope")[0] == 400
+    call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway", "as_of": "2026-06-30"})
+    one = call(s, "GET", "/api/progress?asset=Payments%20gateway")[1]
+    assert one["view"] is None and one["dates"] == ["2026-06-30"]
+    # the next quarter: one file's vulnerable uses removed
+    shutil.copytree(tmp / "estate" / "app", tmp / "estate" / "app-q3")
+    first = call(s, "GET", "/api/scans/payments-gateway-1")[1]["items"]
+    urgent_file = next(i["path"] for i in first if i["band"] in ("Critical", "High") and i["quantum_status"] == "broken")
+    gone = [i for i in first if i["path"] == urgent_file]
+    (tmp / "estate" / "app-q3" / urgent_file).unlink()
+    call(s, "POST", "/api/scans", {"path": "app-q3", "asset": "Payments gateway", "as_of": "2026-09-30"})
+    # a CI gate scan of the same asset on another day is not progress
+    (tmp / "ws" / "gate-scans.json").write_text('["payments-gateway-3"]')
+    call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway", "as_of": "2026-10-15"})
+    st, r, _ = call(s, "GET", "/api/progress?asset=Payments%20gateway&target=2027-06-30")
+    assert st == 200 and r["dates"] == ["2026-06-30", "2026-09-30"]
+    v = r["view"]
+    assert [x["scan"] for x in v["scans"]] == ["payments-gateway-1", "payments-gateway-2"]
+    step = v["steps"][0]
+    assert sorted(x["id"] for x in step["fixed"]) == sorted(i["id"] for i in gone if i["quantum_status"] != "resistant")
+    assert step["new"] == []
+    urgent = sum(1 for i in gone if i["band"] in ("Critical", "High") and i["quantum_status"] != "resistant")
+    assert v["projection"]["urgent_start"] - v["projection"]["urgent_now"] == urgent > 0
+    assert v["projection"]["target"] == "2027-06-30" and v["projection"]["on_track"] in (True, False)
+    assert call(s, "GET", "/api/progress?asset=Payments%20gateway&target=soon")[0] == 400
