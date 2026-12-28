@@ -449,3 +449,20 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
 .signer-list li svg { flex: 0 0 13px; margin-top: 3px; }
 .signoff .link-button { display: inline-flex; align-items: center; gap: 5px; }
 @media (max-width: 560px) { .live-table.draft-items .live-row { grid-template-columns: minmax(0, 1fr); } .live-table.draft-items .live-row.head { display: none; } }
+
+/* CI gate */
+.gate-presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px; margin-bottom: 12px; }
+.gate-presets .draft-row { grid-template-columns: minmax(0, 1fr); }
+.gate-presets .draft-row > span { grid-column: 1; grid-row: auto; justify-self: stretch; }
+.gate-presets .draft-row code { overflow-wrap: anywhere; }
+.gate-result { margin-top: 16px; }
+.gate-verdict { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid; margin-bottom: 12px; }
+.gate-verdict.pass { border-color: var(--acid); color: var(--acid); }
+.gate-verdict.fail { border-color: var(--critical); color: var(--critical); }
+.gate-verdict strong { display: block; font-size: 18px; color: var(--paper); }
+.gate-verdict small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.gate-verdict svg { flex: 0 0 22px; }
+.gate-result code { overflow-wrap: anywhere; }
+.live-table.gate-items .live-row { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.live-table.gate-items .live-row > div { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.live-table.gate-items code { overflow-wrap: anywhere; font-size: 12px; color: var(--muted); }

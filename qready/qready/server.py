@@ -566,6 +566,32 @@ class Workspace:
                 "note": "A readiness check on this evidence, not an assessment: only an assessor and a panel award "
                         "a level (QRbD 4.1.1)."}
 
+    # ---- CI gate ----
+    def gate(self, body: dict) -> dict:
+        """Q-Agile: `qr gate` between two versions of one product. Scans the baseline folder and the
+        candidate folder as the same asset, then applies the default gate policy: fail on new Critical or
+        High quantum-vulnerable uses, and on any post-quantum use removed (a rollback). Also returns the
+        SARIF a pull request would show."""
+        from . import gate as ci_gate
+        from .progress import _diff
+        names = [body.get("baseline"), body.get("candidate")]
+        if not all(isinstance(n, str) and n.strip() for n in names) or names[0] == names[1]:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "baseline and candidate: two different folders inside the scan root")
+        # one product, two versions: name it by what the folder names share (web-edge, web-edge-fixed)
+        shared = os.path.commonprefix([names[0].split("-"), names[1].split("-")])
+        asset = f"Albion {' '.join(shared) if shared else names[0].replace('-', ' ')} (fictional)"
+        made = [self.scan({"path": n, "asset": asset, "exposure": "external", "impact": 4}) for n in names]
+        trusted = evidence.public_raw(evidence.load_or_create_key(self.key)[0])
+        base, cur = (certify.Bundle(self.bundle_dir(m["id"]), trusted) for m in made)
+        policy = dict(ci_gate.DEFAULT_POLICY)
+        result = ci_gate.evaluate(cur, base, policy, date.today())
+        # what the change removed, by the gate's own matching (test code ignored, as the policy says)
+        keep = lambda fs: [f for f in fs if not (policy["ignore_tests"] and f.in_tests)]  # noqa: E731
+        fixed = [f for f in _diff(keep(base.live), keep(cur.live))["fixed"] if f.quantum_status != "resistant"]
+        return {"result": result, "summary": ci_gate.summary_lines(result), "baseline_scan": made[0]["id"],
+                "vulnerable_removed": [{"algorithm": f.label, "band": f.band, "path": f.path, "line": f.line} for f in fixed],
+                "candidate_scan": made[1]["id"], "sarif": ci_gate.sarif(cur, result)}
+
     # ---- Q-Device ----
     UPDATE_SUFFIXES = (".zip", ".img", ".bin", ".fw", ".hex")
 
@@ -797,6 +823,8 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                         return self._json(HTTPStatus.CREATED, ws.draft_apply(p[1]))
                 if method == "POST" and p == ["assess"]:
                     return self._json(HTTPStatus.OK, ws.assess(self._body()))
+                if method == "POST" and p == ["gate"]:
+                    return self._json(HTTPStatus.OK, ws.gate(self._body()))
                 if method == "POST" and p == ["device"]:
                     return self._json(HTTPStatus.CREATED, ws.device(self._body()))
                 if method == "GET" and p == ["lab"]:

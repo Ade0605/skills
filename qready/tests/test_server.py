@@ -488,3 +488,29 @@ def test_signed_review_draft_with_two_person_rule(srv):
                                         "data_classes": [{"name": "d", "secrecy_years": 10}]})[1]
     signed = next(c for c in r["checks"] if c["id"] == "review-signed")
     assert signed["met"] and "two-person 1/1" in signed["detail"]
+
+
+def test_gate_between_two_versions(tmp_path):
+    tls = Path(__file__).resolve().parents[1] / "examples" / "tls"
+    root = tmp_path / "estate"
+    for name, src in (("web-edge", "edge"), ("web-edge-fixed", "edge-fixed"), ("web-edge-rollback", "edge-rollback")):
+        shutil.copytree(tls / src, root / name)
+    s = server.make_server(tmp_path / "ws", root, 0)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    try:
+        st, g, _ = call(s, "POST", "/api/gate", {"baseline": "web-edge", "candidate": "web-edge-fixed"})
+        assert st == 200, g
+        assert g["result"]["passed"] and g["summary"][0].startswith("PASS") and g["result"]["new"] == []
+        assert sorted(x["algorithm"] for x in g["vulnerable_removed"]) == ["RC4", "RSA key exchange", "RSA key exchange", "RSA key exchange", "Triple DES"]
+        st, g, _ = call(s, "POST", "/api/gate", {"baseline": "web-edge-fixed", "candidate": "web-edge-rollback"})
+        r = g["result"]
+        assert not r["passed"] and len(r["new"]) == 1 and r["asset"] == "Albion web edge (fictional)"
+        assert sorted((v["why"], v["algorithm"]) for v in r["violations"]) == [("new", "X25519"), ("post-quantum use removed", "X25519MLKEM768")]
+        assert g["sarif"]["version"] == "2.1.0" and g["sarif"]["runs"][0]["properties"]["passed"] is False
+        st, g, _ = call(s, "POST", "/api/gate", {"baseline": "web-edge-fixed", "candidate": "web-edge"})
+        assert not g["result"]["passed"] and {v["why"] for v in g["result"]["violations"]} == {"new"}
+        assert call(s, "POST", "/api/gate", {"baseline": "web-edge", "candidate": "web-edge"})[0] == 400
+        assert call(s, "POST", "/api/gate", {"baseline": "../x", "candidate": "web-edge"})[0] == 403
+    finally:
+        s.shutdown()
+        s.server_close()

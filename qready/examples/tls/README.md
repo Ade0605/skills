@@ -2,7 +2,9 @@
 
 Configuration for the fictional Harbour Gateway edge: an nginx front end, an Apache partner
 portal and an HAProxy load balancer. `edge/` is the configuration as found; `edge-fixed/` is the
-same after the changes the findings ask for.
+same after the changes the findings ask for. `edge-rollback/` is `edge-fixed/` after a later change
+that drops the hybrid group from nginx to get an old health check connecting again: the CI gate
+(`qr gate`, baseline `edge-fixed`) fails it for the post-quantum use removed and the new X25519.
 
 ```bash
 qr scan examples/tls/edge --asset "Harbour Gateway edge (fictional)" --exposure external --out edge-scan

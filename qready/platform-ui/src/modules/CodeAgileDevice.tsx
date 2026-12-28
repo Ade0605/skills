@@ -6,6 +6,7 @@ import { useDemo } from '../DemoContext'
 import { LiveLab, REFERENCE_LAB, useEngine, type LabRun } from '../engine'
 import { LiveCode } from '../code-live'
 import { LiveDevice } from '../device-live'
+import { LiveGate } from '../gate-live'
 import { saveFile } from '../save'
 import { Badge, Button, Metric, Panel, ProgressBar, SectionHeading } from '../components/common'
 
@@ -120,6 +121,7 @@ export function Agile() {
     {running && <ProgressBar value={testProgress} label="Running handshake, MTU, certificate, fallback and rollback assertions"/>}
     <div className="metrics-row"><Metric label="MEDIAN HANDSHAKE" value={`${current.ms.toFixed(2)} ms`} detail={current.source}/><Metric label="CLIENTHELLO" value={`${current.hello.toLocaleString('en-GB')} B`} detail={`Server sent ${current.server.toLocaleString('en-GB')} B`}/><Metric label="COMPATIBILITY" value={`${current.success}%`} detail="72 synthetic client paths"/><Metric label="SILENT FALLBACK" value={current.fallback} detail="Policy assertion"/></div>
     {engine && <LiveLab health={engine} onResult={onLive}/>}
+    {engine && <LiveGate health={engine}/>}
     <div className="dashboard-grid">
       <Panel title="Handshake comparison" eyebrow="MEDIAN HANDSHAKE, MILLISECONDS · LOOPBACK, COMPUTING COST ONLY" className="span-2"><div className="chart-box"><ResponsiveContainer width="100%" height="100%"><BarChart data={comparison} margin={{ top: 20, right: 20, left: -10, bottom: 0 }}><CartesianGrid stroke="#294037" vertical={false}/><XAxis dataKey="name" stroke="#8da399" tickLine={false}/><YAxis stroke="#8da399" tickLine={false}/><Tooltip contentStyle={{ background: '#13261f', border: '1px solid #355044', color: '#f2ecdc' }}/><Bar dataKey="latency" radius={[3, 3, 0, 0]}>{comparison.map((entry) => <Cell key={entry.name} fill={entry.fill}/>)}</Bar></BarChart></ResponsiveContainer></div></Panel>
       <Panel title="Migration gates" eyebrow="CLOSURE CRITERIA"><div className="gate-list">{[['Negotiated group matches policy', state.labValidated], ['No silent weaker fallback', state.labValidated], ['Legacy client failure documented', state.labValidated], ['Rollback path rehearsed', state.rollbackTested]].map(([label, done]) => <div key={String(label)} className={done ? 'gate done' : 'gate'}>{done ? <CheckCircle2 size={17}/> : <CircleAlert size={17}/>}<span>{label}</span><Badge tone={done ? 'good' : 'warn'}>{done ? 'CLOSED' : 'OPEN'}</Badge></div>)}</div><Button variant="secondary" onClick={rollback} disabled={!state.labValidated}><RotateCcw size={16}/>Rehearse rollback</Button></Panel>
