@@ -3279,7 +3279,7 @@ ctn_waterfront: { mult: 1.3, rent: 40000, rules: 42 }, ctn_citybowl: { mult: 1.2
         { theme: 'Opening parade', head: 'The Marina Masquerade Troupe', support: ['Ebute Brass Band'] },
         { theme: 'Heritage day', head: 'The Old Lagos Costume Guild', support: ['Isale Eko drummers', 'Brazilian Quarter dancers'] },
         { theme: 'Carnival of colours', head: 'Feathers of Eko', support: ['Lagoon Samba Collective'] },
-        { theme: 'Grand finale: the troupes compete', head: 'All twelve troupes', support: ['the judges pick the champion troupe'] }
+        { theme: 'Grand finale: the troupes compete', head: 'All twelve troupes', support: ['the judges picking the champion troupe'] }
       ],
       tickets: [
         { key: 'seat', label: 'Grandstand seat', cost: 4000, fx: { fun: 40, social: 20, stress: -8 } },
@@ -3357,7 +3357,7 @@ ctn_waterfront: { mult: 1.3, rent: 40000, rules: 42 }, ctn_citybowl: { mult: 1.2
       blurb: 'Three days at the Centre for National Culture: kente weavers from Bonwire, wood carvers, adinkra stampers and drummers.',
       programme: [
         { theme: 'Weavers\' day', head: 'The master weavers of Bonwire', support: ['looms set up in the courtyard'] },
-        { theme: 'Carvers and stampers', head: 'Wood carvers and adinkra printers', support: ['make your own adinkra cloth'] },
+        { theme: 'Carvers and stampers', head: 'Wood carvers and adinkra printers', support: ['a make-your-own adinkra cloth table'] },
         { theme: 'Drumming finale', head: 'The Ashanti talking drum ensemble', support: ['a kente fashion parade'] }
       ],
       tickets: [
