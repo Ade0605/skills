@@ -574,15 +574,13 @@ class Workspace:
             return set()
 
     # ---- Q-Sentinel: NIST IR 8547 impact ----
-    def timeline(self) -> dict:
-        """Every quantum-vulnerable public-key use in the latest scan of each asset, with when IR 8547
-        deprecates and disallows it (timeline.py). The latest: newest as-of date, then scan number, then
-        review. Scans the CI gate made of proposed changes are not the estate, and are left out."""
-        from . import timeline as tl
-        best: dict[str, dict] = {}
+    def estate(self) -> list[dict]:
+        """The latest scan of each asset: newest as-of date, then scan number, then review. Scans the CI
+        gate made of proposed changes are not the estate, and are left out."""
         def order(s):  # as-of date, then scan number (name-N), then review (-rN), all as numbers
             m = re.search(r"-(\d+)(?:-r(\d+))?$", s["id"])
             return (s["as_of"] or "", int(m.group(1)) if m else 0, int(m.group(2) or 0) if m else 0)
+        best: dict[str, dict] = {}
         skip = self.gate_scans()
         for s in self.list():
             if s["id"] in skip:
@@ -590,9 +588,72 @@ class Workspace:
             b = best.get(s["asset"])
             if b is None or order(s) > order(b):
                 best[s["asset"]] = s
-        scans = [(s["id"], s["asset"], [f for f in self.findings(self.bundle_dir(s["id"])) if not f.dismissed])
-                 for s in sorted(best.values(), key=lambda s: s["asset"] or "")]
-        return dict(tl.impact(scans), scans=[{"id": s["id"], "asset": s["asset"], "as_of": s["as_of"]} for s in best.values()])
+        return sorted(best.values(), key=lambda s: s["asset"] or "")
+
+    def timeline(self) -> dict:
+        """Every quantum-vulnerable public-key use in the latest scan of each asset (estate()), with when
+        IR 8547 deprecates and disallows it (timeline.py)."""
+        from . import timeline as tl
+        best = self.estate()
+        scans = [(s["id"], s["asset"], [f for f in self.findings(self.bundle_dir(s["id"])) if not f.dismissed]) for s in best]
+        return dict(tl.impact(scans), scans=[{"id": s["id"], "asset": s["asset"], "as_of": s["as_of"]} for s in best])
+
+    # ---- Q-Proof: signed evidence pack ----
+    PACK_TYPE = "qready-evidence-pack"
+    PACK_LIMITS = ["Lists signed scans and what they found; it is not a certificate and awards no level (QRbD 4.1.1).",
+                   "Covers only the scans listed: not a statement about anything they did not scan.",
+                   "Signed with this workspace's collector key: it shows who made it and that it is unchanged, "
+                   "not that the scans are complete.",
+                   "Not a legal or regulatory compliance opinion."]
+
+    def _manifest_sha384(self, scan_id: str) -> str:
+        return hashlib.sha384((self.bundle_dir(scan_id) / evidence.MANIFEST).read_bytes()).hexdigest()
+
+    def pack(self, body: dict) -> dict:
+        """A signed evidence pack: the latest scan of each asset, with its manifest hash, signature check,
+        findings and review state, and the NIST IR 8547 counts, signed with ML-DSA-65 by the collector key."""
+        purpose = body.get("purpose") or ""
+        if not isinstance(purpose, str) or len(purpose) > 120 or any(ord(c) < 32 for c in purpose):
+            raise ApiError(HTTPStatus.BAD_REQUEST, "purpose: up to 120 characters of plain text")
+        best = self.estate()
+        if not best:
+            raise ApiError(HTTPStatus.CONFLICT, "no signed scans in this workspace yet")
+        t = self.timeline()
+        scans = [{"id": s["id"], "asset": s["asset"], "as_of": s["as_of"], "bundle_id": s["bundle_id"],
+                  "manifest_sha384": self._manifest_sha384(s["id"]), "collector_key_id": s["key_id"],
+                  "signature_verified": s["verified"], "open_findings": s["findings"], "vulnerable_or_unknown": s["vulnerable"],
+                  "bands": s["bands"], "review": {k: (s["review"] or {}).get(k) for k in ("reviewed", "total", "signed")} if s["review"] else None}
+                 for s in best]
+        payload = {"type": self.PACK_TYPE, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                   "purpose": " ".join(purpose.split()) or None, "scans": scans,
+                   "ir8547": {"source": t["source"], **t["totals"]}, "limitations": self.PACK_LIMITS}
+        key, _ = evidence.load_or_create_key(self.key)
+        return certify.sign_doc(payload, key, "collector")
+
+    def pack_verify(self, body: dict) -> dict:
+        """Check a pack: its signature against this workspace's collector key, then each scan it lists
+        against the scan held here (same manifest bytes, still verifies)."""
+        doc = body.get("pack")
+        if not isinstance(doc, dict) or not isinstance(doc.get("payload"), dict) or doc["payload"].get("type") != self.PACK_TYPE:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "pack: a Q-Proof evidence pack (JSON)")
+        trusted = evidence.public_raw(evidence.load_or_create_key(self.key)[0])
+        problems = certify.verify_doc(doc, trusted_pub=trusted, role="collector")
+        scans = []
+        for s in doc["payload"].get("scans") or []:
+            sid = s.get("id") if isinstance(s, dict) else None
+            try:
+                here = self._manifest_sha384(sid) if isinstance(sid, str) else None
+            except (ApiError, OSError):
+                here = None
+            if here is None:
+                state = "not held on this server"
+            elif here != s.get("manifest_sha384"):
+                state = "differs from the scan held here"
+            else:
+                state = "matches" if not evidence.verify_bundle(self.bundle_dir(sid), trusted) else "held here, but no longer verifies"
+            scans.append({"id": sid, "asset": s.get("asset") if isinstance(s, dict) else None, "state": state})
+        return {"signature_ok": not problems, "problems": problems, "key_id": evidence.key_id(trusted), "scans": scans,
+                "ok": not problems and all(x["state"] == "matches" for x in scans)}
 
     # ---- CI gate ----
     def gate(self, body: dict) -> dict:
@@ -854,6 +915,10 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                         return self._json(HTTPStatus.CREATED, ws.draft_apply(p[1]))
                 if method == "POST" and p == ["assess"]:
                     return self._json(HTTPStatus.OK, ws.assess(self._body()))
+                if method == "POST" and p == ["pack"]:
+                    return self._json(HTTPStatus.CREATED, ws.pack(self._body()))
+                if method == "POST" and p == ["pack", "verify"]:
+                    return self._json(HTTPStatus.OK, ws.pack_verify(self._body(write=False)))
                 if method == "GET" and p == ["timeline"]:
                     return self._json(HTTPStatus.OK, ws.timeline())
                 if method == "POST" and p == ["gate"]:

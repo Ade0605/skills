@@ -1,6 +1,7 @@
 """Q-Platform API (qr serve): the console and JSON API over the Q-Ready engine, and its safety rules."""
 
 import http.client
+import hashlib
 import json
 import re
 import shutil
@@ -536,3 +537,42 @@ def test_timeline_uses_the_latest_scan_of_each_asset(srv):
     rev = call(s, "POST", f"/api/scans/{made['id']}/review", {"reviewer": "A", "decisions": [{"id": rsa3072, "decision": "false-positive"}]})[1]
     t2 = call(s, "GET", "/api/timeline")[1]
     assert [x["id"] for x in t2["scans"]] == [rev["id"]] and t2["totals"]["all"] == n - 1
+
+
+def test_signed_evidence_pack(srv, tmp_path):
+    import copy
+    s, tmp = srv
+    assert call(s, "POST", "/api/pack", {})[0] == 409  # nothing scanned yet
+    made = call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway"})[1]
+    assert call(s, "POST", "/api/pack", {"purpose": "x" * 121})[0] == 400
+    st, pack, _ = call(s, "POST", "/api/pack", {"purpose": "Board  review"})
+    assert st == 201 and pack["signature"]["alg"] == "ML-DSA-65" and pack["signature"]["role"] == "collector"
+    p = pack["payload"]
+    assert p["type"] == "qready-evidence-pack" and p["purpose"] == "Board review"
+    assert [x["id"] for x in p["scans"]] == [made["id"]] and p["scans"][0]["signature_verified"] is True
+    manifest = (tmp / "ws" / "scans" / made["id"] / "manifest.json").read_bytes()
+    assert p["scans"][0]["manifest_sha384"] == hashlib.sha384(manifest).hexdigest()
+    assert p["ir8547"]["all"] == call(s, "GET", "/api/timeline")[1]["totals"]["all"]
+    assert any("awards no level" in x for x in p["limitations"])
+
+    v = call(s, "POST", "/api/pack/verify", {"pack": pack})[1]
+    assert v["ok"] and v["signature_ok"] and v["scans"] == [{"id": made["id"], "asset": "Payments gateway", "state": "matches"}]
+
+    # any edit to the signed content is refused
+    bad = copy.deepcopy(pack)
+    bad["payload"]["scans"][0]["vulnerable_or_unknown"] = 0
+    v = call(s, "POST", "/api/pack/verify", {"pack": bad})[1]
+    assert not v["ok"] and v["problems"] == ["signature does not verify"]
+
+    # a pack signed by another key, even one that names itself, is refused
+    from qready import certify, evidence
+    other, _ = evidence.load_or_create_key(tmp_path / "other.key")
+    forged = certify.sign_doc(pack["payload"], other, "collector")
+    v = call(s, "POST", "/api/pack/verify", {"pack": forged})[1]
+    assert not v["ok"] and not v["signature_ok"]
+
+    # a scan changed after the pack was made shows up
+    (tmp / "ws" / "scans" / made["id"] / "manifest.json").write_bytes(manifest + b" ")
+    v = call(s, "POST", "/api/pack/verify", {"pack": pack})[1]
+    assert v["signature_ok"] and not v["ok"] and v["scans"][0]["state"] == "differs from the scan held here"
+    assert call(s, "POST", "/api/pack/verify", {"pack": {"payload": {"type": "other"}}})[0] == 400

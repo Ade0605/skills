@@ -476,3 +476,13 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
 .queue-p { display: flex; align-items: center; gap: 8px; }
 @media (max-width: 600px) { .scenario-pick .scenario-chip { padding: 8px; } .scenario-pick .scenario-chip small { font-size: 11px; } }
 .queue-items .live-row > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .queue-items code { overflow-wrap: anywhere; }
+.pack-form { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; margin: 12px 0; }
+.pack-items .live-row { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 0.7fr); }
+.pack-items .live-row > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pack-items code { overflow-wrap: anywhere; }
+.pack-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.pack-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; }
+.pack-upload input { max-width: 100%; }
+.pack-verdict { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; padding: 10px 12px; border: 1px solid currentColor; border-radius: 8px; }
+.pack-verdict span { color: var(--text, #f2ecdc); font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .pack-form { grid-template-columns: 1fr; } .pack-items .live-row { grid-template-columns: 1fr; } }
