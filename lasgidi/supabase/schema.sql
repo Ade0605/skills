@@ -104,6 +104,21 @@ drop policy if exists msgs_read on public.msgs;
 create policy msgs_read on public.msgs for select using (
   at > now() - interval '10 minutes' and (topic <> 'chat' or sender = auth.uid() or recipient = auth.uid()));
 
+-- The database, not the sender, stamps every message: the time is always now (a message dated in the future would stay
+-- on everyone's screen and never be cleaned up) and the sender is always you. And one device sends at most 20 messages
+-- in 10 seconds: a duel sends its score once a second at most, so real play never comes near it, but a flood stops.
+create index if not exists msgs_sender_at on public.msgs (sender, at);
+create or replace function public.msgs_guard() returns trigger language plpgsql security definer set search_path = public as
+$$ begin
+  new.at := now(); new.sender := auth.uid();
+  if (select count(*) from public.msgs where sender = new.sender and at > now() - interval '10 seconds') >= 20 then
+    raise exception 'Too many messages: wait a few seconds' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+drop trigger if exists msgs_guard on public.msgs;
+create trigger msgs_guard before insert on public.msgs for each row execute function public.msgs_guard();
+
 -- Realtime: live updates for docs and msgs (presence uses a Realtime channel and needs no table).
 do $$ begin
   begin alter publication supabase_realtime add table public.docs; exception when others then null; end;
