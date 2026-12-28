@@ -9,6 +9,31 @@
   var S = null;
 
   /* ---------- storage (best effort) ---------- */
+  // Save codes to move a life between phones. A long life's plain code can pass 100,000 characters, more than a chat
+  // app will send in one message, so the code shown and copied is squeezed (about a quarter of the size) where the
+  // browser can do it: "LSZ1." + base64 of the deflated plain code. The plain code keeps its own checksum inside.
+  // Copying must happen straight from the tap (Safari), so the squeezed code is made ahead, when the Save box shows.
+  var shortCodes = { plain: '', code: '' };
+  function shareCode() { var plain = L.serialize(S); return shortCodes.plain === plain ? shortCodes.code : plain; }
+  function bytesToB64(u8) { var bin = ''; for (var i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(bin); }
+  function prepareShortCode(done) {
+    if (!S || typeof CompressionStream === 'undefined') return;
+    var plain = L.serialize(S); if (shortCodes.plain === plain) { if (done) done(shortCodes.code); return; }
+    try {
+      new Response(new Blob([plain]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer().then(function (buf) {
+        var code = 'LSZ1.' + bytesToB64(new Uint8Array(buf));
+        if (code.length >= plain.length) code = plain;
+        shortCodes = { plain: plain, code: code }; if (done) done(code);
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function unpackCode(code) {
+    if (!/^LSZ1\./.test(code)) return Promise.resolve(code);
+    if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('This browser is too old to read this save code. Update it, or open the game in Chrome, then paste the code again.'));
+    var bin = atob(code.slice(5)), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  }
+
   // Two slots: your life, and this week's Lagos. They never overwrite each other.
   function save() {
     if (!S) return;
@@ -801,12 +826,17 @@
     }
     rendering = 0;
     compactStrip();
-    modalFocus();
+    modalFocus(); fillShortCode();
   }
   // Pop-ups (life events, cards, confirmations) are aria-modal. When one opens, focus moves onto its sheet, so a screen
   // reader reads the title and story first and a stray Enter cannot pick an option; Tab then cycles inside the topmost one.
   function topModal() { var m = document.querySelectorAll('[aria-modal="true"]'); for (var i = m.length - 1; i >= 0; i--) if (m[i].getClientRects().length) return m[i]; return null; }
   function modalTabbables(m) { return [].slice.call(m.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(function (el) { return el.getClientRects().length; }); }
+  // The Save box and Sign out copy the short code: make it now, then put it in the box.
+  function fillShortCode() {
+    if (!document.getElementById('save-code') && !document.getElementById('sign-out')) return;
+    prepareShortCode(function (c) { var b = document.getElementById('save-code'); if (b && b.value !== c) b.value = c; });
+  }
   function modalFocus() {
     var m = topModal(); if (!m || m.contains(document.activeElement)) return;
     var t = m.querySelector('.sheet') || m; if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
@@ -5688,7 +5718,7 @@
     T.settings += '<div class="section"><h3>Save</h3><p class="note">The game saves in this browser. Copy the save code to move to another device.</p>' +
       '<div class="inline"><button class="btn sm" id="copy-save" data-copy="1">Copy save code</button>' + (navigator.share ? '<button class="btn sm ghost" id="share-save" data-sharesave="1">📤 Share code</button>' : '') + '<button class="btn sm ghost" id="new-game" data-new="1">New life</button></div>' +
       '<div class="signout-row"><span>Signed in as <b>' + esc(S.name || 'you') + '</b> on this device</span><button type="button" class="link-btn signout" id="sign-out" data-signout="1">' + (ui.confirmSignout ? 'Tap again to sign out' : 'Sign out') + '</button></div>' +
-      '<textarea id="save-code" readonly rows="3" style="width:100%" aria-label="Save code">' + esc(L.serialize(S)) + '</textarea>' +
+      '<textarea id="save-code" readonly rows="3" style="width:100%" aria-label="Save code">' + esc(shareCode()) + '</textarea>' +
       (ui.flash ? '<p class="note">' + esc(ui.flash) + '</p>' : '') + '</div>' +
       '<div class="section"><h3>Keyboard</h3><p class="note">Number keys switch tabs in the order shown (1 is Do). A runs the top suggestion. Tab and Enter work everywhere, including the map.</p></div>';    // The dream card, your start and what you owe, and today's hustle lead the Goals tab.
     var dreamPct = Math.round((gp.parts.reduce(function (a, p) { return a + p.value; }, 0) / Math.max(1, gp.parts.length)) * 100), O = D.ORIGINS[S.origin];
@@ -7024,13 +7054,19 @@
       return; // the life starts at the top, not where the sign-up page was scrolled
     }
     if (ds.import) {
-      var importFail = function (err) { ui.importMsg = /Lasgidi save code/.test(err && err.message || '') ? err.message : 'That code looks cut off or changed. Copy the whole code again and paste it here.'; render(); };
+      var importFail = function (err) { ui.importMsg = /Lasgidi save code|^This browser/.test(err && err.message || '') ? err.message : 'That code looks cut off or changed. Copy the whole code again and paste it here.'; render(); };
       try {
         // A code sent through a chat app can arrive in quotes, after a message, or with invisible spaces: take the code out of it.
         var rawCode = String(document.getElementById('import-code').value || '').replace(/[\s\u00a0\u200b-\u200f\u2060\ufeff]+/g, '');
-        var found = rawCode.match(/LSG\d+\.[A-Za-z0-9+\/=_-]+\.[A-Za-z0-9]+/);
-        if (!found && /LSG\d+\./.test(rawCode)) throw new Error('cut off'); // it starts like a code but the end is missing
-        var r = L.deserialize(found ? found[0] : rawCode);
+        var found = rawCode.match(/LSG\d+\.[A-Za-z0-9+\/=_-]+\.[A-Za-z0-9]+/) || rawCode.match(/LSZ1\.[A-Za-z0-9+\/]+=*/);
+        if (!found && /LS[GZ]\d+\./.test(rawCode)) throw new Error('cut off'); // it starts like a code but the end is missing
+        var ib0 = t;
+        unpackCode(found ? found[0] : rawCode).then(function (plainCode) { try { checkImport(L.deserialize(plainCode), ib0); } catch (e1) { importFail(e1); } }, importFail);
+      } catch (err) { importFail(err); }
+      return;
+    }
+    function checkImport(r, t) {
+      try {
         // Checking the code replays the whole life, which takes a few seconds on a cheap phone for a long life: say so first,
         // and let the screen show it before the check starts, so the game never looks frozen.
         var ib = t; ib.disabled = true; ib.setAttribute('aria-busy', 'true'); ib.textContent = 'Checking your save code… a long life can take a minute';
@@ -7616,7 +7652,7 @@
     if (ds.welcomego) { ui.welcome = false; ui.confirmSignout = false; ui.flash = ''; render(); return; }
     if (ds.signout) {
       if (!ui.confirmSignout) {
-        ui.confirmSignout = true; var codeSO = L.serialize(S);
+        ui.confirmSignout = true; var codeSO = shareCode();
         try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(codeSO).catch(function () {}); } catch (e) {}
         ui.flash = 'Your save code is copied' + (ui.welcome ? '' : ' (it is also in the box above)') + '. Keep it safe, for example in your notes. Tap again to remove this life from this device; paste the code on the start screen to carry on.';
         render(); return;
@@ -7626,7 +7662,7 @@
       location.reload(); return;
     }
     if (ds.copy) {
-      var code = L.serialize(S), box = document.getElementById('save-code');
+      var code = shareCode(), box = document.getElementById('save-code');
       var done = function (m) { ui.flash = m; render(); };
       // No clipboard access (some in-app browsers, frames, plain http): select the code, try the older copy command, and say what happened.
       var fallback = function () {
@@ -7639,7 +7675,7 @@
       return;
     }
     if (ds.sharesave) {
-      var scode = L.serialize(S);
+      var scode = shareCode();
       try { navigator.share({ title: 'My Lasgidi save', text: 'My Lasgidi save. To carry on: open ' + SITE_URL + ', tap "Continue from a save code" and paste this whole message.\n\n' + scode }).catch(function () {}); } catch (err) { ui.flash = 'Sharing is not available here: use Copy save code.'; render(); }
       return;
     }
