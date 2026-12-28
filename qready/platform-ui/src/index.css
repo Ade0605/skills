@@ -391,3 +391,11 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
 .supply-actions strong { display: block; color: var(--paper); }
 .level-cell small { display: block; color: var(--muted); font-size: 11px; }
 .warn-text { color: var(--gold); }
+
+/* Q-Device live */
+.device-bins { margin: 0 0 12px; padding-left: 18px; color: var(--paper-muted); font-size: 13px; }
+.device-bins code { overflow-wrap: anywhere; }
+.device-order { margin: 0 0 8px; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; color: var(--paper-muted); font-size: 13px; }
+.device-order strong { color: var(--paper); }
+.device-order small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.device-sig p code { overflow-wrap: anywhere; }

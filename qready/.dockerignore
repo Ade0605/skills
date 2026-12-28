@@ -5,6 +5,7 @@
 *.egg-info
 build
 examples/firmware
+!examples/firmware/build_image.py
 examples/demo-page
 examples/qrbd
 !examples/qrbd/albion

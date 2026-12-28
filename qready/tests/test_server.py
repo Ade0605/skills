@@ -316,3 +316,40 @@ def test_supply_needs_a_verified_register(tmp_path):
     reg.write_text(reg.read_text().replace('"level": 1', '"level": 3', 1))
     with pytest.raises(ValueError, match="does not verify"):
         server.make_server(tmp_path / "ws2", tmp_path / "estate", 0, supply_dir=bad)
+
+
+def test_device_scan_and_update_signature(tmp_path):
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples" / "firmware"))
+    from build_image import build
+    root = tmp_path / "estate"
+    build(root / "rc7-firmware")
+    (root / "app").mkdir()
+    (root / "app" / "a.py").write_text("from cryptography.hazmat.primitives.asymmetric import rsa\n")
+    s = server.make_server(tmp_path / "ws", root, 0)
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    try:
+        st, dev, _ = call(s, "POST", "/api/device", {"path": "rc7-firmware"})
+        assert st == 201, dev
+        assert dev["verified"] is True and dev["asset_profile"]["component_kind"] == "firmware"
+        assert dev["binaries"] and dev["binaries"][0]["path"].endswith(".zip") and dev["binaries"][0]["unpacked"] >= 3
+        streams = [(i["label"], i["stream"]) for i in dev["plan"]]
+        assert streams[0][1] == "rotate-key"  # the baked-in device key: rotate first
+        assert ("RSA-2048", "trust-anchor") in streams  # the update-signing key
+        fw = [i for i in dev["plan"] if i["stream"] == "firmware"]
+        assert fw and all("RSA-2048 (trust anchor)" in i["needs"] for i in fw)  # every firmware change waits for it
+        [sig] = dev["update_signing"]
+        assert sig["file"].endswith(".zip") and len(sig["sha384"]) == 96
+        assert sig["algorithm"] == "ML-DSA-65" and sig["signature_bytes"] == 3309 and sig["public_key_bytes"] == 1952
+        assert sig["verified"] is True and sig["changed_rejected"] is True
+        assert sig["rsa2048"]["signature_bytes"] == 256
+        # the update-signing key is kept, so its id is stable across runs
+        st, dev2, _ = call(s, "POST", "/api/device", {"path": "rc7-firmware"})
+        assert dev2["update_key_id"] == dev["update_key_id"] and dev2["id"] != dev["id"]
+        st, plain, _ = call(s, "POST", "/api/device", {"path": "app"})
+        assert st == 201 and plain["update_signing"] == []
+        assert call(s, "POST", "/api/device", {"path": "../etc"})[0] == 403
+        assert call(s, "POST", "/api/device", {})[0] == 400
+    finally:
+        s.shutdown()
+        s.server_close()

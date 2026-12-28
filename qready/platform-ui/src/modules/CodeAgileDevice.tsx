@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { useDemo } from '../DemoContext'
 import { LiveLab, REFERENCE_LAB, useEngine, type LabRun } from '../engine'
 import { LiveCode } from '../code-live'
+import { LiveDevice } from '../device-live'
 import { saveFile } from '../save'
 import { Badge, Button, Metric, Panel, ProgressBar, SectionHeading } from '../components/common'
 
@@ -134,6 +135,7 @@ async function sha256(text: string) {
 }
 
 export function Device() {
+  const engine = useEngine()
   const { state, update } = useDemo()
   const [version, setVersion] = useState('firmware-2.4.1')
   const [hash, setHash] = useState('')
@@ -160,6 +162,7 @@ export function Device() {
       ].map(([title, detail, done], i) => <div className={done ? 'trust-step done' : 'trust-step'} key={String(title)}><span className="trust-index">{done ? <Check size={15}/> : i + 1}</span><div><strong>{title}</strong><small>{detail}</small></div><Badge tone={done ? 'good' : 'neutral'}>{done ? 'VERIFIED' : 'PENDING'}</Badge></div>)}</div></Panel>
     </div>
     <div className="metrics-row"><Metric label="DEVICE LIFETIME" value="15 years" detail="Synthetic OT planning input"/><Metric label="BOOT POLICY" value="v3.2" detail="Versioned evidence"/><Metric label="FIRMWARE PROFILE" value="ML-DSA-65" detail="Represented, not executed"/><Metric label="TRUST CHAIN" value={state.deviceVerified ? '5/5' : '1/5'} detail="Verified demo gates"/></div>
+    {engine && <LiveDevice health={engine}/>}
     <div className="proof-strip"><ShieldCheck size={20}/><div><strong>No false cryptographic claim</strong><span>This browser demo proves workflow and SHA-256 integrity binding. Production firmware requires vetted ML-DSA implementations, real hardware and measured boot attestation.</span></div><Badge tone="info">HONEST LAB BOUNDARY</Badge></div>
   </div>
 }

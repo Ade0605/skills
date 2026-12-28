@@ -26,6 +26,7 @@ paths. It still needs HTTPS in front of it, which every container host provides.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import csv
 import io
 import json
@@ -333,6 +334,56 @@ class Workspace:
             raise ApiError(HTTPStatus.BAD_REQUEST, " ".join(self._tidy(buf_err.getvalue())) or "review failed")
         return dict(self.summary(out), log=self._tidy(buf_out.getvalue()))
 
+    # ---- Q-Device ----
+    UPDATE_SUFFIXES = (".zip", ".img", ".bin", ".fw", ".hex")
+
+    def device(self, body: dict) -> dict:
+        """Q-Device: scan a firmware folder as firmware, then sign each update file in it with a real
+        ML-DSA-65 update-signing key and check the signature, next to RSA-2048 for size.
+
+        The signature is over a small update manifest (file name, size, SHA-384), the way update
+        systems sign a manifest rather than the whole image. It shows the post-quantum signature is
+        made and checked for real; a device can only check it once its bootloader trusts the key."""
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import padding, rsa
+
+        rel = body.get("path")
+        if not isinstance(rel, str) or not rel.strip():
+            raise ApiError(HTTPStatus.BAD_REQUEST, "path: a firmware folder inside the scan root")
+        made = self.scan({"path": rel, "asset": f"Albion {rel.replace('-', ' ')} (fictional)", "component_kind": "firmware",
+                          "impact": 4, "secrecy_years": 15, "exposure": "external"})
+        folder = (self.scan_root / rel).resolve()
+        files = sorted(p for p in (folder.iterdir() if folder.is_dir() else [folder])
+                       if p.is_file() and p.suffix.lower() in self.UPDATE_SUFFIXES and p.stat().st_size <= 64 * 1024 * 1024)[:4]
+        key, _ = evidence.load_or_create_key(self.root / "update-signing.key")
+        pub = key.public_key()
+        pub_raw = evidence.public_raw(key)
+        rsa_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)  # for size only, never kept
+        rsa_pub = rsa_key.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+        signed = []
+        for f in files:
+            manifest = {"file": f.name, "bytes": f.stat().st_size, "sha384": hashlib.sha384(f.read_bytes()).hexdigest()}
+            msg = evidence.canonical(manifest)
+            sig = key.sign(msg)
+            pub.verify(sig, msg)  # raises if it does not verify
+            changed = bytearray(msg)
+            changed[-3] ^= 1  # one bit of the digest text changed: a different image
+            try:
+                pub.verify(sig, bytes(changed))
+                rejected = False
+            except InvalidSignature:
+                rejected = True
+            rsa_sig = rsa_key.sign(msg, padding.PKCS1v15(), hashes.SHA384())
+            signed.append(dict(manifest, algorithm="ML-DSA-65", signature_bytes=len(sig), public_key_bytes=len(pub_raw),
+                               verified=True, changed_rejected=rejected,
+                               rsa2048={"signature_bytes": len(rsa_sig), "public_key_bytes": len(rsa_pub)}))
+        d = self.bundle_dir(made["id"])
+        binaries = json.loads((d / "binaries.json").read_text(encoding="utf-8")) if (d / "binaries.json").is_file() else []
+        plan = json.loads((d / "plan.json").read_text(encoding="utf-8"))["items"]
+        return dict(made, binaries=binaries, plan=plan, update_signing=signed,
+                    update_key_id=evidence.key_id(pub_raw))
+
     # ---- Q-Lab ----
     def lab_latest(self) -> dict | None:
         done = sorted((d for d in self.labs.iterdir() if (d / "lab.json").is_file()), key=lambda d: d.name)
@@ -498,6 +549,8 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                     return self._json(HTTPStatus.OK, ws.list())
                 if method == "POST" and p == ["scans"]:
                     return self._json(HTTPStatus.CREATED, ws.scan(self._body()))
+                if method == "POST" and p == ["device"]:
+                    return self._json(HTTPStatus.CREATED, ws.device(self._body()))
                 if method == "GET" and p == ["lab"]:
                     return self._json(HTTPStatus.OK, ws.lab_latest())  # null until the first run
                 if method == "POST" and p == ["lab"]:
