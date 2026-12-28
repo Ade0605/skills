@@ -514,3 +514,21 @@ def test_gate_between_two_versions(tmp_path):
     finally:
         s.shutdown()
         s.server_close()
+
+
+def test_timeline_uses_the_latest_scan_of_each_asset(srv):
+    s, tmp = srv
+    assert call(s, "GET", "/api/timeline")[1]["totals"]["all"] == 0
+    made = call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway"})[1]
+    st, t, _ = call(s, "GET", "/api/timeline")
+    assert st == 200 and t["assets"] == 1 and t["source"].startswith("NIST IR 8547")
+    algs = {u["algorithm"]: u["text"] for u in t["uses"]}
+    assert algs["RSA-2048"] == "deprecated after 2030, disallowed after 2035"
+    assert algs["RSA-3072"] == "disallowed after 2035"
+    assert all(u["algorithm"] not in ("AES-256", "SHA-1", "MD5", "X25519MLKEM768") for u in t["uses"])
+    n = t["totals"]["all"]
+    # dismiss the RSA-3072 finding in a review: the newer, reviewed scan is the one counted
+    rsa3072 = next(u["id"] for u in t["uses"] if u["algorithm"] == "RSA-3072")
+    rev = call(s, "POST", f"/api/scans/{made['id']}/review", {"reviewer": "A", "decisions": [{"id": rsa3072, "decision": "false-positive"}]})[1]
+    t2 = call(s, "GET", "/api/timeline")[1]
+    assert [x["id"] for x in t2["scans"]] == [rev["id"]] and t2["totals"]["all"] == n - 1

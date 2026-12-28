@@ -2,6 +2,8 @@ import { Activity, ArrowRight, Check, ChevronRight, CircleAlert, FileCheck2, Pla
 import { Area, AreaChart, CartesianGrid, PolarAngleAxis, PolarGrid, Radar as RadarShape, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { LEVELS, assessedLevel, deadlines, intelligence, type ModuleId } from '../data'
 import { useDemo } from '../DemoContext'
+import { useEngine } from '../engine'
+import { LiveImpact } from '../sentinel-live'
 import { Badge, Button, Metric, Panel, ProgressBar, SectionHeading } from '../components/common'
 
 const scoreHistory = [
@@ -87,6 +89,7 @@ export function Overview({ navigate, startDemo }: { navigate: (id: ModuleId) => 
 }
 
 export function Sentinel() {
+  const engine = useEngine()
   const { state, update } = useDemo()
   const runImpact = () => update({ impactRuns: state.impactRuns + 1 }, { module: 'Q-Sentinel', text: `NIST timeline impact analysis #${state.impactRuns + 1}: 482 dependencies queued for policy review`, tone: 'warn' })
   return <div className="page-stack">
@@ -106,6 +109,7 @@ export function Sentinel() {
         <div className="deadline-list">{deadlines.map((item, i) => <div className="deadline-item" key={`${item.year}-${item.title}`}><div className="deadline-year"><strong>{item.year}</strong><span>{item.date}</span></div><div><strong><a className="source-link" href={item.url} target="_blank" rel="noreferrer">{item.title}</a></strong><small>{item.scope}</small></div><Badge tone={i < 2 ? 'warn' : 'neutral'}>{item.status}</Badge></div>)}</div>
       </Panel>
     </div>
+    {engine && <LiveImpact health={engine}/>}
     <Panel title="Curated intelligence queue" eyebrow="PUBLIC SOURCES · ASSET COUNTS ARE ALBION DEMO DATA" action={<Badge tone="good">CHECKED 27 DEC 2026</Badge>}>
       <div className="intel-table"><div className="table-head"><span>SEVERITY</span><span>DATE</span><span>SIGNAL</span><span>OPERATIONAL IMPACT</span><span>ASSETS</span></div>{intelligence.map((item) => <div className="intel-row" key={item.title}><Badge tone={item.severity === 'Action' ? 'critical' : item.severity === 'Watch' ? 'warn' : 'info'}>{item.severity}</Badge><time>{item.date}</time><div><strong><a className="source-link" href={item.url} target="_blank" rel="noreferrer">{item.title}</a></strong><small>{item.source}</small></div><p>{item.impact}</p><span className="mono">{item.affected || '—'}</span></div>)}</div>
     </Panel>

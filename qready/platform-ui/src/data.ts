@@ -110,9 +110,9 @@ export const deadlines = [
   { year: '2027', date: 'DEC', title: 'EU Cyber Resilience Act: full duties', scope: 'Products with digital elements', status: 'Law', url: 'https://digital-strategy.ec.europa.eu/en/policies/cyber-resilience-act' },
   { year: '2028', date: 'END', title: 'Discovery and initial migration plan', scope: 'UK NCSC timeline', status: 'Guidance', url: 'https://www.ncsc.gov.uk/guidance/pqc-migration-timelines' },
   { year: '2029', date: 'MAR', title: 'Public TLS certificates: 47-day maximum', scope: 'CA/Browser Forum SC-081', status: 'Industry rule', url: 'https://groups.google.com/a/groups.cabforum.org/g/servercert-wg/c/bvWh5RN6tYI' },
-  { year: '2030', date: 'END', title: 'RSA and ECC deprecated', scope: 'NIST IR 8547', status: 'Guidance', url: 'https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf' },
+  { year: '2030', date: 'END', title: '112-bit RSA and ECC deprecated', scope: 'NIST IR 8547', status: 'Guidance', url: 'https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf' },
   { year: '2031', date: 'END', title: 'Highest-priority migrations', scope: 'UK NCSC timeline', status: 'Guidance', url: 'https://www.ncsc.gov.uk/guidance/pqc-migration-timelines' },
-  { year: '2035', date: 'END', title: 'Full migration; RSA and ECC disallowed', scope: 'UK NCSC timeline · NIST IR 8547', status: 'Guidance', url: 'https://www.ncsc.gov.uk/guidance/pqc-migration-timelines' },
+  { year: '2035', date: 'END', title: 'Full migration; all RSA and ECC disallowed', scope: 'UK NCSC timeline · NIST IR 8547', status: 'Guidance', url: 'https://www.ncsc.gov.uk/guidance/pqc-migration-timelines' },
 ]
 
 export const lessons = [

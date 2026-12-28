@@ -566,6 +566,23 @@ class Workspace:
                 "note": "A readiness check on this evidence, not an assessment: only an assessor and a panel award "
                         "a level (QRbD 4.1.1)."}
 
+    # ---- Q-Sentinel: NIST IR 8547 impact ----
+    def timeline(self) -> dict:
+        """Every quantum-vulnerable public-key use in the latest scan of each asset, with when IR 8547
+        deprecates and disallows it (timeline.py). The latest: newest as-of date, then highest review."""
+        from . import timeline as tl
+        best: dict[str, dict] = {}
+        def order(s):  # as-of date, then scan number (name-N), then review (-rN), all as numbers
+            m = re.search(r"-(\d+)(?:-r(\d+))?$", s["id"])
+            return (s["as_of"] or "", int(m.group(1)) if m else 0, int(m.group(2) or 0) if m else 0)
+        for s in self.list():
+            b = best.get(s["asset"])
+            if b is None or order(s) > order(b):
+                best[s["asset"]] = s
+        scans = [(s["id"], s["asset"], [f for f in self.findings(self.bundle_dir(s["id"])) if not f.dismissed])
+                 for s in sorted(best.values(), key=lambda s: s["asset"] or "")]
+        return dict(tl.impact(scans), scans=[{"id": s["id"], "asset": s["asset"], "as_of": s["as_of"]} for s in best.values()])
+
     # ---- CI gate ----
     def gate(self, body: dict) -> dict:
         """Q-Agile: `qr gate` between two versions of one product. Scans the baseline folder and the
@@ -823,6 +840,8 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                         return self._json(HTTPStatus.CREATED, ws.draft_apply(p[1]))
                 if method == "POST" and p == ["assess"]:
                     return self._json(HTTPStatus.OK, ws.assess(self._body()))
+                if method == "GET" and p == ["timeline"]:
+                    return self._json(HTTPStatus.OK, ws.timeline())
                 if method == "POST" and p == ["gate"]:
                     return self._json(HTTPStatus.OK, ws.gate(self._body()))
                 if method == "POST" and p == ["device"]:

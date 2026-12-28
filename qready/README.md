@@ -381,7 +381,7 @@ What is real and what is illustrative in the app:
   live Q-Code plan and review (with signed sign-off: each person's ML-DSA-65 key is made and kept in their
   own browser, and a second person signs as checker where the two-person rule needs one), the Q-Proof readiness check (the QRbD v0.9 level checks of `qr assess`
   run on the server's signed scans, with the sample rescan and, when configured, the Q-Supply
-  register for the supplier tree; nothing is signed or awarded), the Q-Agile CI gate (the TLS edge's migration passes; a later rollback that drops the hybrid group
+  register for the supplier tree; nothing is signed or awarded), Q-Sentinel's NIST IR 8547 impact on the estate's signed scans, the Q-Agile CI gate (the TLS edge's migration passes; a later rollback that drops the hybrid group
   is blocked), live Q-Device (a binary scan of a firmware update package and a real
   ML-DSA-65 update signature, checked, next to RSA-2048 for size), Q-Supply's standings (the engine's supply-chain view of a register built
   through the full certification flow, saved for static hosts, recomputed for any date when served), the levels (QRbD v0.9; the progress score never awards one), the dated deadlines and signals with
@@ -422,6 +422,7 @@ to `./qp/scans/<asset>-<n>/` and shows its bands, findings, report, CBOM, plan a
 | `POST /api/drafts/<id>/apply` | applies a draft whose every decision is signed for, as `qr apply-review --signoff ... --require-signoff` |
 | `DELETE /api/drafts/<id>` | discards a draft |
 | `POST /api/assess` | `{scans, level_sought, owner, policy, data_classes, agility, monitoring, resample}`: the QRbD v0.9 level checks on those signed scans, as `qr assess` runs them, dated today. Unsigned: a readiness check, never a level award (QRbD 4.1.1) |
+| `GET /api/timeline` | every quantum-vulnerable public-key use in the latest signed scan of each asset, with its NIST IR 8547 transition (transition tables as in the November 2024 initial public draft): 112-bit deprecated after 2030 and disallowed after 2035, 128-bit and above disallowed after 2035; a key size the scan did not record is never guessed (`qready/timeline.py`) |
 | `POST /api/gate` | `{baseline, candidate}`: two folders, scanned as one product, then `qr gate` with the default policy (fail on new Critical or High quantum-vulnerable uses and on any post-quantum use removed). Returns the verdict, what the change removed, and the SARIF |
 | `POST /api/device` | `{"path"}`: scan a firmware folder as firmware, then sign each update file at its top (.zip, .img, .bin, .fw, .hex) with the workspace's ML-DSA-65 update key and check it; returns the scan, what was unpacked, the plan, and signature sizes beside RSA-2048 |
 | `GET /api/supply?on=YYYY-MM-DD` | with `--supply DIR`: the supply-chain view on a date (default: the sample's), from a register verified against the pinned issuer key |
