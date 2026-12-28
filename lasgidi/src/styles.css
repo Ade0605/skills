@@ -435,7 +435,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .app { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; color: var(--ink); font: 600 12.5px var(--font-body); }
 .app-ic { position: relative; width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; font-size: 28px; background: var(--sunk); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .app-n { text-align: center; line-height: 1.2; }
-.badge { position: absolute; top: -6px; right: -8px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #e5484d; color: #fff; font: 700 11.5px/20px var(--font-body); text-align: center; }
+.badge { position: absolute; top: -6px; right: -8px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #d12c33; color: #fff; font: 700 11.5px/20px var(--font-body); text-align: center; }
 .tab .badge { position: static; display: inline-block; margin-left: 6px; vertical-align: 1px; }
 .phone-top { display: flex; align-items: center; gap: 10px; padding: 10px 12px 0; }
 /* Multiplayer life */
@@ -1171,8 +1171,8 @@ body:has(#cruise-view) .toasts, body:has(#room-view) .toasts, body:has(#airport-
 .ph-promo { display: flex; align-items: center; gap: 10px; width: calc(100% - 20px); margin: 6px 10px 10px; padding: 8px 10px; border: 0; border-radius: 16px; background: #141012; color: #fff; text-align: left; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,.25); }
 .ph-promo small { display: block; color: #c9bfc2; font-size: .72rem; }
 .ph-promo-l { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--hc); color: var(--hc); display: grid; place-items: center; font: 900 1.1rem system-ui, sans-serif; flex: none; }
-.ph-promo-b { margin-left: auto; background: var(--hc); color: #fff; border-radius: 99px; padding: 6px 12px; font-weight: 800; font-size: .8rem; white-space: nowrap; }
-.app-ic .badge.new { background: #ef4444; font-size: .55rem; padding: 1px 4px; }
+.ph-promo-b { margin-left: auto; background: var(--hc); background: color-mix(in srgb, var(--hc) 60%, #000); color: #fff; border-radius: 99px; padding: 6px 12px; font-weight: 800; font-size: .8rem; white-space: nowrap; }
+.app-ic .badge.new { background: #d92626; font-size: .55rem; padding: 1px 4px; }
 .gist-hot { background: #fff4e5; border-radius: 14px; padding: 8px 12px; margin-bottom: 8px; color: #3a2400; }
 .gist-hot p { margin: 2px 0; font-size: .9rem; }
 .ch-sub { display: block; font-size: 11px; font-weight: 500; opacity: .75; margin-top: 2px; }
@@ -1515,12 +1515,12 @@ button.need:focus-visible { outline: 2px solid #2f6fd0; }
 .nf-top { display: flex; align-items: center; gap: 10px; } .nf-top b { font-size: 18px; } .nf-hero p { margin: 0; font-size: 13px; opacity: .85; }
 .nf-logo { width: 40px; height: 40px; border-radius: 50%; background: #16a34a; display: grid; place-items: center; font: 900 22px var(--font-body); color: #111; font-style: italic; }
 .nf-strip { display: flex; gap: 8px; overflow-x: auto; }
-.nf-poster { flex: 0 0 88px; height: 128px; border-radius: 12px; background: linear-gradient(170deg, var(--p1), var(--p2)); display: flex; flex-direction: column; justify-content: flex-end; padding: 8px; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .6); }
+.nf-poster { flex: 0 0 88px; height: 128px; border-radius: 12px; background: linear-gradient(to top, rgb(0 0 0 / .45), rgb(0 0 0 / 0) 60%), linear-gradient(170deg, var(--p1), var(--p2)); display: flex; flex-direction: column; justify-content: flex-end; padding: 8px; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .6); }
 .nf-poster b { font: 800 13px/1.1 var(--font-body); text-transform: uppercase; } .nf-poster small { font-size: 10px; opacity: .8; }
 .nf-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
 .nf-tabs button { padding: 10px 12px; border-radius: 99px; border: 0; background: rgba(var(--ink-rgb), 0.06); background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font: 600 14px var(--font-body); text-align: left; cursor: pointer; } .nf-tabs button.on { background: var(--ink); color: var(--surface); }
 .nf-body { display: grid; gap: 8px; } .nf-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border-radius: 14px; background: rgba(var(--ink-rgb), 0.04); background: color-mix(in srgb, var(--ink) 4%, transparent); }
-.nf-row .nf-poster { flex-basis: 64px; height: 92px; } .nf-row b { display: block; } .nf-row small { color: var(--muted); } .nf-row p { margin: 4px 0 0; font-size: 13px; }
+.nf-row .nf-poster { flex: 0 0 64px; min-width: 0; height: 92px; padding: 6px; } .nf-row .nf-poster b { font-size: 9.5px; letter-spacing: -.02em; } .nf-row .nf-poster small { font-size: 9px; } .nf-row b { display: block; } .nf-row small { color: var(--muted); } .nf-row .nf-poster small { color: inherit; } .nf-row p { margin: 4px 0 0; font-size: 13px; }
 .nf-av, .nf-rank { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 50%; display: grid; place-items: center; background: #16a34a; color: #fff; font-weight: 800; }
 .nf-col { display: block; margin-top: 6px; }
 /* ---------- My Ads ---------- */
