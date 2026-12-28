@@ -449,11 +449,15 @@
     var opened = false, OPEN_ZOOM = 4;
     // 3D icon pictures (src/icons.js), drawn inside the pins when they have loaded.
     var ICON_IMG = {};
+    // Dozens of pictures arrive one by one as the map opens: redraw once when a batch has landed, not once per picture
+    // (on a slow phone each full redraw costs a few hundred ms).
+    var iconT = 0;
+    function iconLoaded() { staticKey = ''; if (!iconT) iconT = setTimeout(function () { iconT = 0; kick(); }, 120); }
     function iconImg(key) {
       var src = key && root.LASGIDI_ICONS && root.LASGIDI_ICONS[key];
       if (!src) return null;
       var im = ICON_IMG[key];
-      if (!im) { im = ICON_IMG[key] = new Image(); im.onload = function () { staticKey = ''; kick(); }; im.src = src; }
+      if (!im) { im = ICON_IMG[key] = new Image(); im.onload = iconLoaded; im.src = src; }
       return im.complete && im.naturalWidth ? im : null;
     }
     var MODE_ICON = { danfo: 'bus', brt: 't_brt', cab: 't_taxi', keke: 't_keke', okada: 't_okada', car: 'car', ferry: 'boat', boat: 't_speedboat', heli: 't_heli', trek: 't_walk', rail: 't_train', plane: 'plane' };
@@ -1904,7 +1908,11 @@
     var zs = zoom.querySelector('.pg-zslider'), zv = zoom.querySelector('.pg-zval'), zsBusy = false;
     function syncZoom() { if (!zs) return; if (!zsBusy) zs.value = String(Math.round(Math.log(cam.z) / Math.log(MAXZ) * 100)); zv.textContent = (cam.z < 10 ? cam.z.toFixed(1) : Math.round(cam.z)) + '×'; }
     if (zs) { zs.addEventListener('input', function () { zsBusy = true; zoomAt(Math.exp(+zs.value / 100 * Math.log(MAXZ)), W / 2, H / 2); zsBusy = false; }); ['pointerdown', 'touchstart', 'click'].forEach(function (ev) { zs.addEventListener(ev, function (e) { e.stopPropagation(); }); }); }
-    function kick() { last = 0; syncZoom(); if (reduce) { drawStatic(); drawDynamic(0); } else schedule(); }
+    // With motion reduced (and in Lite mode) there is no animation loop, so each change draws once: several changes in
+    // the same moment share one drawing on the next frame. A hidden page draws when it shows again (visibilitychange).
+    var kickF = 0;
+    function kickDraw() { kickF = 0; drawStatic(); drawDynamic(0); }
+    function kick() { last = 0; syncZoom(); if (reduce) { if (!kickF) kickF = (root.requestAnimationFrame || function (f) { return setTimeout(f, 16); })(kickDraw); } else schedule(); }
 
     root.addEventListener('resize', function () { if (wrap.isConnected) kick(); });
     // Billboards keep rotating even when motion is reduced (a slow swap, not animation).
