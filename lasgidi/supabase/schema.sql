@@ -12,12 +12,16 @@ create table if not exists public.docs (
   data jsonb not null,
   updated_at timestamptz not null default now(),
   constraint docs_path_shape check (path ~ '^[a-z]+/[A-Za-z0-9_-]{1,64}(/proof/log)?$' and split_part(path, '/', 1) = coll),
-  constraint docs_size check (length(data::text) <= 65536),
+  constraint docs_size check (length(data::text) <= case when path like '%/proof/log' then 262144 else 65536 end),
   constraint docs_known check (coll in ('fame','weekly','ads','sponsored','residents','plots','adreview','adimg','adpaid','homes','gifts',
     'sea','seaimg','seareview','votes','photo','photoreview','photooff','govrun','govvote','govparty','govprimary','govcab','govconfirm',
     'reports','cvs','clubradio','ajocircle','sponsorreq','sponsorjob','voice','huntfin','monthly','yearly'))
 );
 create index if not exists docs_coll_time on public.docs (coll, updated_at desc);
+-- A verified score's proof holds the whole replay: up to 10,000 moves, about 190 KB (the game's own cap, MAX_ACTS).
+-- Proofs may be 256 KB; everything else stays at 64 KB. Re-running this file applies the new limit.
+alter table public.docs drop constraint if exists docs_size;
+alter table public.docs add constraint docs_size check (length(data::text) <= case when path like '%/proof/log' then 262144 else 65536 end);
 -- Re-running this file refreshes the list of collections (new ones are added over time, like ajocircle).
 alter table public.docs drop constraint if exists docs_known;
 alter table public.docs add constraint docs_known check (coll in ('fame','weekly','ads','sponsored','residents','plots','adreview','adimg','adpaid','homes','gifts',
