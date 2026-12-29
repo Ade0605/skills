@@ -134,7 +134,9 @@
   // top-10 board; a run that beats the target score pays a small prize once a game day.
   // 68 adds Friday Quiz Night: a live quiz everyone online plays in sync at 8 PM Lagos time. Places 1–3 (with at least
   // two players) win a prize, once a game week; playing at all is a night out (fun and social).
-  var RULES = 70;
+  // 71 softens the first fake-bank-SMS loss of a life (10% of the bank, at most ₦50,000 at today's prices) with a warning;
+  // any later one takes the full 40% as before.
+  var RULES = 71;
 
   var LOANS = {
     lapo: { name: 'Microfinance loan', rate: 0.04, weeks: 8, max: 50000 },
@@ -2512,10 +2514,13 @@
         break;
       case 'scam':
         if (idx === 0) {
-          var lost = Math.min(s.bank, roundTo(s.bank * 0.4, 50), price(s, 300000));
+          var first = s.rules >= 71 && !s.scamHit; // rules 71: the first time is a smaller, warned lesson
+          var lost = first ? Math.min(s.bank, roundTo(s.bank * 0.1, 50), price(s, 50000)) : Math.min(s.bank, roundTo(s.bank * 0.4, 50), price(s, 300000));
+          if (s.rules >= 71) s.scamHit = (s.scamHit || 0) + 1;
           if (lost) post(s, 'bank', -lost, 'Unauthorised transfer');
           applyFx(s, { stress: 25 });
-          msg = 'The link asked for your OTP. ' + naira(lost) + ' left your account. Banks never ask for your PIN or OTP.';
+          msg = 'The link asked for your OTP. ' + naira(lost) + ' left your account. Banks never ask for your PIN or OTP.' +
+            (first ? ' Your bank froze the account before they could take more. Next time they will empty it.' : '');
           log(s, msg, 'bad');
         } else { unlock(s, 'sharp'); msg = 'Deleted. Your bank never sends links asking for your BVN.'; }
         break;

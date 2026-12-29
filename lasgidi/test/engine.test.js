@@ -4180,3 +4180,28 @@ test('single-file build: the copied body holds the game screen, and website-only
   const body = new Function('html', 'return ' + expr)(html);
   assert.match(body, /id="app"/); assert.ok(!/move\.js/.test(body));
 });
+
+test('rules 71: the first fake bank SMS takes 10% (at most ₦50k), later ones 40%; old lives unchanged; replays', () => {
+  // Play real lives, always tapping the link, until two scam SMSes have landed.
+  const play = (rules, seed) => {
+    const s = L.newGame({ seed, origin: 'mid', goal: 'freestyle', rules, name: 'Ada' }); const hits = []; let steps = 0;
+    while (hits.length < 2 && steps++ < 20000) {
+      if (s.pending.length) { const p = s.pending[0]; const b = s.bank; L.resolveChoice(s, p.id === 'scam' ? 0 : p.id === 'ponzi' ? 1 : 0); if (p.id === 'scam') hits.push({ before: b, lost: b - s.bank }); continue; }
+      const t = (L.advise(s) || []).find((x) => x.act && x.act.type === 'act');
+      if (!t || !L.doAction(s, t.act.id).ok) L.wait(s, 60);
+    }
+    return { s, hits };
+  };
+  let checked = 0;
+  for (let seed = 1; seed <= 12 && checked < 2; seed++) {
+    const n = play(71, seed); if (n.hits.length < 2) continue; checked++;
+    const [a, b] = n.hits;
+    assert.ok(a.lost <= 50000 * 2 && a.lost <= Math.round(a.before * 0.1) + 50, 'first loss is small: ' + a.lost);
+    assert.ok(b.lost > a.lost, 'the second loss is the full hit');
+    assert.equal(n.s.scamHit, 2);
+    const e = JSON.parse(JSON.stringify(L.fameEntry(n.s))); const v = L.verifyFame(e); assert.ok(v.ok, v.reason); assert.equal(v.entry.score, e.score);
+    // The same seed under the old rules loses the full 40% the first time and keeps no counter.
+    const o = play(70, seed); if (o.hits.length) { assert.ok(o.hits[0].lost >= Math.min(o.hits[0].before, Math.round(o.hits[0].before * 0.4) - 50) || o.hits[0].lost >= 300000 * 0.9); assert.equal(o.s.scamHit, undefined); }
+  }
+  assert.ok(checked >= 1, 'found lives with two scam SMSes');
+});
