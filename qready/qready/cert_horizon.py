@@ -29,7 +29,7 @@ _EXPIRES = re.compile(r"; expires (\d{4}-\d{2}-\d{2})")
 
 def not_after(f) -> tuple[str | None, str]:
     if f.not_after:
-        return f.not_after, "certificate"
+        return f.not_after[:10], "certificate"  # notAfter is inclusive (RFC 5280): its day is the last valid day
     m = _EXPIRES.search(f.snippet or "")
     return (m.group(1), "evidence text") if m else (None, "not recorded")
 

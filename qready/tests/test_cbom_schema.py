@@ -79,3 +79,31 @@ def test_quantum_levels_are_stated_only_when_known():
         assert level(unknown) is None, unknown.label
     bom = cbom.build([F("ML-KEM", "kem", "resistant")], "A")
     assert "nistQuantumSecurityLevel" not in bom["components"][0]["cryptoProperties"]["algorithmProperties"]
+
+
+def test_certificates_are_cyclonedx_certificate_assets(validator):
+    import re
+    from datetime import datetime
+    def cert(path, module, rule, not_after, fid):
+        f = F("RSA", "signature", "broken", "2048", rule, module)
+        f.path, f.not_after, f.id, f.line = path, not_after, fid, None
+        return f
+    certs = [cert("pki/portal.pem", "pki", "qr.pki.certificate", "2036-06-01T12:00:00Z", "aaa"),
+             cert("fw/image.bin", "binary", "qr.bin.certificate", "2034-02-27T09:30:00Z", "bbb"),
+             cert("pki/old.crt", "pki", "qr.pki.certificate", "2031-06-01", "ccc"),  # scanned when only the day was kept
+             cert("pki/none.der", "pki", "qr.pki.certificate", None, "ddd")]
+    bom = cbom.build(certs + [F("SHA-256", "hash", "weakened")], "Asset")
+    assert [f"{list(e.path)}: {e.message}" for e in validator.iter_errors(bom)] == []
+    got = {c["bom-ref"]: c for c in bom["components"] if c.get("cryptoProperties", {}).get("assetType") == "certificate"}
+    assert set(got) == {"certificate/aaa", "certificate/bbb", "certificate/ccc", "certificate/ddd"}
+    p = {k: v["cryptoProperties"]["certificateProperties"] for k, v in got.items()}
+    assert p["certificate/aaa"] == {"certificateFormat": "X.509", "certificateExtension": "pem", "notValidAfter": "2036-06-01T12:00:00Z"}
+    assert p["certificate/bbb"] == {"certificateFormat": "X.509", "notValidAfter": "2034-02-27T09:30:00Z"}  # embedded: no file extension
+    assert "notValidAfter" not in p["certificate/ccc"] and "notValidAfter" not in p["certificate/ddd"]  # no time is invented
+    for v in p.values():  # the schema's format is date-time (RFC 3339); checked here even without a format checker
+        if "notValidAfter" in v:
+            assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", v["notValidAfter"])
+            datetime.strptime(v["notValidAfter"], "%Y-%m-%dT%H:%M:%SZ")
+    # no reference fields: they must point at a key or the issuer's signature algorithm, which the CBOM does not list
+    assert not any("subjectPublicKeyRef" in v or "signatureAlgorithmRef" in v for v in p.values())
+    assert {x["value"] for c in got.values() for x in c["properties"] if x["name"] == "qready:subjectPublicKeyAlgorithm"} == {"RSA-2048"}

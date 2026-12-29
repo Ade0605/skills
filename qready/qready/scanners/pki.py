@@ -74,6 +74,6 @@ def scan(root: Path) -> list[Finding]:
                 quantum_status=_status(algorithm), params=params, path=rel, line=None,
                 confidence="high", fix_hint=FIX_CERT, file_sha384=sha384_hex(raw),
                 snippet=f"certificate #{i + 1}: {subject}; signed with {sig}; expires {expires}",
-                in_tests=looks_like_test(rel), not_after=expires,
+                in_tests=looks_like_test(rel), not_after=cert.not_valid_after_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
             ))
     return out

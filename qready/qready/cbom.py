@@ -53,6 +53,27 @@ def _ref(label: str) -> str:
     return "crypto/" + "".join(c if c.isalnum() or c in "-." else "-" for c in label.lower())
 
 
+CERT_RULES = ("qr.pki.certificate", "qr.bin.certificate")
+
+
+def _certificate(f: Finding, n: int) -> dict:
+    """A certificate as CycloneDX 1.6 describes one (cryptoProperties.certificateProperties). Only fields
+    the finding holds: notValidAfter from the certificate's own notAfter (left out when a scan made
+    before it was recorded holds only the day). subjectPublicKeyRef and signatureAlgorithmRef must point
+    to a key and to the issuer's signature algorithm, which this CBOM does not list, so they are left out;
+    the subject key's algorithm is a property instead."""
+    props = {"certificateFormat": "X.509"}
+    ext = f.path.rsplit(".", 1)[-1].lower() if f.module == "pki" and "." in f.path.rsplit("/", 1)[-1] else None
+    if ext:
+        props["certificateExtension"] = ext
+    if f.not_after and len(f.not_after) == 20:
+        props["notValidAfter"] = f.not_after
+    return {"type": "cryptographic-asset", "bom-ref": f"certificate/{f.id or n}", "name": f"X.509 certificate in {f.path}",
+            "cryptoProperties": {"assetType": "certificate", "certificateProperties": props},
+            "evidence": _occurrences([f]),
+            "properties": _properties([f]) + [{"name": "qready:subjectPublicKeyAlgorithm", "value": f.label}]}
+
+
 def build(findings: list[Finding], asset: str, as_of: datetime | None = None) -> dict:
     """One component per distinct algorithm and parameter set, with every occurrence. Findings an
     assessor dismissed as false positives are left out of the inventory."""
@@ -89,6 +110,10 @@ def build(findings: list[Finding], asset: str, as_of: datetime | None = None) ->
             "evidence": _occurrences(items),
             "properties": _properties(items),
         })
+
+    # each certificate as well, with its validity (the algorithm components above already count its key)
+    certs = [f for f in findings if not f.dismissed and f.rule_id in CERT_RULES]
+    components += [_certificate(f, n) for n, f in enumerate(sorted(certs, key=lambda f: (f.path, f.id)), 1)]
 
     stamp = (as_of or datetime.now(timezone.utc)).isoformat(timespec="seconds")
     return {

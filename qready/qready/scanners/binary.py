@@ -589,7 +589,7 @@ def _keys_and_certs(blob: Blob, digest: str, snippets: bool,
         subject = c.subject.rfc4514_string() or "(empty subject)"
         add("qr.bin.certificate", algorithm, primitive, _status(algorithm), params, FIX_CERT,
             f"certificate at offset 0x{at:x}: {subject}; expires {c.not_valid_after_utc.date().isoformat()}",
-            c.not_valid_after_utc.date().isoformat())
+            c.not_valid_after_utc.strftime("%Y-%m-%dT%H:%M:%SZ"))
 
     for m in _PEM_CERT.finditer(d):
         try:
