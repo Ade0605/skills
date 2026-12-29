@@ -2191,6 +2191,7 @@
       '<p class="note">' + v.items.length + ' pieces of furniture · ' + v.vehicles.length + ' vehicles. You can look, not touch.</p></div>';
   }
   function mountVisit() {
+    if (!lateReady) { whenLate(function () { mountVisit(); }); return; } // website: scene code still downloading
     if (!ui.visit && visitInterior && visitInterior.dispose) { visitInterior.dispose(); visitInterior = null; } // the visit is over: free its 3D
     if (!ui.visit || !window.LasgidiInterior) return;
     var slot = document.querySelector('.visit-slot'), v = checkHome(online.homes[ui.visit]);
@@ -2733,6 +2734,7 @@
   var street = null;
   function closeStreet() { if (street) { street.dispose(); street.el.remove(); street = null; } }
   function openStreet() {
+    if (!lateReady) { whenLate(function () { openStreet(); }); return; } // website: scene code still downloading
     if (!window.LasgidiStreet3D) return;
     if (!window.THREE) { if (threeState !== 'failed') { ui.toasts.push({ msg: 'Opening the street…', ok: true }); render(); loadThree(function () { if (window.THREE) openStreet(); }); } return; }
     closeStreet();
@@ -2746,6 +2748,7 @@
   // Dashboard rows are focusable: Enter or Space opens them like a tap.
   document.addEventListener('keydown', function (e) { var r = e.target && e.target.classList && e.target.classList.contains('od-row') ? e.target : null; if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); r.click(); } });
   function mountInterior() {
+    if (!lateReady) { whenLate(function () { mountInterior(); }); return; } // website: scene code still downloading
     if (!S || ui.tab !== 'home' || !window.LasgidiInterior) return;
     var slot = document.querySelector('.tab-body .iv-slot');
     if (!slot) return;
@@ -3193,6 +3196,7 @@
       '<div class="inline" style="justify-content:space-between"><p class="note cv-note">' + dur(left) + ' left on board. Tap a spot to move, or a player to chat. Chat is filtered and never stored.</p><button class="btn sm ghost" id="cruise-leave" data-cruiseleave="1">Leave the boat</button></div>');
   }
   function mountCruise() {
+    if (!lateReady) { whenLate(function () { mountCruise(); }); return; } // website: scene code still downloading
     var ov = document.getElementById('cruise-view');
     // Travelled off while still holding a ticket: you got off the boat (a recorded leave, after the trip).
     if (S && S.cruise && L.cruiseAboard(S) && S.loc !== D.CRUISE.district) { L.cruiseLeave(S); ui.cruiseOpen = false; save(); }
@@ -3406,6 +3410,7 @@
       '<div class="inline" style="justify-content:space-between"><p class="note cv-note">' + dur(left) + ' left. Chat is filtered and never stored.</p><button class="btn sm ghost" id="room-leave" data-roomleave="1">Leave</button></div>');
   }
   function mountRoom() {
+    if (!lateReady) { whenLate(function () { mountRoom(); }); return; } // website: scene code still downloading
     var ov = document.getElementById('room-view');
     if (S && S.room && L.roomIn(S, S.room.id) && S.loc !== D.PLACES.filter(function (p) { return p.id === D.ROOMS[S.room.id].place; })[0].district) { L.roomLeave(S); ui.roomOpen = null; save(); }
     var id = S && S.room && L.roomIn(S, S.room.id) && ui.roomOpen === S.room.id ? S.room.id : null;
@@ -3770,6 +3775,7 @@
     }
   }
   function mountVenueIn(flat) {
+    if (!lateReady) { whenLate(function () { mountVenueIn(flat); }); return; } // website: scene code still downloading
     var ov = document.getElementById('venue-view'), pl = ui.venueOpen && S ? placeById(ui.venueOpen) : null;
     if (!pl || ui.cruiseOpen || ui.airportOpen || ui.roomOpen) { if (ov) ov.remove(); if (venueStage) venueStage.stop(); ambience(null); return; }
     // Beaches open in real 3D (three.js loads on first need); every other place uses the drawn yard. Fall back to the yard if 3D fails.
@@ -3929,6 +3935,24 @@
   }
   // three.js loads only when the 3D airport is first opened: from the copy inlined in the single-file build, else vendor/.
   var threeState = window.THREE ? 'ready' : 'idle';
+  // The website loads the scene and mini-game code after the first screen is drawn, so newcomers can type their name
+  // sooner on a slow connection. The one-file build already has all of it inline (LasgidiPlayground is defined).
+  var LATE = ['playground', 'interior', 'home3d', 'models3d', 'road3d', 'danfo', 'danceoff', 'hawker', 'bole', 'quiz', 'cruise', 'cruise3d',
+    'airport', 'airport3d', 'city3d', 'ride3d', 'games3d', 'hall3d', 'venue', 'arcade', 'street3d'];
+  var lateReady = !!window.LasgidiPlayground, lateQ = [];
+  function whenLate(cb) { if (lateReady) cb(); else lateQ.push(cb); }
+  function loadLate() {
+    if (lateReady || loadLate.started) return; loadLate.started = true;
+    var left = LATE.length;
+    var done = function () {
+      if (--left) return;
+      lateReady = true; var q = lateQ; lateQ = [];
+      q.forEach(function (f) { try { f(); } catch (e) {} });
+      // Draw the in-game views that were waiting (the map); never while someone is typing.
+      var a = document.activeElement; if (S && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { try { render(); } catch (e) {} }
+    };
+    LATE.forEach(function (n) { var sc = document.createElement('script'); sc.src = 'src/' + n + '.js'; sc.async = false; sc.onload = sc.onerror = done; document.body.appendChild(sc); });
+  }
   function loadThree(cb) {
     if (threeState === 'ready' || threeState === 'failed') { cb(); return; }
     if (threeState === 'loading') { (loadThree.q = loadThree.q || []).push(cb); return; }
@@ -3949,6 +3973,7 @@
     } catch (e) { done(false); }
   }
   function mountAirport() {
+    if (!lateReady) { whenLate(function () { mountAirport(); }); return; } // website: scene code still downloading
     var ov = document.getElementById('airport-view');
     if (ui.airportOpen && S && !ov && threeState !== 'ready' && threeState !== 'failed') { loadThree(mountAirport); return; }
     if (!ui.airportOpen || !S) { if (ov) ov.remove(); if (ui.apTimer) { clearInterval(ui.apTimer); ui.apTimer = null; } if (airportStage && airportStage.dispose) { airportStage.dispose(); airportStage = null; } return; }
@@ -4290,6 +4315,7 @@
   }
   window.__focusMap = focusMap;
   function mountPlayground() {
+    if (!lateReady) { whenLate(function () { mountPlayground(); }); return; } // website: scene code still downloading
     if (!S || !window.LasgidiPlayground) return;
     var narrow = window.matchMedia && window.matchMedia('(max-width: 899px)').matches;
     var slot = document.querySelector('.map-panel .pg-slot') || document.querySelector('.tab-body .pg-slot');
@@ -4633,6 +4659,7 @@
   // Rules 33: where the stage game is played (the theatre open stage, or the fest's opening slot).
   function stageAt() { var a = L.availableActions(S).filter(function (x) { return x.minigame === 'stage'; })[0]; return (S.mini && S.mini.kind === 'stage' && S.mini.at) || (a && a.stageAt) || 'theatre'; }
   function openMinigame(kind, dl, tw) {
+    if (!lateReady) { whenLate(function () { openMinigame(kind, dl, tw); }); return; } // website: scene code still downloading
     var g = MINIGAMES[kind];
     if (!g || !window[g.lib] || document.getElementById('danfo-overlay')) return;
     // Load three.js first (once) so the game opens in 3D; it falls back to 2D if that fails.
@@ -5023,6 +5050,7 @@
     qnOpen();
   }
   function qnOpen() {
+    if (!lateReady) { whenLate(function () { qnOpen(); }); return; } // website: scene code still downloading
     var T = qnNow(); if (qn || mini || document.getElementById('qn-overlay') || T.phase === 'soon' || T.phase === 'lobby') return;
     var sv = ui.qnSave && ui.qnSave.id === T.id ? ui.qnSave : null; if (T.phase === 'results' && !sv) return; // nothing to show if you did not play
     qn = { id: T.id, qs: window.LasgidiQuiz.pick(T.seed, QN.n, true), picks: sv ? sv.picks : {}, sc: sv ? sv.sc : 0, recorded: sv ? sv.recorded : false, done: false, lastQ: -1 };
@@ -8002,6 +8030,7 @@
     }
     initOnline();
     initShop();
+    setTimeout(loadLate, 0);
     // Run-ending reminders: once in the game, and on this device while the tab is in the background (if allowed).
     setTimeout(function () { if (S) remindOnce(false); }, 2500);
     try { document.addEventListener('visibilitychange', function () { if (document.hidden && S) remindOnce(true); }); setInterval(function () { if (document.hidden && S) remindOnce(true); }, 1800000); } catch (e) {}
