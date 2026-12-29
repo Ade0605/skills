@@ -1024,3 +1024,56 @@ def test_statement_of_intent(srv):
     # a pack is not a statement
     pack = call(s, "POST", "/api/pack", {})[1]
     assert call(s, "POST", "/api/statement/verify", {"statement": pack})[0] == 400
+
+
+def _cert(path, key, until, cn):
+    from datetime import datetime, timezone
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ed25519
+    from cryptography.x509.oid import NameOID
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, cn)])
+    c = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+         .serial_number(x509.random_serial_number()).not_valid_before(datetime(2019, 1, 1, tzinfo=timezone.utc))
+         .not_valid_after(datetime(*until, 12, tzinfo=timezone.utc))
+         .sign(key, None if isinstance(key, ed25519.Ed25519PrivateKey) else hashes.SHA256()))
+    path.write_bytes(c.public_bytes(serialization.Encoding.PEM))
+
+
+def test_certificates_past_milestones(srv):
+    from cryptography.hazmat.primitives.asymmetric import ec, ed25519, rsa
+    from qready import cert_horizon
+    from qready.models import Finding
+    s, tmp = srv
+    pki = tmp / "estate" / "pki"
+    pki.mkdir()
+    rsa_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    _cert(pki / "long.pem", rsa_key, (2036, 6, 1), "long.example")
+    _cert(pki / "edge.pem", rsa_key, (2035, 12, 31), "edge.example")
+    _cert(pki / "ed.pem", ed25519.Ed25519PrivateKey.generate(), (2031, 6, 1), "ed.example")
+    _cert(pki / "short.pem", ec.generate_private_key(ec.SECP256R1()), (2029, 1, 1), "short.example")
+    _cert(pki / "old.pem", rsa_key, (2020, 1, 1), "old.example")
+    call(s, "POST", "/api/scans", {"path": "pki", "asset": "Edge PKI"})
+    st, d, _ = call(s, "GET", "/api/certificates")
+    assert st == 200 and d["source"]["id"] == "us-nist"
+    # OMB's key-establishment date is scoped, so not a certificate milestone
+    assert [m["when"] for m in d["milestones"]] == ["after 2030", "after 2035"]
+    by = {c["subject"]: c for c in d["certificates"]}
+    assert by["CN=long.example"]["valid_past"] == ["after 2030", "after 2035"]
+    assert by["CN=edge.example"]["valid_past"] == ["after 2030"]  # its last day is 2035-12-31: not after 2035
+    assert by["CN=ed.example"]["valid_past"] == ["after 2030"] and by["CN=ed.example"]["not_after"] == "2031-06-01"
+    assert by["CN=short.example"]["valid_past"] == [] and by["CN=old.example"]["expired"]
+    assert all(c["date_from"] == "certificate" for c in d["certificates"])
+    assert d["totals"]["valid_past_any"] == 3 and [m["certificates_valid_past"] for m in d["milestones"]] == [3, 1]
+    uk = call(s, "GET", "/api/certificates?source=uk-ncsc")[1]
+    uby = {c["subject"]: c for c in uk["certificates"]}
+    assert uby["CN=ed.example"]["valid_past"] == []  # 2031-06-01 is not after "By 2031" (2031-12-31)
+    assert uby["CN=long.example"]["valid_past"] == ["By 2031", "By 2035"]
+    assert call(s, "GET", "/api/certificates?source=mars")[0] == 400
+    # findings from before the field existed: the date the scanner wrote in the evidence text, else unknown
+    old = Finding(rule_id="qr.pki.certificate", module="pki", algorithm="RSA", primitive="signature", quantum_status="broken",
+                  params="2048", path="a.pem", line=None, confidence="high", fix_hint="", file_sha384="0",
+                  snippet="certificate #1: CN=a; signed with sha256WithRSAEncryption; expires 2037-02-03")
+    assert cert_horizon.not_after(old) == ("2037-02-03", "evidence text")
+    old.snippet = None
+    assert cert_horizon.not_after(old) == (None, "not recorded")

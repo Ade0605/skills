@@ -62,6 +62,7 @@ class Finding:
     id: str = ""  # stable fingerprint, see review.assign_ids
     exposure: str | None = None  # per-finding override of the asset's exposure, set by an assessor
     review: dict | None = None  # {"decision", "reviewer", "note"} once an assessor has looked at it
+    not_after: str | None = None  # a certificate's last valid day (ISO date), from the certificate itself
 
     @property
     def dismissed(self) -> bool:

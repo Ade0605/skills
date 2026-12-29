@@ -573,11 +573,11 @@ def _keys_and_certs(blob: Blob, digest: str, snippets: bool,
     """Findings for embedded certificates and keys, and the byte spans they occupy."""
     d, out, seen, spans = blob.data, [], set(), []
 
-    def add(rule_id, algorithm, primitive, status, params, fix, snippet):
+    def add(rule_id, algorithm, primitive, status, params, fix, snippet, not_after=None):
         out.append(Finding(rule_id=rule_id, module="binary", algorithm=algorithm, primitive=primitive,
                            quantum_status=status, params=params, path=blob.path, line=None, confidence="high",
                            fix_hint=fix, file_sha384=digest, snippet=snippet if snippets else None,
-                           in_tests=in_tests))
+                           in_tests=in_tests, not_after=not_after))
 
     def cert(c: x509.Certificate, at: int, size: int):
         spans.append((at, at + size))
@@ -588,7 +588,8 @@ def _keys_and_certs(blob: Blob, digest: str, snippets: bool,
         algorithm, primitive, params = _describe_key(c.public_key())
         subject = c.subject.rfc4514_string() or "(empty subject)"
         add("qr.bin.certificate", algorithm, primitive, _status(algorithm), params, FIX_CERT,
-            f"certificate at offset 0x{at:x}: {subject}; expires {c.not_valid_after_utc.date().isoformat()}")
+            f"certificate at offset 0x{at:x}: {subject}; expires {c.not_valid_after_utc.date().isoformat()}",
+            c.not_valid_after_utc.date().isoformat())
 
     for m in _PEM_CERT.finditer(d):
         try:

@@ -6,6 +6,7 @@ import { useDemo } from '../DemoContext'
 import { useEngine } from '../engine'
 import { LiveImpact } from '../sentinel-live'
 import { LiveDeadlines } from '../deadlines-live'
+import { LiveCertificates } from '../certs-live'
 import { LiveOverview } from '../overview-live'
 import { Badge, Button, Metric, Panel, ProgressBar, SectionHeading } from '../components/common'
 
@@ -117,6 +118,7 @@ export function Sentinel() {
     </div>
     {engine && <LiveImpact health={engine}/>}
     {engine && <LiveDeadlines/>}
+    {engine && <LiveCertificates/>}
     <Panel title="Curated intelligence queue" eyebrow="PUBLIC SOURCES · ASSET COUNTS ARE ALBION DEMO DATA" action={<Badge tone="good">CHECKED 27 DEC 2026</Badge>}>
       <div className="intel-table"><div className="table-head"><span>SEVERITY</span><span>DATE</span><span>SIGNAL</span><span>OPERATIONAL IMPACT</span><span>ASSETS</span></div>{intelligence.map((item) => <div className="intel-row" key={item.title}><Badge tone={item.severity === 'Action' ? 'critical' : item.severity === 'Watch' ? 'warn' : 'info'}>{item.severity}</Badge><time>{item.date}</time><div><strong><a className="source-link" href={item.url} target="_blank" rel="noreferrer">{item.title}</a></strong><small>{item.source}</small></div><p>{item.impact}</p><span className="mono">{item.affected || '—'}</span></div>)}</div>
     </Panel>

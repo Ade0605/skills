@@ -1347,6 +1347,14 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                     return self._json(HTTPStatus.OK, ws.statement(self._body(), ws.supply.view({}) if ws.supply else None))
                 if method == "POST" and p == ["statement", "verify"]:
                     return self._json(HTTPStatus.OK, ws.statement_verify(self._body(write=False)))
+                if method == "GET" and p == ["certificates"]:
+                    from . import cert_horizon
+                    src = (parse_qs(url.query).get("source") or ["us-nist"])[0]
+                    try:
+                        return self._json(HTTPStatus.OK, cert_horizon.build(
+                            src, [(x, ws.findings(ws.bundle_dir(x["id"]))) for x in ws.estate()], date.today()))
+                    except ValueError as e:
+                        raise ApiError(HTTPStatus.BAD_REQUEST, str(e)) from None
                 if method == "GET" and p == ["plan"]:
                     return self._json(HTTPStatus.OK, ws.estate_plan(parse_qs(url.query), ws.supply.view({}) if ws.supply else None))
                 if method == "GET" and p == ["deadlines"]:
