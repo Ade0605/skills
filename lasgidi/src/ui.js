@@ -6969,7 +6969,9 @@
     var ok = onbValid(o, st), last = st === ONB_STEPS.length - 1;
     return '<section class="onb" aria-label="Set up your life"><ol class="onb-steps" tabindex="0" aria-label="Setup steps">' + ONB_STEPS.map(function (n, i) { return '<li class="' + (i < st ? 'done' : i === st ? 'now' : '') + '"><span>' + (i < st ? '✓' : i + 1) + '</span>' + esc(n) + '</li>'; }).join('') + '</ol>' +
       '<div class="onb-body">' + body + '</div><div class="onb-nav">' + (st ? '<button type="button" class="btn ghost" id="onb-back" data-onb="back">Back</button>' : '<span></span>') +
-      (last ? '<button class="btn go" id="start" data-start="1"' + (ok ? '' : ' disabled') + '>🔑 Move in</button>' : '<button type="button" class="btn go" id="onb-next" data-onb="next"' + (ok ? '' : ' disabled') + '>Next</button>') + '</div></section>';
+      (last ? '<button class="btn go" id="start" data-start="1"' + (ok ? '' : ' disabled') + '>🔑 Move in</button>' : '<button type="button" class="btn go" id="onb-next" data-onb="next"' + (ok ? '' : ' disabled') + '>Next</button>') + '</div>' +
+      // Quick start: the rest of setup filled in for you (random look and personality, Freestyle, Lagos, the birth lottery rolled), straight into the game.
+      (st === 0 ? '<div class="onb-quick"><button type="button" class="btn ghost" id="onb-quick" data-onb="quick"' + (ok ? '' : ' disabled') + '>⚡ Quick start</button><span class="note">Skip the rest: we pick your look, personality and start, and you are in Lagos in one tap. You can restyle later.</span></div>' : '') + '</section>';
   }
   function bindIntro() {
     var av = document.getElementById('onb-av');
@@ -6979,6 +6981,28 @@
     if (ui.draftGoal) { var g = document.getElementById('goal-' + ui.draftGoal); if (g) g.checked = true; }
   }
 
+  function onbShuffle(o0) { var rr = function (n) { return Math.floor(Math.random() * n); }; o0.look = { skin: rr(D.LOOKS.skin.length), hair: rr(D.LOOKS.hair.length), shape: rr(D.LOOKS.shape.length) }; var sts = function (sl) { return Object.keys(D.CLOTHES).filter(function (k) { return D.CLOTHES[k].starter && D.CLOTHES[k].slot === sl; }); }, tp = sts('top'), bt = sts('bottom'); o0.outfit = { top: tp[rr(tp.length)], bottom: bt[rr(bt.length)] }; }
+  // Quick start fills the setup the way a player could by hand, then moves in through the same code as the Move in button.
+  function quickStart(o) {
+    var rr = function (n) { return Math.floor(Math.random() * n); };
+    onbShuffle(o);
+    var tk = Object.keys(D.TRAITS), a = tk.splice(rr(tk.length), 1)[0]; o.traits = [a, tk[rr(tk.length)]];
+    o.goal = 'freestyle'; o.city = 'lagos'; o.home = null;
+    ui.seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0; ui.draftOrigin = L.newGame({ seed: ui.seed }).origin;
+    moveIn();
+  }
+  function moveIn() {
+    introState();
+    var ob = onb();
+    S = L.newGame({ name: ui.draftName.trim() || 'Ade', goal: ui.draftGoal, seed: ui.seed, traits: ob.traits.length === 2 ? ob.traits : undefined, startHome: ob.home || undefined, look: ob.look, outfit: ob.outfit });
+    // A first life opens on Do, where the welcome tour is; "what's new" is for returning players, so it is marked seen.
+    ui.tab = firstRun() ? 'do' : 'map'; ui.sel = null; ui.draftOrigin = null; ui.onb = null;
+    if (firstRun()) writeJSON(NEWS_KEY, NEWS.id);
+    releaseOldSea();
+    save(); render(); try { window.scrollTo(0, 0); } catch (e) {}
+    // Keyboard and screen-reader players start on the welcome tour (or the screen's heading), not on a button that is gone.
+    var ft = document.querySelector('.tour') || document.querySelector('.strip h2'); if (ft) { ft.setAttribute('tabindex', '-1'); try { ft.focus({ preventScroll: true }); } catch (e) {} }
+  }
   function introState() {
     var o = onb(), name = document.getElementById('pname');
     if (name) o.name = name.value;
@@ -7030,7 +7054,8 @@
       if (ds.onb === 'next' && onbValid(o0, o0.step)) o0.step = Math.min(ONB_STEPS.length - 1, o0.step + 1);
       else if (ds.onb === 'back') o0.step = Math.max(0, o0.step - 1);
       else if (ds.onb === 'back2') o0.step = 4; // back to Where you start
-      else if (ds.onb === 'shuffle') { var rr = function (n) { return Math.floor(Math.random() * n); }; o0.look = { skin: rr(D.LOOKS.skin.length), hair: rr(D.LOOKS.hair.length), shape: rr(D.LOOKS.shape.length) }; var sts = function (sl) { return Object.keys(D.CLOTHES).filter(function (k) { return D.CLOTHES[k].starter && D.CLOTHES[k].slot === sl; }); }, tp = sts('top'), bt = sts('bottom'); o0.outfit = { top: tp[rr(tp.length)], bottom: bt[rr(bt.length)] }; }
+      else if (ds.onb === 'shuffle') onbShuffle(o0);
+      else if (ds.onb === 'quick') { if (!onbValid(o0, 0)) { render(); return; } quickStart(o0); return; }
       render();
       // Keyboard and screen-reader players land on the new step's title (it is read out), not back at the top of the page:
       // the Next button is often still disabled at this point, and a disabled button cannot take focus.
@@ -7062,19 +7087,7 @@
       releaseOldSea();
       save(); render(); return;
     }
-    if (ds.start) {
-      introState();
-      var ob = onb();
-      S = L.newGame({ name: ui.draftName.trim() || 'Ade', goal: ui.draftGoal, seed: ui.seed, traits: ob.traits.length === 2 ? ob.traits : undefined, startHome: ob.home || undefined, look: ob.look, outfit: ob.outfit });
-      // A first life opens on Do, where the welcome tour is; "what's new" is for returning players, so it is marked seen.
-      ui.tab = firstRun() ? 'do' : 'map'; ui.sel = null; ui.draftOrigin = null; ui.onb = null;
-      if (firstRun()) writeJSON(NEWS_KEY, NEWS.id);
-      releaseOldSea();
-      save(); render(); try { window.scrollTo(0, 0); } catch (e) {}
-      // Keyboard and screen-reader players start on the welcome tour (or the screen's heading), not on a button that is gone.
-      var ft = document.querySelector('.tour') || document.querySelector('.strip h2'); if (ft) { ft.setAttribute('tabindex', '-1'); try { ft.focus({ preventScroll: true }); } catch (e) {} }
-      return; // the life starts at the top, not where the sign-up page was scrolled
-    }
+    if (ds.start) { moveIn(); return; } // the life starts at the top, not where the sign-up page was scrolled
     if (ds.import) {
       var importFail = function (err) { ui.importMsg = /Lasgidi save code|^This browser/.test(err && err.message || '') ? err.message : 'That code looks cut off or changed. Copy the whole code again and paste it here.'; render(); };
       try {
@@ -7726,7 +7739,7 @@
     if (e.target && e.target.id === 'sea-cap') { ui.seaCap = e.target.value; return; }
     if (e.target && e.target.id === 'sea-link') { ui.seaLink = e.target.value; return; }
     if (e.target && e.target.id === 'chat-in') { ui.chatDraft = e.target.value; return; }
-    if (e.target && e.target.id === 'pname' && !S) { onb().name = e.target.value.slice(0, 24); var oh = document.getElementById('onb-handle'); if (oh) oh.textContent = onbHandle(onb().name); var nb = document.getElementById('onb-next'); if (nb) nb.disabled = !onbValid(onb(), onb().step); return; }
+    if (e.target && e.target.id === 'pname' && !S) { onb().name = e.target.value.slice(0, 24); var oh = document.getElementById('onb-handle'); if (oh) oh.textContent = onbHandle(onb().name); ['onb-next', 'onb-quick'].forEach(function (id) { var nb = document.getElementById(id); if (nb) nb.disabled = !onbValid(onb(), onb().step); }); return; }
     if (e.target && e.target.id === 'chop-q') {
       ui.chopQ = e.target.value.slice(0, 40); render();
       var q = document.getElementById('chop-q'); if (q) { q.focus(); try { q.setSelectionRange(q.value.length, q.value.length); } catch (x) {} }
