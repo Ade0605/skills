@@ -637,6 +637,7 @@ class Workspace:
 
     # ---- certification desk: assessor and panel sign in their own browsers; the server issues ----
     DESK_MAX = 20
+    DESK_REGISTER_MAX = 100  # a demo register: append-only, so capped
 
     @property
     def desk(self) -> Path:
@@ -777,6 +778,8 @@ class Workspace:
             key, _ = evidence.load_or_create_key(self.desk / "issuer.key")
             signed = certify.sign_doc(out, key, "issuer")
             if out["type"] == "qrbd-certificate":
+                if len(certify.read_register(self.desk / "register")) >= self.DESK_REGISTER_MAX:
+                    raise ApiError(HTTPStatus.CONFLICT, f"this demo register is full ({self.DESK_REGISTER_MAX} entries)")
                 try:
                     certify.publish(self.desk / "register", signed, key)
                 except ValueError as e:

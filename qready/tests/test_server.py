@@ -738,3 +738,15 @@ def test_certification_desk(srv, tmp_path):
     assert st == 200 and r["document"]["payload"]["type"] == "qrbd-refusal" and not r["decision"]["published"]
     assert len(call(s, "GET", "/api/desk/register")[1]["certificates"]) == 1
     assert {x["id"] for x in call(s, "GET", "/api/desk")[1]} == {cid, case2["id"]}
+
+    # the demo register is capped
+    server.Workspace.DESK_REGISTER_MAX, cap = 1, server.Workspace.DESK_REGISTER_MAX
+    try:
+        case3 = call(s, "POST", "/api/desk", ask)[1]
+        call(s, "POST", f"/api/desk/{case3['id']}/assessment", {"signature": _browser_sign(ada, case3["sign"], "assessor")})
+        d = {"panel": "Ben Ade", "decision": "approve"}
+        to = call(s, "POST", f"/api/desk/{case3['id']}/panel-payload", d)[1]
+        st, r, _ = call(s, "POST", f"/api/desk/{case3['id']}/decision", {"decision": d, "signature": _browser_sign(ben, to, "panel")})
+        assert st == 409 and "full" in r["error"] and call(s, "GET", f"/api/desk/{case3['id']}")[1]["decision"] is None
+    finally:
+        server.Workspace.DESK_REGISTER_MAX = cap
