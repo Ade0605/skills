@@ -5479,7 +5479,7 @@
     var home = acts.filter(function (a) { return a.atHome; });
     var place = acts.filter(function (a) { return !a.atHome; });
     var d = D.DISTRICTS[S.loc];
-    var html = '<div class="panel-h"><h2>In ' + esc(d.name) + '</h2><span class="muted">Sorted: open now first</span></div><div class="panel-b">' + keepCard() + tourCard() + serviceCard() + newsCard() + streakCard() + rdecCard() + chapterCard() + qnCard() + twistCard() + partyInvites() + visitView() + adviceView() + gemHere() + giftInbox();
+    var html = '<div class="panel-h"><h2>In ' + esc(d.name) + '</h2><span class="muted">Sorted: open now first</span></div><div class="panel-b">' + keepCard() + tourCard() + adviceView() + serviceCard() + newsCard() + streakCard() + rdecCard() + chapterCard() + qnCard() + twistCard() + partyInvites() + visitView() + gemHere() + giftInbox(); // the advisor right under the guide, which says it is at the top
     var sortOpen = function (a, b) { return (a.disabled ? 1 : 0) - (b.disabled ? 1 : 0); };
     html += sickCard() + festCard('home') + yearFestCards('home') + dettyCard() + goalsCard();
     html += groupedActs(place, 'do');
