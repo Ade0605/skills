@@ -929,7 +929,8 @@ def test_deadlines(srv):
     by = {x["id"]: x for x in d["sources"]}
     assert set(by) == {"uk-ncsc", "ca-gc", "us-nist", "eu"}
     assert [m["when"] for m in by["uk-ncsc"]["milestones"]] == ["By 2028", "By 2031", "By 2035"]
-    assert by["eu"]["milestones"] == [] and "not read" in by["eu"]["deadline_note"]
+    assert [m["deadline"] for m in by["eu"]["milestones"]] == ["2026-12-31", "2030-12-31", "2035-12-31"]
+    assert [m["deadline"] for m in by["us-nist"]["milestones"]] == ["2030-12-31", "2030-12-31", "2035-12-31"]
     for src in d["sources"]:
         assert src["url"].startswith("https://") and src["published"]
         for m in src["milestones"]:
