@@ -1822,7 +1822,8 @@
       var DL = D.WORK_DILEMMAS[c.skill] || D.WORK_DILEMMAS.hustle, dl = DL[Math.floor(rand(s) * DL.length)];
       queue(s, { id: 'workdilemma', icon: dl.icon, title: dl.title, text: dl.text, options: [dl.risky, dl.safe], subs: ['Risky · ' + D.SKILLS[c.skill], 'Safe bet'], skill: c.skill }); task = true;
     }
-    var avg1 = s.job.perfSum / s.job.shifts;
+    // A promotion just reset the counts (0 shifts at the new rank): show this shift's own score, with no change.
+    var fresh = !s.job.shifts, avg1 = fresh ? perf : s.job.perfSum / s.job.shifts; if (fresh) avg0 = null;
     return finish(s, ok(msg, s.rules >= 48 ? { shift: { earned: paidW - (tax || 0) - (deduct || 0), perf: Math.round(avg1 * 100), delta: avg0 == null ? null : Math.round((avg1 - avg0) * 100), task: task, title: c.titles[s.job.level], org: c.name, promo: promo || null } } : null));
   }
 
