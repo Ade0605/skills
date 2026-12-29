@@ -4496,6 +4496,27 @@
     var o = lodgingOptions(s).filter(function (x) { return !x.disabled; }).sort(function (a, b) { return a.price - b.price; })[0];
     return o ? { kind: 'warn', text: 'You are far from home. ' + o.name + ' here: ' + naira(o.price) + ' a night.', act: { type: 'lodge', id: o.id } } : null;
   }
+  // Stress climbs 2 an hour for each need under 25, and it cuts work performance and learning. So the advisor names a cheap
+  // fix as soon as social life, enjoyment or hygiene drops under 25 (before stress builds), not only once stress is high.
+  function upkeepHint(s) {
+    var low25 = ['social', 'fun', 'hygiene'].filter(function (k) { return s.needs[k] < 25; });
+    if (s.needs.stress <= 75 && !low25.length) return null;
+    var early = s.needs.stress <= 75;
+    // Stress comes from neglected needs, so fix the lowest one, cheaply.
+    var lowNeed = ['social', 'fun', 'hygiene'].sort(function (x, y) { return s.needs[x] - s.needs[y]; })[0];
+    var cap = Math.min(price(s, 1000), (s.cash + s.bank) / 5);
+    var calm = availableActions(s).filter(function (a) {
+      return !a.disabled && a.fx && !a.collapseRisk && !(a.fx.energy < -10) && a.price <= cap && !a.gig &&
+        ((a.fx[lowNeed] || 0) > 0 || (a.fx.stress || 0) < 0);
+    }).sort(function (a, b) {
+      var ra = (a.fx[lowNeed] || 0) > 0 ? 0 : 1, rb = (b.fx[lowNeed] || 0) > 0 ? 0 : 1;
+      return (ra - rb) || (a.price - b.price) || ((b.fx[lowNeed] || 0) - (a.fx[lowNeed] || 0));
+    })[0];
+    if (calm && !((calm.fx[lowNeed] || 0) > 0)) lowNeed = 'stress';
+    if (early && (!calm || lowNeed === 'stress')) return null; // nothing cheap fixes it here, and stress is not high yet
+    return calm ? { kind: 'info', text: (lowNeed === 'stress' ? (s.job ? 'Stress is high and your work suffers. ' : 'Stress is high. ') : (early ? 'Your ' : 'Stress is high because your ') + ({ social: 'social life', fun: 'enjoyment', hygiene: 'hygiene' })[lowNeed] + ' is low. ') + calm.label + (calm.price ? ' (' + naira(calm.price) + ')' : ' (free)') + '.', act: { type: 'act', id: calm.id } }
+      : { kind: 'info', text: (s.job ? 'Stress is high and your work suffers. ' : 'Stress is high. ') + 'Worship on Lagos Island, a beach day or Nollywood at home will calm you down.' };
+  }
   function advise(s) {
     if (s.pending.length || s.over) return [];
     var out = [], lh0;
@@ -4534,6 +4555,7 @@
       var gig = availableActions(s).filter(function (a) { return a.gig && a.earn && !a.disabled; })[0];
       out.push({ kind: 'warn', text: 'Rent of ' + naira(s.rentRate) + ' is due in ' + fmtMins(due) + '. You are ' + naira(s.rentRate - s.cash - s.bank) + ' short.' + (gig ? ' ' + gig.label + ' pays about ' + naira(gig.earnEst) + '.' : ''), act: gig ? { type: 'act', id: gig.id } : { type: 'tab', id: 'money' } });
     }
+    var uk = upkeepHint(s); if (uk) out.push(uk); // ahead of the kitchen, housing, commute and side-gig tips
     if (s.pantry <= 1 && !out.some(function (t) { return t.kind === 'warn' && t.act && t.act.type !== 'tab'; })) {
       var shop = availableActions(s).filter(function (a) { return a.special === 'pantry7' && !a.disabled && a.price + s.rentRate <= s.cash + s.bank; })[0];
       if (shop) out.push({ kind: 'info', text: 'Your kitchen is empty. ' + shop.label.replace(/ \(7 meals\)/, '') + ': 7 meals for ' + naira(shop.price) + ', far cheaper than eating out.', act: { type: 'act', id: shop.id } });
@@ -4571,21 +4593,6 @@
       if (gig2) out.push({ kind: 'info', text: 'Money is tight. ' + gig2.label + ' pays about ' + naira(gig2.earnEst) + '.', act: { type: 'act', id: gig2.id } });
     }
     if (s.needs.hygiene < 20 && homeDistrict(s) === s.loc) out.push({ kind: 'info', text: 'You smell. A bucket bath takes 30 minutes.', act: { type: 'act', id: 'home_bath' } });
-    if (s.needs.stress > 75) {
-      // Stress comes from neglected needs, so fix the lowest one, cheaply.
-      var lowNeed = ['social', 'fun', 'hygiene'].sort(function (x, y) { return s.needs[x] - s.needs[y]; })[0];
-      var cap = Math.min(price(s, 1000), (s.cash + s.bank) / 5);
-      var calm = availableActions(s).filter(function (a) {
-        return !a.disabled && a.fx && !a.collapseRisk && !(a.fx.energy < -10) && a.price <= cap && !a.gig &&
-          ((a.fx[lowNeed] || 0) > 0 || (a.fx.stress || 0) < 0);
-      }).sort(function (a, b) {
-        var ra = (a.fx[lowNeed] || 0) > 0 ? 0 : 1, rb = (b.fx[lowNeed] || 0) > 0 ? 0 : 1;
-        return (ra - rb) || (a.price - b.price) || ((b.fx[lowNeed] || 0) - (a.fx[lowNeed] || 0));
-      })[0];
-      if (calm && !((calm.fx[lowNeed] || 0) > 0)) lowNeed = 'stress';
-      out.push(calm ? { kind: 'info', text: (lowNeed === 'stress' ? (s.job ? 'Stress is high and your work suffers. ' : 'Stress is high. ') : 'Stress is high because your ' + ({ social: 'social life', fun: 'enjoyment', hygiene: 'hygiene' })[lowNeed] + ' is low. ') + calm.label + (calm.price ? ' (' + naira(calm.price) + ')' : ' (free)') + '.', act: { type: 'act', id: calm.id } }
-        : { kind: 'info', text: (s.job ? 'Stress is high and your work suffers. ' : 'Stress is high. ') + 'Worship on Lagos Island, a beach day or Nollywood at home will calm you down.' });
-    }
     if (s.rules >= 6 && s.partner) {
       var pr = s.partner, la = loveActions(s).map(function (x) { return describe(s, x); }).filter(function (x) { return !x.disabled; });
       if (pr.aff < 35 && pr.stage !== 'married') {
