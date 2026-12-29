@@ -4216,3 +4216,18 @@ test('advisor: with nothing pressing, suggests building the skill the next promo
   assert.ok(a && !a.disabled && a.xp && a.xp[k] > 0, 'the action trains ' + k);
   assert.ok(a.mins + 60 <= L.nextShiftStart(s), 'it fits before the next shift');
 });
+
+test('the shift that brings a promotion reports a real performance figure (not NaN)', () => {
+  const s = L.newGame({ seed: 7919 * 3, origin: 'mid', goal: 'freestyle', name: 'Ada' }); while (s.pending.length) L.resolveChoice(s, 0);
+  let found = null, steps = 0;
+  while (!found && steps++ < 20000) {
+    if (s.pending.length) { const p = s.pending[0]; L.resolveChoice(s, p.id === 'scam' || p.id === 'ponzi' ? 1 : 0); continue; }
+    const lvl = s.job ? s.job.level : -1; const t = (L.advise(s) || []).find(x => x.act && x.act.type !== 'tab'); let r;
+    if (t && t.act.type === 'act') r = L.doAction(s, t.act.id); else if (t && t.act.type === 'apply') r = L.applyJob(s, t.act.id); else if (t && t.act.type === 'travel') r = L.travel(s, t.act.dest, t.act.mode);
+    if (!r || r.ok === false) L.wait(s, 60);
+    if (r && r.shift && s.job && lvl >= 0 && s.job.level > lvl) found = r.shift;
+  }
+  assert.ok(found, 'reached a promotion');
+  assert.ok(Number.isFinite(found.perf) && found.perf > 0 && found.perf <= 115, 'perf ' + found.perf);
+  assert.equal(found.delta, null);
+});
