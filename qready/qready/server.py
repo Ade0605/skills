@@ -788,6 +788,39 @@ class Workspace:
             certify.write_json(path, case)
         return dict(self._case_state(case), document=signed)
 
+    def desk_surveil(self, cert_id: str) -> dict:
+        """Surveillance of a desk certificate (certify.surveil): the latest estate scan of each product in
+        its scope, verified against the collector key, compared with the certified baseline. A new
+        critical weakness opens a fix window; unfixed by its date, the certificate is suspended; fixed,
+        the window closes. Every run is recorded on the register, signed by the issuer key."""
+        reg = self.desk / "register"
+        issued = {e["payload"]["certificate_id"]: e["payload"]["certificate"]["payload"] for e in certify.read_register(reg)
+                  if e["payload"]["event"] == "issued"}
+        if cert_id not in issued:
+            raise ApiError(HTTPStatus.NOT_FOUND, "no such certificate on this server's register")
+        latest = {s["asset"]: s for s in self.estate()}
+        scope = issued[cert_id]["scope"]
+        missing = [a for a in scope if a not in latest]
+        if missing:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "no signed scan here of " + ", ".join(missing))
+        trusted = evidence.public_raw(evidence.load_or_create_key(self.key)[0])
+        try:
+            bundles = [certify.Bundle(self.bundle_dir(latest[a]["id"]), trusted) for a in scope]
+        except ValueError as e:
+            raise ApiError(HTTPStatus.BAD_REQUEST, " ".join(self._tidy(str(e))) or "evidence does not verify") from None
+        key, _ = evidence.load_or_create_key(self.desk / "issuer.key")
+        with self.lock:
+            if len(certify.read_register(reg)) >= self.DESK_REGISTER_MAX:
+                raise ApiError(HTTPStatus.CONFLICT, f"this demo register is full ({self.DESK_REGISTER_MAX} entries)")
+            try:
+                entry = certify.surveil(reg, cert_id, bundles, key, date.today())
+            except ValueError as e:
+                raise ApiError(HTTPStatus.CONFLICT, str(e)) from None
+        e = entry["payload"]
+        st = certify.status(reg, cert_id, date.today())
+        return {"certificate_id": cert_id, "event": e["event"], "at": e["at"], "findings": e.get("findings", []),
+                "fix_by": e.get("fix_by"), "scans": [latest[a]["id"] for a in scope], "status": st["status"] if st else None}
+
     def desk_register(self, q: dict) -> dict:
         try:
             on = date.fromisoformat(q["on"][0]) if q.get("on") else date.today()
@@ -1190,6 +1223,8 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                         return self._json(HTTPStatus.OK, ws.desk_cases())
                     if method == "POST" and p == ["desk"]:
                         return self._json(HTTPStatus.CREATED, ws.desk_open(self._body()))
+                    if method == "POST" and len(p) == 4 and p[1] == "register" and p[3] == "surveil":
+                        return self._json(HTTPStatus.OK, ws.desk_surveil(p[2]))
                     if method == "GET" and p == ["desk", "register"]:
                         return self._json(HTTPStatus.OK, ws.desk_register(parse_qs(url.query)))
                     if method == "GET" and len(p) == 2:

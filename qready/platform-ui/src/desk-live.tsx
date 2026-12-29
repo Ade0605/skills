@@ -18,7 +18,10 @@ type Case = { id: string; created: string; applicant: string; scope: string[]; l
   assessor_signed: boolean; assessor_key: string | null
   decision: { type: string; panel: string; decided: string; panel_key: string; certificate_id: string | null; level: number | null; level_name: string | null; expires: string | null; published: boolean } | null
   sign?: ToSign; document?: unknown }
-type Reg = { verified: boolean; entries: number; issuer_key_id: string; certificates: { certificate_id: string; applicant: string; level: number; level_name: string; status: string; panel: string; assessor: string; expires: string }[] }
+type Reg = { verified: boolean; entries: number; issuer_key_id: string; head_sha384: string | null; certificates: { certificate_id: string; applicant: string; scope: string[]; level: number; level_name: string; status: string; fix_by: string | null; reason: string | null; open_findings: number; history: string[]; panel: string; assessor: string; expires: string }[] }
+type Surveyed = { certificate_id: string; event: string; at: string; findings: string[]; fix_by: string | null; scans: string[]; status: string | null }
+const TONE: Record<string, 'good' | 'warn' | 'critical' | 'info'> = { active: 'good', 'fix-window': 'warn', overdue: 'critical', suspended: 'critical', expired: 'info', withdrawn: 'info' }
+const EVENT: Record<string, string> = { surveyed: 'Surveyed: no new critical weakness', 'fix-window-opened': 'New critical weakness: fix window opened', 'fix-window-closed': 'Fixed: fix window closed', suspended: 'Suspended', reinstated: 'Reinstated' }
 
 const LEVEL_NAMES = ['', 'Aware', 'Inventoried', 'Agile', 'Migrated', 'Quantum-native']
 
@@ -31,6 +34,7 @@ export function LiveDesk({ health }: { health: Health }) {
   const [open, setOpen] = useState<{ id: string; sign: ToSign } | null>(null)
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [surveyed, setSurveyed] = useState<Surveyed | null>(null)
   const refresh = useCallback(async () => {
     const [c, r] = await Promise.all([api<Case[]>('./api/desk'), api<Reg>('./api/desk/register')])
     setCases(c); setReg(r)
@@ -63,6 +67,7 @@ export function LiveDesk({ health }: { health: Health }) {
       if (done === 'saved') toast.success('Downloaded'); else toast.info(done)
     } catch (e) { toast.error((e as Error).message) }
   }
+  const surveil = (id: string) => act(async () => { setSurveyed(await api<Surveyed>(`./api/desk/register/${encodeURIComponent(id)}/surveil`, {})) })
   const mine = (key: string | null) => k.key && key === k.key.keyId
   return <Panel title="Certification desk" eyebrow={`LIVE ENGINE ${health.version} · ASSESSOR, PANEL, ISSUER`} action={<Badge tone="acid">ENGINE CONNECTED</Badge>}>
     <p className="panel-note">How a level is awarded under QRbD 4.1.1, with the engine's own rules. An assessor runs the assessment on the latest signed scans and signs it in their browser. A panel member, a different person with a different key, signs a decision. The engine then refuses a panel member who is the assessor or advised the applicant, and any level above what the assessment met. On approval this server's issuer key signs the certificate and publishes it on this server's demo register; a refusal is signed and kept with the case. Names are bound to keys, not checked against an identity: on a real register the certification body pins its assessors' and panel members' keys.</p>
@@ -100,6 +105,21 @@ export function LiveDesk({ health }: { health: Health }) {
           </div> : <><small>Not yet signed by the assessor</small><button className="link-button" onClick={() => resume(c)}>Review and sign as assessor</button></>}</div>
       </div>)}
     </div>}
-    {reg && reg.entries > 0 && <p className="panel-note">This server's demo register: {reg.entries} signed entr{reg.entries === 1 ? 'y' : 'ies'}, chain {reg.verified ? 'verifies' : 'BROKEN'}, issuer key {reg.issuer_key_id}. {reg.certificates.map((c) => `${c.certificate_id}: ${c.applicant}, level ${c.level} ${c.level_name}, ${c.status}`).join('; ')}.</p>}
+    {reg && reg.entries > 0 && <div className="desk-step"><strong>2 · After issue: surveillance</strong>
+      <p className="panel-note">This server's demo register: {reg.entries} signed entr{reg.entries === 1 ? 'y' : 'ies'}, chain {reg.verified ? 'verifies' : 'BROKEN'}, issuer key {reg.issuer_key_id}. Surveillance compares the latest signed scan of each product in scope with the certified baseline: a new critical weakness opens a 90-day fix window; unfixed by then, the certificate is suspended; fixed, the window closes. No fresh evidence for 120 days also suspends it. Every run is recorded on the register.</p>
+      <div className="live-table register-items desk-reg" role="table" aria-label="Certificates on this server's register">
+        <div className="live-row head" role="row"><span>Certificate</span><span>Level</span><span>Status today</span><span/></div>
+        {reg.certificates.map((c) => <div className="live-row" role="row" key={c.certificate_id}>
+          <div><strong>{c.applicant}</strong><code>{c.certificate_id} · {c.scope.join(', ')} · assessor {c.assessor}, panel {c.panel} · expires {c.expires}</code><small>{c.history.join(' → ')}</small></div>
+          <span>{c.level} · {c.level_name}</span>
+          <div><Badge tone={TONE[c.status] || 'info'}>{c.status.toUpperCase()}</Badge><small>{c.fix_by ? `${c.open_findings} to fix by ${c.fix_by}` : c.reason || ''}</small></div>
+          <span className="register-actions"><button className="link-button" disabled={busy || ['withdrawn', 'expired'].includes(c.status)} onClick={() => surveil(c.certificate_id)}>Run surveillance on the latest scans</button></span>
+        </div>)}
+      </div>
+      {surveyed && <div className={surveyed.event === 'fix-window-opened' || surveyed.event === 'suspended' ? 'pack-verdict bad-text' : 'pack-verdict ok-text'} role="status">
+        <strong>{surveyed.certificate_id}: {EVENT[surveyed.event] || surveyed.event}</strong>
+        <span>On {surveyed.at}, from {surveyed.scans.join(', ')}.{surveyed.findings.length ? ` ${surveyed.findings.length} critical finding${surveyed.findings.length === 1 ? '' : 's'} not in the certified baseline.` : ''}{surveyed.fix_by ? ` Fix by ${surveyed.fix_by}.` : ''} Status now: {surveyed.status}.</span>
+      </div>}
+    </div>}
   </Panel>
 }

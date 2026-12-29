@@ -517,3 +517,4 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
 .desk-cases code { overflow-wrap: anywhere; white-space: normal; }
 .desk-decide { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 @media (max-width: 900px) { .desk-form, .desk-cases .live-row { grid-template-columns: 1fr; } }
+.desk-reg small { color: var(--muted, #8da399); }

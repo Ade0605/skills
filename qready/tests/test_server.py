@@ -750,3 +750,49 @@ def test_certification_desk(srv, tmp_path):
         assert st == 409 and "full" in r["error"] and call(s, "GET", f"/api/desk/{case3['id']}")[1]["decision"] is None
     finally:
         server.Workspace.DESK_REGISTER_MAX = cap
+
+
+def _certify(s, scan_ids, ada, ben):
+    ask = {"scans": scan_ids, "level_sought": 1, "owner": "Head of Security", "policy": "CP-7", "assessor": "Ada Obi"}
+    case = call(s, "POST", "/api/desk", ask)[1]
+    call(s, "POST", f"/api/desk/{case['id']}/assessment", {"signature": _browser_sign(ada, case["sign"], "assessor")})
+    d = {"panel": "Ben Ade", "decision": "approve"}
+    to = call(s, "POST", f"/api/desk/{case['id']}/panel-payload", d)[1]
+    r = call(s, "POST", f"/api/desk/{case['id']}/decision", {"decision": d, "signature": _browser_sign(ben, to, "panel")})[1]
+    return r["decision"]["certificate_id"]
+
+
+def test_desk_surveillance(srv, tmp_path):
+    from qready import certify, evidence
+    s, tmp = srv
+    ada, _ = evidence.load_or_create_key(tmp_path / "ada.key")
+    ben, _ = evidence.load_or_create_key(tmp_path / "ben.key")
+    first = call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway"})[1]
+    cert = _certify(s, [first["id"]], ada, ben)
+    assert call(s, "POST", "/api/desk/register/QRBD-NOPE/surveil")[0] == 404
+
+    # nothing new: recorded as surveyed, still active
+    st, r, _ = call(s, "POST", f"/api/desk/register/{cert}/surveil")
+    assert st == 200 and r["event"] == "surveyed" and r["status"] == "active" and r["scans"] == [first["id"]]
+
+    # a release adds a new RSA key: a new critical weakness opens a fix window
+    shutil.copytree(tmp / "estate" / "app", tmp / "estate" / "app-v2")
+    (tmp / "estate" / "app-v2" / "newkeys.py").write_text(
+        "from cryptography.hazmat.primitives.asymmetric import rsa\n"
+        "k = rsa.generate_private_key(public_exponent=65537, key_size=2048)\n")
+    v2 = call(s, "POST", "/api/scans", {"path": "app-v2", "asset": "Payments gateway"})[1]
+    new = [i for i in call(s, "GET", f"/api/scans/{v2['id']}")[1]["items"] if i["path"] == "newkeys.py"]
+    assert new and all(i["band"] == "Critical" for i in new)
+    st, r, _ = call(s, "POST", f"/api/desk/register/{cert}/surveil")
+    assert st == 200 and r["event"] == "fix-window-opened" and r["status"] == "fix-window" and r["scans"] == [v2["id"]]
+    assert sorted(r["findings"]) == sorted(i["id"] for i in new if i["quantum_status"] == "broken")
+    assert r["fix_by"] == (date.today() + timedelta(days=certify.FIX_WINDOW_DAYS)).isoformat()
+
+    # the fix ships: the window closes
+    call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway"})
+    st, r, _ = call(s, "POST", f"/api/desk/register/{cert}/surveil")
+    assert st == 200 and r["event"] == "fix-window-closed" and r["status"] == "active"
+
+    reg = call(s, "GET", "/api/desk/register")[1]
+    assert reg["verified"] and reg["entries"] == 4
+    assert [h.split(" ", 1)[1] for h in reg["certificates"][0]["history"]] == ["issued", "surveyed", "fix-window-opened", "fix-window-closed"]
