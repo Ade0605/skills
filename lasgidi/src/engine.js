@@ -4522,6 +4522,16 @@
     return calm ? { kind: 'info', text: (lowNeed === 'stress' ? (s.job ? 'Stress is high and your work suffers. ' : 'Stress is high. ') : (early ? 'Your ' : 'Stress is high because your ') + ({ social: 'social life', fun: 'enjoyment', hygiene: 'hygiene' })[lowNeed] + ' is low. ') + calm.label + (calm.price ? ' (' + naira(calm.price) + ')' : ' (free)') + '.', act: { type: 'act', id: calm.id } }
       : { kind: 'info', text: (s.job ? 'Stress is high and your work suffers. ' : 'Stress is high. ') + 'Worship on Lagos Island, a beach day or Nollywood at home will calm you down.' };
   }
+  function growHint(s) {
+    var need = promotionNeeds(s); if (!need) return null;
+    var k = D.CAREERS[s.job.id].skill, have = skillLevel(s, k); if (have >= need.skill) return null;
+    var gap = nextShiftStart(s), cap = Math.min(price(s, 3000), (s.cash + s.bank - (s.rentRate || 0)) / 10);
+    var a = availableActions(s).filter(function (x) {
+      return !x.disabled && !x.gig && !x.isWork && x.xp && x.xp[k] > 0 && x.price <= cap && !(x.fx && x.fx.energy < -15) && (gap == null || x.mins + 60 <= gap);
+    }).sort(function (x, y) { return (x.price - y.price) || (x.mins - y.mins); })[0];
+    if (!a) return null;
+    return { kind: 'info', text: 'Free time? Your next promotion needs ' + D.SKILLS[k] + ' ' + need.skill + ' (you have ' + have + '). ' + a.label + (a.price ? ' (' + naira(a.price) + ')' : ' (free)') + '.', act: { type: 'act', id: a.id } };
+  }
   function advise(s) {
     if (s.pending.length || s.over) return [];
     var out = [], lh0;
@@ -4609,6 +4619,8 @@
     }
     if (s.goal === 'japa' && !s.edu.ieltsPassed && s.edu.ielts < 10 && s.job) out.push({ kind: 'info', text: 'Japa plan: IELTS prep classes in Yaba raise your pass chance (' + s.edu.ielts + ' of 10+ done).' });
     if (s.goal === 'landlord' && s.bank < 100000 && !s.ajo && s.job) out.push({ kind: 'info', text: 'Landlord plan: an ajo forces you to save. Join one in the Money tab.', act: { type: 'tab', id: 'money' } });
+    // Nothing pressing: suggest building the skill the next promotion needs, if it fits before the next shift.
+    if (s.job && !out.some(function (t) { return t.act; })) { var gh = growHint(s); if (gh) out.push(gh); }
     var seenAct = {};
     return out.filter(function (t) {
       if (!t) return false;

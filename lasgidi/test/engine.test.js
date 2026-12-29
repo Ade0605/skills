@@ -4205,3 +4205,14 @@ test('rules 71: the first fake bank SMS takes 10% (at most ₦50k), later ones 4
   }
   assert.ok(checked >= 1, 'found lives with two scam SMSes');
 });
+
+test('advisor: with nothing pressing, suggests building the skill the next promotion needs, before the next shift', () => {
+  const s = L.newGame({ seed: 7919 * 3, origin: 'mid', goal: 'freestyle', name: 'Ada' }); while (s.pending.length) L.resolveChoice(s, 0);
+  const job = L.advise(s)[0]; assert.equal(job.act.type, 'apply'); L.applyJob(s, job.act.id);
+  L.doAction(s, 'work_shift'); while (s.pending.length) L.resolveChoice(s, 0);
+  const tip = L.advise(s).find(t => /next promotion needs/.test(t.text));
+  assert.ok(tip, 'a promotion tip: ' + JSON.stringify(L.advise(s)));
+  const a = L.availableActions(s).find(x => x.id === tip.act.id); const k = L.DATA.CAREERS[s.job.id].skill;
+  assert.ok(a && !a.disabled && a.xp && a.xp[k] > 0, 'the action trains ' + k);
+  assert.ok(a.mins + 60 <= L.nextShiftStart(s), 'it fits before the next shift');
+});

@@ -725,7 +725,7 @@
     var L0 = ui.shiftLive; if (!L0) return '';
     var el = Date.now() - L0.start, pct = Math.min(100, Math.round(el / L0.dur * 100)), left = Math.max(0, Math.ceil((L0.dur - el) / 1000));
     return '<div class="shift-hud" id="shift-hud"><div class="sh-h"><b>' + esc(L0.title) + '</b><small>' + esc(L0.org) + '</small></div><span class="sh-bar"><i style="width:' + pct + '%"></i></span>' +
-      '<div class="sh-row"><b>' + (left ? 'No pay yet · stay ' + left + 's' : 'Shift done!') + '</b></div><div class="sh-row"><span>⚡ ' + L0.perf + '%</span><span>⭐ ' + L0.good + '/' + L0.done + ' tasks</span></div>' +
+      '<div class="sh-row"><b>' + (left ? 'No pay yet · stay ' + left + 's' : 'Shift done!') + '</b></div><div class="sh-row"><span>⚡ ' + L0.perf + '%</span><span>⭐ ' + (L0.done ? L0.good + '/' + L0.done + ' went well' : 'First task soon') + '</span></div>' +
       (L0.task ? '<div class="sh-task"><b>' + L0.task[0] + ' ' + esc(L0.task[1]) + '</b><button type="button" data-shtask="0">' + esc(L0.task[2]) + '<small>RISKY · ' + esc((D.SKILLS[L0.skill] || '').toUpperCase()) + '</small></button><button type="button" data-shtask="1">' + esc(L0.task[3]) + '<small>SAFE BET</small></button></div>' : '') +
       '<div class="sh-acts"><button type="button" data-shskip="1">⏩ Skip to the end</button><button type="button" data-shleave="1">Leave now · no pay</button></div></div>';
   }
@@ -3827,6 +3827,7 @@
         var p0 = placeById(ui.venueOpen), x = p0 && venueActs(p0)[i]; if (!x) return;
         if (S.loc !== p0.district) { ui.toasts.push({ msg: 'Ride to ' + D.DISTRICTS[p0.district].name + ' first, then walk in.', ok: false }); renderToasts(); return; }
         if (!x.a || x.a.disabled) { ui.toasts.push({ msg: (x.a && x.a.disabled) || (x.def.when ? 'Open ' + whenText(x.def.when) : 'Not open now'), ok: false }); renderToasts(); return; }
+        if (x.id === 'work_shift' && ui.shiftLive) return; // already on shift (see the shift panel)
         if (x.id === 'work_shift' && !ui.shiftLive && S.job) { ui.venueSlot = i; startLiveShift(); return; }
         ui.venueSlot = i; run(function () { var r = L.doAction(S, x.id); if (r && r.ok) { ui.activity = activityFor(x.id); ui.activityAt = Date.now(); if (x.id === 'work_shift') ui.venueBubble = { place: p0.id, text: '💼 ' + String(r.msg || 'Shift done.').slice(0, 56), at: Date.now() }; } return r; });
       } };
@@ -7500,6 +7501,7 @@
     }
     if (ds.clearSel) { ui.sel = null; render(); return; }
     if (ds.travel) { var from0 = S.loc, mode0 = ds.mode, t0 = S.t; ui.trainTrip = mode0 === 'ferry' || mode0 === 'boat'; run(function () { var r = L.travel(S, ds.travel, ds.mode); if (r.ok) { ui.sel = null; ui.trip = { from: from0, to: S.loc, mode: mode0, at: Date.now() }; showRide(from0, S.loc, mode0, t0); } return r; }, 'travel'); return; }
+    if (ds.act === 'work_shift' && ui.shiftLive) return; // already on shift: the shift panel is open, so a stale "Do it" must not pay it out early
     if (ds.act === 'work_shift' && !ui.shiftLive && S.job && !t.hasAttribute('data-quick')) { startLiveShift(); return; }
     if (ds.act) { var aid0 = ds.act, alab0 = ((availMemo().filter(function (x) { return x.id === aid0; })[0]) || {}).label; run(function () { var r = L.doAction(S, aid0); if (r && r.ok && r.shift) ui.workCard = r.shift; if (r && r.ok) { try { actVoice(alab0); } catch (e) {} clubMoment(aid0); ui.activity = activityFor(aid0); ui.activityAt = Date.now(); if (aid0 === 'work_shift' && ui.venueOpen) ui.venueBubble = { place: ui.venueOpen, text: '💼 ' + String(r.msg || 'Shift done.').slice(0, 56), at: Date.now() }; } return r; }); return; }
     if (ds.wait) { run(function () { if (S.pending.length) return { ok: false, msg: 'Decide on the open event first.' }; return L.wait(S, 60); }); return; }
