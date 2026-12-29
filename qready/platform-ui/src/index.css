@@ -518,3 +518,7 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
 .desk-decide { display: flex; flex-direction: column; gap: 6px; width: 100%; }
 @media (max-width: 900px) { .desk-form, .desk-cases .live-row { grid-template-columns: 1fr; } }
 .desk-reg small { color: var(--muted, #8da399); }
+.key-actions { display: flex; flex-direction: column; align-items: flex-end; }
+.desk-roster { display: flex; flex-direction: column; gap: 3px; margin-top: 10px; padding: 10px 12px; border: 1px solid #355044; border-radius: 8px; font-size: 13px; }
+.desk-roster span { color: var(--text, #f2ecdc); overflow-wrap: anywhere; }
+@media (max-width: 600px) { .key-actions { align-items: flex-start; } }

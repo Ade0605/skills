@@ -44,7 +44,7 @@ from importlib import resources
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import certify, evidence, review, risk, signoff, supply
+from . import certify, evidence, review, risk, roster, signoff, supply
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, Finding, band_for
 
 VERSION = "0.1"
@@ -645,10 +645,16 @@ class Workspace:
         d.mkdir(exist_ok=True)
         return d
 
+    @property
+    def cases(self) -> Path:
+        d = self.desk / "cases"  # apart from roster.json, issuer.key and register/
+        d.mkdir(exist_ok=True)
+        return d
+
     def _case_path(self, cid: str) -> Path:
         if not re.fullmatch(r"[0-9a-f]{16}", cid or ""):
             raise ApiError(HTTPStatus.NOT_FOUND, "no such case")
-        p = self.desk / f"{cid}.json"
+        p = self.cases / f"{cid}.json"
         if not p.is_file():
             raise ApiError(HTTPStatus.NOT_FOUND, "no such case")
         return p
@@ -696,7 +702,7 @@ class Workspace:
         return out
 
     def desk_cases(self) -> list[dict]:
-        cases = [certify.load_json(p) for p in self.desk.glob("*.json")]
+        cases = [certify.load_json(p) for p in self.cases.glob("*.json")]
         return [self._case_state(c) for c in sorted(cases, key=lambda c: c["created"], reverse=True)]
 
     def desk_open(self, body: dict) -> dict:
@@ -706,13 +712,13 @@ class Workspace:
         applicant = self._person(body.get("applicant") or "Albion Mutual Bank (fictional)", "applicant")
         payload, _ = self._assessment(body, assessor, applicant)
         with self.lock:
-            cases = sorted(self.desk.glob("*.json"), key=lambda p: p.stat().st_mtime)
+            cases = sorted(self.cases.glob("*.json"), key=lambda p: p.stat().st_mtime)
             for old in cases[: max(0, len(cases) - self.DESK_MAX + 1)]:
                 old.unlink()
             cid = os.urandom(8).hex()
             case = {"id": cid, "created": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                     "assessment": payload, "signed": None, "panel": None, "decision": None}
-            certify.write_json(self.desk / f"{cid}.json", case)
+            certify.write_json(self.cases / f"{cid}.json", case)
         return dict(self._case_state(case), sign=self._to_sign(payload))
 
     def desk_case(self, cid: str) -> dict:
@@ -730,7 +736,11 @@ class Workspace:
             case = certify.load_json(path)
             if case["signed"] is not None:
                 raise ApiError(HTTPStatus.CONFLICT, "the assessor has already signed this case")
-            case["signed"] = self._signature(body, "assessor", case["assessment"])
+            doc = self._signature(body, "assessor", case["assessment"])
+            why = roster.check(roster.load(self.desk), case["assessment"]["assessor"], "assessor", doc["signature"]["public_key"])
+            if why:
+                raise ApiError(HTTPStatus.FORBIDDEN, why)
+            case["signed"] = doc
             certify.write_json(path, case)
         return self._case_state(case)
 
@@ -768,6 +778,14 @@ class Workspace:
             panel_doc = self._signature(body, "panel", want)
             if panel_doc["signature"]["public_key"] == case["signed"]["signature"]["public_key"]:
                 raise ApiError(HTTPStatus.BAD_REQUEST, "the panel member signed with the assessor's key: a decision needs a second person")
+            pinned = roster.load(self.desk)
+            why = roster.check(pinned, want["panel"], "panel", panel_doc["signature"]["public_key"])
+            if why:
+                raise ApiError(HTTPStatus.FORBIDDEN, why)
+            if pinned is not None:  # the assessor too, as pinned now
+                why = roster.check(pinned, case["assessment"]["assessor"], "assessor", case["signed"]["signature"]["public_key"])
+                if why:
+                    raise ApiError(HTTPStatus.FORBIDDEN, f"assessor: {why}")
             try:
                 assessor_pub = base64.b64decode(case["signed"]["signature"]["public_key"])
                 out = certify.decide(case["signed"], assessor_pub, want["panel"], want["decision"], date.today(), want["level"])
@@ -775,6 +793,7 @@ class Workspace:
                 raise ApiError(HTTPStatus.BAD_REQUEST, str(e)) from None
             out["panel_key"] = panel_doc["signature"]["key_id"]
             out["panel_decision_sha384"] = certify.doc_hash(panel_doc)
+            out["roster_sha384"] = roster.digest(pinned) if pinned is not None else None
             key, _ = evidence.load_or_create_key(self.desk / "issuer.key")
             signed = certify.sign_doc(out, key, "issuer")
             if out["type"] == "qrbd-certificate":
@@ -1225,6 +1244,8 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                         return self._json(HTTPStatus.CREATED, ws.desk_open(self._body()))
                     if method == "POST" and len(p) == 4 and p[1] == "register" and p[3] == "surveil":
                         return self._json(HTTPStatus.OK, ws.desk_surveil(p[2]))
+                    if method == "GET" and p == ["desk", "roster"]:
+                        return self._json(HTTPStatus.OK, roster.public(roster.load(ws.desk)))
                     if method == "GET" and p == ["desk", "register"]:
                         return self._json(HTTPStatus.OK, ws.desk_register(parse_qs(url.query)))
                     if method == "GET" and len(p) == 2:

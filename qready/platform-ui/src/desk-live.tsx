@@ -19,6 +19,7 @@ type Case = { id: string; created: string; applicant: string; scope: string[]; l
   decision: { type: string; panel: string; decided: string; panel_key: string; certificate_id: string | null; level: number | null; level_name: string | null; expires: string | null; published: boolean } | null
   sign?: ToSign; document?: unknown }
 type Reg = { verified: boolean; entries: number; issuer_key_id: string; head_sha384: string | null; certificates: { certificate_id: string; applicant: string; scope: string[]; level: number; level_name: string; status: string; fix_by: string | null; reason: string | null; open_findings: number; history: string[]; panel: string; assessor: string; expires: string }[] }
+type Roster = { enforced: boolean; sha384: string | null; people: { name: string; roles: string[]; key_id: string }[] }
 type Surveyed = { certificate_id: string; event: string; at: string; findings: string[]; fix_by: string | null; scans: string[]; status: string | null }
 const TONE: Record<string, 'good' | 'warn' | 'critical' | 'info'> = { active: 'good', 'fix-window': 'warn', overdue: 'critical', suspended: 'critical', expired: 'info', withdrawn: 'info' }
 const EVENT: Record<string, string> = { surveyed: 'Surveyed: no new critical weakness', 'fix-window-opened': 'New critical weakness: fix window opened', 'fix-window-closed': 'Fixed: fix window closed', suspended: 'Suspended', reinstated: 'Reinstated' }
@@ -29,6 +30,7 @@ export function LiveDesk({ health }: { health: Health }) {
   const k = useReviewerKey()
   const [cases, setCases] = useState<Case[]>([])
   const [reg, setReg] = useState<Reg | null>(null)
+  const [roster, setRoster] = useState<Roster | null>(null)
   const [f, setF] = useState({ assessor: '', applicant: 'Albion Mutual Bank (fictional)', level: 2, owner: 'Head of Cryptography, Albion', policy: 'Albion crypto migration policy v1' })
   const [panel, setPanel] = useState({ name: '', decision: 'approve', level: '' })
   const [open, setOpen] = useState<{ id: string; sign: ToSign } | null>(null)
@@ -36,8 +38,8 @@ export function LiveDesk({ health }: { health: Health }) {
   const [busy, setBusy] = useState(false)
   const [surveyed, setSurveyed] = useState<Surveyed | null>(null)
   const refresh = useCallback(async () => {
-    const [c, r] = await Promise.all([api<Case[]>('./api/desk'), api<Reg>('./api/desk/register')])
-    setCases(c); setReg(r)
+    const [c, r, ro] = await Promise.all([api<Case[]>('./api/desk'), api<Reg>('./api/desk/register'), api<Roster>('./api/desk/roster')])
+    setCases(c); setReg(r); setRoster(ro)
   }, [])
   useEffect(() => { refresh().catch(() => undefined) }, [refresh])
   const act = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); await refresh() } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) } }
@@ -70,8 +72,12 @@ export function LiveDesk({ health }: { health: Health }) {
   const surveil = (id: string) => act(async () => { setSurveyed(await api<Surveyed>(`./api/desk/register/${encodeURIComponent(id)}/surveil`, {})) })
   const mine = (key: string | null) => k.key && key === k.key.keyId
   return <Panel title="Certification desk" eyebrow={`LIVE ENGINE ${health.version} · ASSESSOR, PANEL, ISSUER`} action={<Badge tone="acid">ENGINE CONNECTED</Badge>}>
-    <p className="panel-note">How a level is awarded under QRbD 4.1.1, with the engine's own rules. An assessor runs the assessment on the latest signed scans and signs it in their browser. A panel member, a different person with a different key, signs a decision. The engine then refuses a panel member who is the assessor or advised the applicant, and any level above what the assessment met. On approval this server's issuer key signs the certificate and publishes it on this server's demo register; a refusal is signed and kept with the case. Names are bound to keys, not checked against an identity: on a real register the certification body pins its assessors' and panel members' keys.</p>
+    <p className="panel-note">How a level is awarded under QRbD 4.1.1, with the engine's own rules. An assessor runs the assessment on the latest signed scans and signs it in their browser. A panel member, a different person with a different key, signs a decision. The engine then refuses a panel member who is the assessor or advised the applicant, and any level above what the assessment met. On approval this server's issuer key signs the certificate and publishes it on this server's demo register; a refusal is signed and kept with the case. Without a roster, names are bound to keys but not checked against an identity; with one, only keys the certification body pinned may sign.</p>
     <KeyCard k={k}/>
+    {roster && (roster.enforced
+      ? <div className="desk-roster ok-text"><strong>Roster enforced</strong><span>Only these keys may sign, each for its roles (roster SHA-384 {roster.sha384?.slice(0, 16)}…, recorded in every certificate):</span>
+          {roster.people.map((p) => <span key={p.key_id}>· {p.name}: {p.roles.join(' and ')} · {p.key_id}{k.key?.keyId === p.key_id ? ' · this browser' : ''}</span>)}</div>
+      : <div className="desk-roster"><strong>No roster: demonstration mode</strong><span>Any key is accepted under any name. The server's operator pins real assessors' and panel members' keys with <code>qr desk-roster add NAME --role assessor --public-key …</code>; from then on only those keys may sign.</span></div>)}
     <div className="desk-step"><strong>1 · Assessor</strong>
       <div className="progress-pick desk-form">
         <label className="form-label" htmlFor="desk-assessor">Your name</label><input id="desk-assessor" className="input" maxLength={80} value={f.assessor} onChange={(e) => setF({ ...f, assessor: e.target.value })} placeholder="e.g. Ada Obi"/>

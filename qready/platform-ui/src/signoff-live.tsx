@@ -18,7 +18,9 @@ export function KeyCard({ k }: { k: ReturnType<typeof useReviewerKey> }) {
     <KeyRound size={16}/>
     {k.key ? <div><strong>Your signing key {k.key.keyId}</strong><small>ML-DSA-65, made in this browser on {k.key.created} and {k.key.saved ? 'kept in it' : 'held only until this page closes (this browser will not store it)'}. Only signatures and the public key leave it. Anyone can make a key under any name: names are bound to keys, not checked against an identity, unless the assessor pins them in a roster.</small></div>
       : <div><strong>No signing key in this browser</strong><small>Make one to sign reviews as yourself. It is made here and never sent to the server.</small></div>}
-    {k.key ? <button className="link-button" onClick={() => { if (window.confirm('Forget this signing key? Sign-offs already made stay valid, but you will sign future reviews with a new key.')) k.forget() }}>Forget key</button>
+    {k.key ? <span className="key-actions">
+        <button className="link-button" onClick={async () => { try { await navigator.clipboard.writeText(k.key!.publicKey); toast.success('Public key copied: send it to whoever pins keys in the roster') } catch { window.prompt('Your public key (copy it):', k.key!.publicKey) } }}>Copy my public key</button>
+        <button className="link-button" onClick={() => { if (window.confirm('Forget this signing key? Sign-offs already made stay valid, but you will sign future reviews with a new key.')) k.forget() }}>Forget key</button></span>
       : <Button onClick={k.create}><KeyRound size={15}/>Make my signing key</Button>}
   </div>
 }

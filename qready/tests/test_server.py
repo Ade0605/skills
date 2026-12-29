@@ -796,3 +796,74 @@ def test_desk_surveillance(srv, tmp_path):
     reg = call(s, "GET", "/api/desk/register")[1]
     assert reg["verified"] and reg["entries"] == 4
     assert [h.split(" ", 1)[1] for h in reg["certificates"][0]["history"]] == ["issued", "surveyed", "fix-window-opened", "fix-window-closed"]
+
+
+def test_desk_roster(srv, tmp_path):
+    from qready import cli, evidence, roster
+    s, tmp = srv
+    desk = tmp / "ws" / "desk"
+    ada, _ = evidence.load_or_create_key(tmp_path / "ada.key")
+    ben, _ = evidence.load_or_create_key(tmp_path / "ben.key")
+    eve, _ = evidence.load_or_create_key(tmp_path / "eve.key")
+    b64 = lambda k: base64.b64encode(evidence.public_raw(k)).decode()  # noqa: E731
+    assert call(s, "GET", "/api/desk/roster")[1] == {"enforced": False, "people": [], "sha384": None}
+    ws = str(tmp / "ws")
+    assert cli.main(["desk-roster", "add", "Ada Obi", "--workspace", ws, "--role", "assessor", "--public-key", b64(ada)]) == 0
+    assert cli.main(["desk-roster", "add", "Ben Ade", "--workspace", ws, "--role", "panel", "--public-key", b64(ben)]) == 0
+    assert cli.main(["desk-roster", "add", "Cy Eze", "--workspace", ws, "--role", "panel", "--public-key", b64(ada)]) == 2  # one key, one person
+    assert cli.main(["desk-roster", "add", "Cy Eze", "--workspace", ws, "--role", "panel", "--public-key", "not-a-key"]) == 2
+    r = call(s, "GET", "/api/desk/roster")[1]
+    assert r["enforced"] and [(p["name"], p["roles"]) for p in r["people"]] == [("Ada Obi", ["assessor"]), ("Ben Ade", ["panel"])]
+    assert "public_key" not in r["people"][0]
+
+    made = call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway"})[1]
+    ask = {"scans": [made["id"]], "level_sought": 1, "owner": "Head", "policy": "P1"}
+    # someone not on the roster cannot sign as assessor, nor Ada with another key
+    c = call(s, "POST", "/api/desk", dict(ask, assessor="Eve Ola"))[1]
+    st, e, _ = call(s, "POST", f"/api/desk/{c['id']}/assessment", {"signature": _browser_sign(eve, c["sign"], "assessor")})
+    assert st == 403 and "not on the certification body's roster" in e["error"]
+    c = call(s, "POST", "/api/desk", dict(ask, assessor="Ada Obi"))[1]
+    st, e, _ = call(s, "POST", f"/api/desk/{c['id']}/assessment", {"signature": _browser_sign(eve, c["sign"], "assessor")})
+    assert st == 403 and "not the one pinned for Ada Obi" in e["error"]
+    assert call(s, "POST", f"/api/desk/{c['id']}/assessment", {"signature": _browser_sign(ada, c["sign"], "assessor")})[0] == 200
+
+    def decide(name, key):
+        d = {"panel": name, "decision": "approve"}
+        to = call(s, "POST", f"/api/desk/{c['id']}/panel-payload", d)[1]
+        return call(s, "POST", f"/api/desk/{c['id']}/decision", {"decision": d, "signature": _browser_sign(key, to, "panel")})
+    st, e, _ = decide("Eve Ola", eve)
+    assert st == 403 and "not on the certification body's roster" in e["error"]
+    # Ada is pinned, but only as assessor
+    assert cli.main(["desk-roster", "add", "Ada Obi", "--workspace", ws, "--role", "assessor", "--public-key", b64(ada)]) == 0
+    st, r, _ = decide("Ben Ade", ben)
+    assert st == 200 and r["document"]["payload"]["roster_sha384"] == roster.digest(roster.load(desk))
+    assert r["document"]["payload"]["panel_key"] == evidence.key_id(evidence.public_raw(ben))
+
+    # a panel member pinned only as assessor is refused as panel
+    c = call(s, "POST", "/api/desk", dict(ask, assessor="Ada Obi"))[1]
+    call(s, "POST", f"/api/desk/{c['id']}/assessment", {"signature": _browser_sign(ada, c["sign"], "assessor")})
+    assert cli.main(["desk-roster", "add", "Cy Eze", "--workspace", ws, "--role", "assessor", "--public-key", b64(eve)]) == 0
+    st, e, _ = decide("Cy Eze", eve)
+    assert st == 403 and "not as panel" in e["error"]
+    # removing the assessor from the roster stops decisions on her cases
+    assert cli.main(["desk-roster", "remove", "Ada Obi", "--workspace", ws]) == 0
+    st, e, _ = decide("Ben Ade", ben)
+    assert st == 403 and e["error"].startswith("assessor:")
+
+
+def test_desk_cases_never_touch_the_roster(srv, tmp_path):
+    from qready import cli, evidence
+    s, tmp = srv
+    key, _ = evidence.load_or_create_key(tmp_path / "a.key")
+    pub = base64.b64encode(evidence.public_raw(key)).decode()
+    assert cli.main(["desk-roster", "add", "Ada Obi", "--workspace", str(tmp / "ws"), "--role", "assessor", "--public-key", pub]) == 0
+    made = call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway"})[1]
+    old, server.Workspace.DESK_MAX = server.Workspace.DESK_MAX, 2
+    try:
+        for _ in range(4):  # past the cap, so old cases are pruned
+            assert call(s, "POST", "/api/desk", {"scans": [made["id"]], "assessor": "Ada Obi", "owner": "H", "policy": "P"})[0] == 201
+    finally:
+        server.Workspace.DESK_MAX = old
+    assert (tmp / "ws" / "desk" / "roster.json").is_file()
+    st, cases, _ = call(s, "GET", "/api/desk")
+    assert st == 200 and len(cases) == 2

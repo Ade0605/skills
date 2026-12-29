@@ -606,6 +606,15 @@ def build_parser() -> argparse.ArgumentParser:
     lb.add_argument("--key", default=str(evidence.DEFAULT_KEY))
     lb.set_defaults(func=_cmd_lab)
 
+    dr = sub.add_parser("desk-roster", help="pin who may sign as assessor or panel on a server's certification desk")
+    dr.add_argument("action", choices=("list", "add", "remove"))
+    dr.add_argument("name", nargs="?", help="the person's name (add, remove)")
+    dr.add_argument("--workspace", required=True, help="the qr serve workspace")
+    dr.add_argument("--role", action="append", choices=("assessor", "panel"), help="a role (add; repeatable)")
+    dr.add_argument("--public-key", help="their ML-DSA-65 public key, base64, as the web app's key card shows it (add)")
+    dr.add_argument("--key-id", help="remove only this key (remove)")
+    dr.set_defaults(func=_cmd_desk_roster)
+
     se = sub.add_parser("serve", help="run the Q-Console and its JSON API on this machine (127.0.0.1 only)")
     se.add_argument("--workspace", required=True, help="folder for signed scan bundles and the collector key")
     se.add_argument("--scan-root", required=True, help="the API scans only folders inside this one")
@@ -619,6 +628,33 @@ def build_parser() -> argparse.ArgumentParser:
     se.add_argument("--supply", metavar="DIR", help="a supply programme folder for Q-Supply, as examples/qrbd/albion_supply_demo.py writes one")
     se.set_defaults(func=_cmd_serve)
     return ap
+
+
+def _cmd_desk_roster(args) -> int:
+    from . import roster
+    desk = Path(args.workspace) / "desk"
+    if args.action == "list":
+        doc = roster.public(roster.load(desk))
+        if not doc["enforced"]:
+            print("no roster: the desk accepts any key (a demonstration)")
+            return 0
+        for p in doc["people"]:
+            print(f"{p['name']}\t{', '.join(p['roles'])}\t{p['key_id']}")
+        print(f"roster SHA-384 {doc['sha384']}")
+        return 0
+    if not args.name:
+        print("error: a name is needed", file=sys.stderr)
+        return 2
+    try:
+        if args.action == "add":
+            e = roster.add(desk, args.name, args.role or [], args.public_key or "")
+            print(f"pinned {e['name']} as {', '.join(e['roles'])}: {e['key_id']}")
+        else:
+            print(f"removed {roster.remove(desk, args.name, args.key_id)} entr(ies) for {args.name}")
+    except ValueError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
