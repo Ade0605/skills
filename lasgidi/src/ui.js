@@ -893,7 +893,7 @@
     var focusId = document.activeElement && document.activeElement.id;
     if (!S) { app.innerHTML = '<main class="intro-main">' + introView() + '</main>'; bindIntro(); } // <main>: the welcome screen is the page's main content for screen readers
     else {
-      app.innerHTML = strip() + '<main class="wrap">' + genBar() + needsView() + board() + '</main>' + weeklyEndBar() + talkBar() + shiftHud() + '<div class="fab-dock"><button type="button" class="fab-btn" id="fab-phone" data-phoneopen="1" aria-label="Open your phone">📱 Phone</button></div>' + modal() + '<div class="toasts" id="toasts" aria-live="polite"></div>';
+      app.innerHTML = strip() + '<main class="wrap">' + genBar() + needsView() + board() + '</main>' + weeklyEndBar() + talkBar() + shiftHud() + '<div class="fab-dock"><button type="button" class="fab-btn" id="fab-phone" data-phoneopen="1" aria-label="Open your phone">📱 Phone</button></div>' + modal() + '<div class="toasts" id="toasts"></div>';
       renderToasts();
     }
     Object.keys(kept).forEach(function (id) {
@@ -1848,6 +1848,16 @@
       }
       return '<div class="toast"><span class="msg">' + esc(locText(t.msg)) + '</span></div>';
     }).join('');
+    // The toasts box is rebuilt with the page, and screen readers often stay silent for text in a box that has just
+    // appeared. One lasting announcer outside #app speaks each new toast once.
+    var said = renderToasts.said || (renderToasts.said = typeof WeakSet === 'function' ? new WeakSet() : null), fresh = [];
+    if (said) ui.toasts.forEach(function (t) { if (t && typeof t === 'object' && !said.has(t)) { said.add(t); fresh.push(t.alert ? (t.alert.amt > 0 ? 'Credit ' : 'Debit ') + N(Math.abs(t.alert.amt)) + '. ' + t.alert.memo + ', ' + (t.alert.acct === 'bank' ? 'Bank' : 'Cash') : locText(t.msg)); } });
+    if (fresh.length) srSay(fresh.map(function (x) { x = String(x || '').trim(); return /[.!?…”"')]$/.test(x) ? x : x + '.'; }).join(' '));
+  }
+  function srSay(text) {
+    var live = document.getElementById('sr-live');
+    if (!live) { live = document.createElement('div'); live.id = 'sr-live'; live.className = 'sr-only'; live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite'); document.body.appendChild(live); }
+    live.textContent = ''; setTimeout(function () { live.textContent = String(text || ''); }, 60); // cleared first, so the same words said twice are heard twice
   }
 
   function strip() {
