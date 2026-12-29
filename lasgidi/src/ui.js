@@ -3936,8 +3936,9 @@
   // three.js loads only when the 3D airport is first opened: from the copy inlined in the single-file build, else vendor/.
   var threeState = window.THREE ? 'ready' : 'idle';
   // The website loads the scene and mini-game code after the first screen is drawn, so newcomers can type their name
-  // sooner on a slow connection. The one-file build already has all of it inline (LasgidiPlayground is defined).
-  var LATE = ['playground', 'interior', 'home3d', 'models3d', 'road3d', 'danfo', 'danceoff', 'hawker', 'bole', 'quiz', 'cruise', 'cruise3d',
+  // sooner on a slow connection (the 3D icons too: icon3d() draws nothing until they arrive). The one-file build already
+  // has all of it inline (LasgidiPlayground is defined).
+  var LATE = ['icons', 'playground', 'interior', 'home3d', 'models3d', 'road3d', 'danfo', 'danceoff', 'hawker', 'bole', 'quiz', 'cruise', 'cruise3d',
     'airport', 'airport3d', 'city3d', 'ride3d', 'games3d', 'hall3d', 'venue', 'arcade', 'street3d'];
   var lateReady = !!window.LasgidiPlayground, lateQ = [];
   function whenLate(cb) { if (lateReady) cb(); else lateQ.push(cb); }
@@ -3949,7 +3950,8 @@
       lateReady = true; var q = lateQ; lateQ = [];
       q.forEach(function (f) { try { f(); } catch (e) {} });
       // Draw the in-game views that were waiting (the map); never while someone is typing.
-      var a = document.activeElement; if (S && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { try { render(); } catch (e) {} }
+      // Setup past its first step redraws too, for the home cards' icons.
+      var a = document.activeElement; if ((S || (ui.onb && ui.onb.step > 0)) && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { try { render(); } catch (e) {} }
     };
     LATE.forEach(function (n) { var sc = document.createElement('script'); sc.src = 'src/' + n + '.js'; sc.async = false; sc.onload = sc.onerror = done; document.body.appendChild(sc); });
   }
