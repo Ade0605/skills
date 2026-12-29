@@ -2,6 +2,7 @@
 
 import http.client
 import hashlib
+import base64
 import json
 import re
 import shutil
@@ -663,3 +664,77 @@ def test_certificate_register_and_check(tmp_path):
 def test_register_needs_a_programme(srv):
     s, _ = srv
     assert call(s, "GET", "/api/register")[0] == 404
+
+
+def _browser_sign(key, to_sign, role):
+    """What the web app does: sign the server's exact bytes with the person's own key."""
+    from qready import evidence
+    pub = evidence.public_raw(key)
+    return {"alg": to_sign["alg"], "role": role, "key_id": evidence.key_id(pub), "public_key": base64.b64encode(pub).decode(),
+            "value": base64.b64encode(key.sign(base64.b64decode(to_sign["message"]))).decode()}
+
+
+def test_certification_desk(srv, tmp_path):
+    from qready import certify, evidence
+    s, tmp = srv
+    ada, _ = evidence.load_or_create_key(tmp_path / "ada.key")
+    ben, _ = evidence.load_or_create_key(tmp_path / "ben.key")
+    made = call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway"})[1]
+    ask = {"scans": [made["id"]], "level_sought": 2, "owner": "Head of Security", "policy": "CP-7", "assessor": "Ada Obi",
+           "applicant": "Albion Mutual Bank (fictional)"}
+    assert call(s, "POST", "/api/desk", dict(ask, assessor=""))[0] == 400
+    st, case, _ = call(s, "POST", "/api/desk", ask)
+    assert st == 201 and case["assessor"] == "Ada Obi" and not case["assessor_signed"] and case["level_met"] >= 1
+    cid, met = case["id"], case["level_met"]
+    assert met < 5  # so the over-level refusal below is exercised
+    p = case["sign"]
+    assert json.loads(base64.b64decode(p["message"])) == p["payload"] and p["payload"]["type"] == "qrbd-assessment"
+
+    assert call(s, "GET", f"/api/desk/{cid}")[1]["sign"]["message"] == p["message"]
+    # nothing for the panel until the assessor signs
+    assert call(s, "POST", f"/api/desk/{cid}/panel-payload", {"panel": "Ben Ade", "decision": "approve"})[0] == 409
+    # a signature over anything but the server's bytes is refused
+    forged = dict(p, message=base64.b64encode(b'{"type":"qrbd-assessment"}').decode())
+    assert call(s, "POST", f"/api/desk/{cid}/assessment", {"signature": _browser_sign(ada, forged, "assessor")})[0] == 400
+    assert call(s, "POST", f"/api/desk/{cid}/assessment", {"signature": _browser_sign(ada, p, "panel")})[0] == 400
+    st, case, _ = call(s, "POST", f"/api/desk/{cid}/assessment", {"signature": _browser_sign(ada, p, "assessor")})
+    assert st == 200 and case["assessor_signed"] and case["assessor_key"] == evidence.key_id(evidence.public_raw(ada))
+    assert call(s, "POST", f"/api/desk/{cid}/assessment", {"signature": _browser_sign(ada, p, "assessor")})[0] == 409
+    assert "sign" not in call(s, "GET", f"/api/desk/{cid}")[1]
+
+    def decide(name, key, decision, level=None):
+        d = {"panel": name, "decision": decision, "level": level}
+        to = call(s, "POST", f"/api/desk/{cid}/panel-payload", d)[1]
+        assert to["payload"]["type"] == "qrbd-panel-decision" and to["payload"]["panel"] == " ".join(name.split())
+        return call(s, "POST", f"/api/desk/{cid}/decision", {"decision": d, "signature": _browser_sign(key, to, "panel")})
+
+    st, r, _ = decide("Ben Ade", ada, "approve")  # the assessor's own key
+    assert st == 400 and "second person" in r["error"]
+    st, r, _ = decide("ada  obi", ben, "approve")  # the assessor's name, another key
+    assert st == 400 and "may not be the assessor" in r["error"]
+    st, r, _ = decide("Ben Ade", ben, "approve", met + 1 if met < 5 else 5)
+    assert met == 5 or (st == 400 and f"supports level {met} at most" in r["error"])
+
+    st, r, _ = decide("Ben Ade", ben, "approve")
+    assert st == 200 and r["decision"]["published"] and r["decision"]["level"] == min(2, met)
+    cert = r["document"]
+    issuer = evidence.public_raw(evidence.load_or_create_key(tmp / "ws" / "desk" / "issuer.key")[0])
+    assert certify.verify_doc(cert, issuer, role="issuer") == []
+    c = cert["payload"]
+    assert c["assessor"] == "Ada Obi" and c["panel"] == "Ben Ade" and c["panel_key"] == evidence.key_id(evidence.public_raw(ben))
+    assert c["evidence"][0]["bundle_id"] == made["bundle_id"]
+    reg = call(s, "GET", "/api/desk/register")[1]
+    assert reg["verified"] and [x["certificate_id"] for x in reg["certificates"]] == [c["certificate_id"]]
+    assert reg["certificates"][0]["status"] == "active"
+    assert decide("Cy Eze", evidence.load_or_create_key(tmp_path / "cy.key")[0], "approve")[0] == 409
+    assert call(s, "GET", f"/api/desk/{cid}")[1]["document"] == cert
+
+    # a refusal is signed but not published
+    case2 = call(s, "POST", "/api/desk", ask)[1]
+    call(s, "POST", f"/api/desk/{case2['id']}/assessment", {"signature": _browser_sign(ada, case2["sign"], "assessor")})
+    d = {"panel": "Ben Ade", "decision": "refuse"}
+    to = call(s, "POST", f"/api/desk/{case2['id']}/panel-payload", d)[1]
+    st, r, _ = call(s, "POST", f"/api/desk/{case2['id']}/decision", {"decision": d, "signature": _browser_sign(ben, to, "panel")})
+    assert st == 200 and r["document"]["payload"]["type"] == "qrbd-refusal" and not r["decision"]["published"]
+    assert len(call(s, "GET", "/api/desk/register")[1]["certificates"]) == 1
+    assert {x["id"] for x in call(s, "GET", "/api/desk")[1]} == {cid, case2["id"]}

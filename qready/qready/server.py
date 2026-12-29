@@ -96,6 +96,26 @@ def app_file(parts: list[str]) -> tuple[bytes, str] | None:
     return node.read_bytes(), _APP_TYPES[ext]
 
 
+def register_view(reg: Path, issuer: bytes, on: date) -> dict:
+    """A register as of a date: the whole hash chain re-verified against the pinned issuer key, then each
+    certificate's status replayed from its entries (certify.status)."""
+    problems = certify.verify_register(reg, issuer)
+    entries = certify.read_register(reg)
+    issued = {e["payload"]["certificate_id"]: e["payload"]["certificate"]["payload"] for e in entries
+              if e["payload"]["event"] == "issued"}
+    certs = []
+    for st in certify.all_status(reg, on).values():
+        c = issued[st["certificate_id"]]
+        certs.append({k: st.get(k) for k in ("certificate_id", "applicant", "scope", "level", "level_name", "issued", "expires",
+                                                "status", "fix_by", "reason", "history", "evidence_as_of")}
+                     | {"open_findings": len(st["open_findings"]), "standard": c.get("standard"), "assessor": c.get("assessor"),
+                        "panel": c.get("panel"), "conditions": c.get("conditions")})
+    certs.sort(key=lambda c: (c["applicant"], c["certificate_id"]))
+    return {"on": on.isoformat(), "verified": not problems, "problems": problems, "entries": len(entries),
+            "head_sha384": certify.doc_hash(entries[-1]) if entries else None, "issuer_key_id": evidence.key_id(issuer),
+            "certificates": certs}
+
+
 class Supply:
     """A prime's supply-chain view (qready.supply) over a programme folder, as albion_supply_demo.py
     writes one: programme.json, register/, issuer.pub, collector.pub, bundles/<supplier id>/ and
@@ -162,22 +182,7 @@ class Supply:
                 if e["payload"]["event"] == "issued"}
 
     def register(self, q: dict) -> dict:
-        """The register as of a date: the whole hash chain re-verified against the pinned issuer key, then
-        each certificate's status replayed from its entries (certify.status)."""
-        reg, on = self.dir / "register", self._on(q)
-        problems = certify.verify_register(reg, self.issuer)
-        entries = certify.read_register(reg)
-        certs = []
-        for st in certify.all_status(reg, on).values():
-            c = self._issued()[st["certificate_id"]]["payload"]
-            certs.append({k: st.get(k) for k in ("certificate_id", "applicant", "scope", "level", "level_name", "issued", "expires",
-                                                    "status", "fix_by", "reason", "history", "evidence_as_of")}
-                         | {"open_findings": len(st["open_findings"]), "standard": c.get("standard"), "assessor": c.get("assessor"),
-                            "panel": c.get("panel"), "conditions": c.get("conditions")})
-        certs.sort(key=lambda c: (c["applicant"], c["certificate_id"]))
-        return {"on": on.isoformat(), "verified": not problems, "problems": problems, "entries": len(entries),
-                "head_sha384": certify.doc_hash(entries[-1]) if entries else None, "issuer_key_id": evidence.key_id(self.issuer),
-                "certificates": certs}
+        return register_view(self.dir / "register", self.issuer, self._on(q))
 
     def certificate(self, cert_id: str) -> dict:
         doc = self._issued().get(cert_id)
@@ -545,6 +550,20 @@ class Workspace:
         workspace and the applicant's declarations. It is a readiness check, not an assessment: nothing
         is signed and no level is awarded (QRbD 4.1.1). With resample, the assessor's sample rescan of
         each scan's source folder runs too."""
+        payload, samples = self._assessment(body, self.CHECKER)
+        met, level = payload["level_met"], payload["application"]["level_sought"]
+        return {"standard": payload["standard"], "date": payload["date"], "risk_model": payload["risk_model"],
+                "level_sought": level, "level_met": met, "level_name": certify.LEVELS.get(met),
+                "checks": payload["checks"], "gaps": payload["gaps"], "advisories": payload["advisories"],
+                "evidence": payload["evidence"],
+                "samples": [{"asset": x["asset"], "rescanned": x["rescanned"], "not_in_evidence": len(x["not_in_evidence"])}
+                            for x in samples],
+                "signed": False,
+                "note": "A readiness check on this evidence, not an assessment: only an assessor and a panel award "
+                        "a level (QRbD 4.1.1)."}
+
+    def _assessment(self, body: dict, assessor: str, applicant: str = "Albion Mutual Bank (fictional)") -> tuple[dict, list]:
+        """certify.assess on the request's scans and declarations, by the named assessor, dated today."""
         def text(v, what, n=120, required=False):
             if v is None or v == "":
                 if required:
@@ -591,7 +610,7 @@ class Workspace:
         except ValueError as e:
             raise ApiError(HTTPStatus.BAD_REQUEST, " ".join(self._tidy(str(e))) or "evidence does not verify") from None
         owner, policy = text(body.get("owner"), "owner"), text(body.get("policy"), "policy")
-        app = {"applicant": "Albion Mutual Bank (fictional)", "scope": sorted({b.asset for b in bundles}),
+        app = {"applicant": applicant, "scope": sorted({b.asset for b in bundles}),
                "level_sought": level, "owner": {"name": owner} if owner else {},
                "policy": {"ref": policy} if policy else {}, "data_classes": data_classes,
                "agility": agility, "monitoring": {"enrolled": body.get("monitoring") is True}, "advisers": []}
@@ -612,20 +631,167 @@ class Workspace:
                 statuses = certify.all_status(self.supply.dir / "register", on)
                 shared = self.supply.check()  # verified shared evidence: it can void an exemption
         try:
-            payload = certify.assess(app, bundles, self.CHECKER, on, samples, statuses,
-                                     shared)
+            return certify.assess(app, bundles, assessor, on, samples, statuses, shared), samples
         except ValueError as e:
             raise ApiError(HTTPStatus.BAD_REQUEST, str(e)) from None
-        met = payload["level_met"]
-        return {"standard": payload["standard"], "date": payload["date"], "risk_model": payload["risk_model"],
-                "level_sought": level, "level_met": met, "level_name": certify.LEVELS.get(met),
-                "checks": payload["checks"], "gaps": payload["gaps"], "advisories": payload["advisories"],
-                "evidence": payload["evidence"],
-                "samples": [{"asset": x["asset"], "rescanned": x["rescanned"], "not_in_evidence": len(x["not_in_evidence"])}
-                            for x in samples],
-                "signed": False,
-                "note": "A readiness check on this evidence, not an assessment: only an assessor and a panel award "
-                        "a level (QRbD 4.1.1)."}
+
+    # ---- certification desk: assessor and panel sign in their own browsers; the server issues ----
+    DESK_MAX = 20
+
+    @property
+    def desk(self) -> Path:
+        d = self.root / "desk"
+        d.mkdir(exist_ok=True)
+        return d
+
+    def _case_path(self, cid: str) -> Path:
+        if not re.fullmatch(r"[0-9a-f]{16}", cid or ""):
+            raise ApiError(HTTPStatus.NOT_FOUND, "no such case")
+        p = self.desk / f"{cid}.json"
+        if not p.is_file():
+            raise ApiError(HTTPStatus.NOT_FOUND, "no such case")
+        return p
+
+    @staticmethod
+    def _person(v, what: str) -> str:
+        if not isinstance(v, str) or not v.strip() or len(v) > 80 or re.search(r"[\x00-\x1f\x7f]", v):
+            raise ApiError(HTTPStatus.BAD_REQUEST, f"{what}: a name, up to 80 characters")
+        return " ".join(v.split())
+
+    @staticmethod
+    def _to_sign(payload: dict) -> dict:
+        return {"payload": payload, "message": base64.b64encode(evidence.canonical(payload)).decode(), "alg": evidence.SIG_ALG}
+
+    @staticmethod
+    def _signature(body: dict, role: str, payload: dict) -> dict:
+        """The signature a browser made over the server's own bytes for payload. Only the signature is
+        taken from the request: the payload is the one the server built and kept."""
+        sig = body.get("signature")
+        if not isinstance(sig, dict):
+            raise ApiError(HTTPStatus.BAD_REQUEST, "signature: {alg, role, key_id, public_key, value}")
+        doc = {"payload": payload, "signature": {k: sig.get(k) for k in ("alg", "role", "key_id", "public_key", "value")}}
+        if doc["signature"]["alg"] != evidence.SIG_ALG or doc["signature"]["role"] != role:
+            raise ApiError(HTTPStatus.BAD_REQUEST, f"signature: {evidence.SIG_ALG}, role {role}")
+        bad = certify.verify_doc(doc, role=role)
+        if bad:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "signature: " + "; ".join(bad) + " (over what the server built)")
+        return doc
+
+    def _case_state(self, case: dict) -> dict:
+        a = case["assessment"]
+        out = {"id": case["id"], "created": case["created"], "applicant": a["application"]["applicant"],
+               "scope": a["application"]["scope"], "level_sought": a["application"]["level_sought"],
+               "level_met": a["level_met"], "assessor": a["assessor"], "date": a["date"],
+               "gaps": [{"level": g["level"], "requirement": g["requirement"], "detail": g["detail"]} for g in a["gaps"]],
+               "evidence": [{k: e[k] for k in ("asset", "bundle_id", "as_of")} for e in a["evidence"]],
+               "assessor_signed": case["signed"] is not None, "assessor_key": case["signed"]["signature"]["key_id"] if case["signed"] else None,
+               "decision": None}
+        if case.get("decision"):
+            d = case["decision"]["payload"]
+            out["decision"] = {"type": d["type"], "panel": d["panel"], "decided": d["decided"],
+                               "panel_key": case["panel"]["signature"]["key_id"], "certificate_id": d.get("certificate_id"),
+                               "level": d.get("level"), "level_name": d.get("level_name"), "expires": d.get("expires"),
+                               "published": d["type"] == "qrbd-certificate"}
+        return out
+
+    def desk_cases(self) -> list[dict]:
+        cases = [certify.load_json(p) for p in self.desk.glob("*.json")]
+        return [self._case_state(c) for c in sorted(cases, key=lambda c: c["created"], reverse=True)]
+
+    def desk_open(self, body: dict) -> dict:
+        """An assessor opens a case: certify.assess on the scans and declarations, in the assessor's name,
+        dated today. Returned with the exact bytes the assessor signs."""
+        assessor = self._person(body.get("assessor"), "assessor")
+        applicant = self._person(body.get("applicant") or "Albion Mutual Bank (fictional)", "applicant")
+        payload, _ = self._assessment(body, assessor, applicant)
+        with self.lock:
+            cases = sorted(self.desk.glob("*.json"), key=lambda p: p.stat().st_mtime)
+            for old in cases[: max(0, len(cases) - self.DESK_MAX + 1)]:
+                old.unlink()
+            cid = os.urandom(8).hex()
+            case = {"id": cid, "created": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "assessment": payload, "signed": None, "panel": None, "decision": None}
+            certify.write_json(self.desk / f"{cid}.json", case)
+        return dict(self._case_state(case), sign=self._to_sign(payload))
+
+    def desk_case(self, cid: str) -> dict:
+        """A case; while the assessor has not signed, with the exact bytes to sign; once decided, with the
+        signed certificate or refusal."""
+        case = certify.load_json(self._case_path(cid))
+        out = self._case_state(case)
+        if case["signed"] is None:
+            return dict(out, sign=self._to_sign(case["assessment"]))
+        return dict(out, document=case["decision"]) if case["decision"] else out
+
+    def desk_sign_assessment(self, cid: str, body: dict) -> dict:
+        with self.lock:
+            path = self._case_path(cid)
+            case = certify.load_json(path)
+            if case["signed"] is not None:
+                raise ApiError(HTTPStatus.CONFLICT, "the assessor has already signed this case")
+            case["signed"] = self._signature(body, "assessor", case["assessment"])
+            certify.write_json(path, case)
+        return self._case_state(case)
+
+    def _panel_payload(self, case: dict, body: dict) -> dict:
+        panel = self._person(body.get("panel"), "panel")
+        decision = body.get("decision")
+        if decision not in ("approve", "refuse"):
+            raise ApiError(HTTPStatus.BAD_REQUEST, "decision: approve or refuse")
+        level = body.get("level")
+        if decision == "refuse" or level in (None, ""):
+            level = None
+        elif level not in certify.LEVELS:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "level: 1 to 5")
+        return {"type": "qrbd-panel-decision", "assessment_sha384": certify.doc_hash(case["signed"]),
+                "panel": panel, "decision": decision, "level": level, "date": date.today().isoformat()}
+
+    def desk_panel_payload(self, cid: str, body: dict) -> dict:
+        case = certify.load_json(self._case_path(cid))
+        if case["signed"] is None:
+            raise ApiError(HTTPStatus.CONFLICT, "the assessor has not signed this case yet")
+        return self._to_sign(self._panel_payload(case, body))
+
+    def desk_decide(self, cid: str, body: dict) -> dict:
+        """The panel member's signed decision on the signed assessment. A different person, with a different
+        key, from the assessor; certify.decide enforces the rest. An approval is signed by this server's
+        issuer key and published on the desk register; a refusal is signed and kept with the case."""
+        with self.lock:
+            path = self._case_path(cid)
+            case = certify.load_json(path)
+            if case["signed"] is None:
+                raise ApiError(HTTPStatus.CONFLICT, "the assessor has not signed this case yet")
+            if case["decision"] is not None:
+                raise ApiError(HTTPStatus.CONFLICT, "this case has been decided")
+            want = self._panel_payload(case, body.get("decision") if isinstance(body.get("decision"), dict) else {})
+            panel_doc = self._signature(body, "panel", want)
+            if panel_doc["signature"]["public_key"] == case["signed"]["signature"]["public_key"]:
+                raise ApiError(HTTPStatus.BAD_REQUEST, "the panel member signed with the assessor's key: a decision needs a second person")
+            try:
+                assessor_pub = base64.b64decode(case["signed"]["signature"]["public_key"])
+                out = certify.decide(case["signed"], assessor_pub, want["panel"], want["decision"], date.today(), want["level"])
+            except ValueError as e:
+                raise ApiError(HTTPStatus.BAD_REQUEST, str(e)) from None
+            out["panel_key"] = panel_doc["signature"]["key_id"]
+            out["panel_decision_sha384"] = certify.doc_hash(panel_doc)
+            key, _ = evidence.load_or_create_key(self.desk / "issuer.key")
+            signed = certify.sign_doc(out, key, "issuer")
+            if out["type"] == "qrbd-certificate":
+                try:
+                    certify.publish(self.desk / "register", signed, key)
+                except ValueError as e:
+                    raise ApiError(HTTPStatus.CONFLICT, str(e)) from None
+            case.update(panel=panel_doc, decision=signed)
+            certify.write_json(path, case)
+        return dict(self._case_state(case), document=signed)
+
+    def desk_register(self, q: dict) -> dict:
+        try:
+            on = date.fromisoformat(q["on"][0]) if q.get("on") else date.today()
+        except ValueError:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "on: a date, YYYY-MM-DD") from None
+        key, _ = evidence.load_or_create_key(self.desk / "issuer.key")
+        return register_view(self.desk / "register", evidence.public_raw(key), on)
 
     def gate_scans(self) -> set[str]:
         try:
@@ -1016,6 +1182,21 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                         return self._json(HTTPStatus.CREATED, ws.draft_apply(p[1]))
                 if method == "POST" and p == ["assess"]:
                     return self._json(HTTPStatus.OK, ws.assess(self._body()))
+                if p and p[0] == "desk":
+                    if method == "GET" and p == ["desk"]:
+                        return self._json(HTTPStatus.OK, ws.desk_cases())
+                    if method == "POST" and p == ["desk"]:
+                        return self._json(HTTPStatus.CREATED, ws.desk_open(self._body()))
+                    if method == "GET" and p == ["desk", "register"]:
+                        return self._json(HTTPStatus.OK, ws.desk_register(parse_qs(url.query)))
+                    if method == "GET" and len(p) == 2:
+                        return self._json(HTTPStatus.OK, ws.desk_case(p[1]))
+                    if method == "POST" and len(p) == 3 and p[2] == "assessment":
+                        return self._json(HTTPStatus.OK, ws.desk_sign_assessment(p[1], self._body()))
+                    if method == "POST" and len(p) == 3 and p[2] == "panel-payload":
+                        return self._json(HTTPStatus.OK, ws.desk_panel_payload(p[1], self._body(write=False)))
+                    if method == "POST" and len(p) == 3 and p[2] == "decision":
+                        return self._json(HTTPStatus.OK, ws.desk_decide(p[1], self._body()))
                 if method == "POST" and p == ["pack"]:
                     return self._json(HTTPStatus.CREATED, ws.pack(self._body()))
                 if method == "POST" and p == ["pack", "verify"]:

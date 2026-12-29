@@ -57,3 +57,12 @@ export function signoff(key: ReviewerKey, got: { payload: Payload; message: stri
   if (canonical(JSON.parse(new TextDecoder().decode(message))) !== canonical(got.payload)) throw new Error('the bytes to sign do not match the payload shown')
   return { payload: got.payload, signature: { alg: got.alg, role: got.payload.role, key_id: key.keyId, public_key: key.publicKey, value: key.sign(message) } }
 }
+
+export type Signature = { alg: string; role: string; key_id: string; public_key: string; value: string }
+
+/** Sign the server's exact bytes for a payload in the given role, after checking they decode to the payload shown. */
+export function signFor(key: ReviewerKey, got: { payload: unknown; message: string; alg: string }, role: string): Signature {
+  const message = unb64(got.message)
+  if (canonical(JSON.parse(new TextDecoder().decode(message))) !== canonical(got.payload)) throw new Error('the bytes to sign do not match the payload shown')
+  return { alg: got.alg, role, key_id: key.keyId, public_key: key.publicKey, value: key.sign(message) }
+}

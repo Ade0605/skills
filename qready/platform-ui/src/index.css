@@ -507,3 +507,13 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
 @media (max-width: 900px) { .register-actions { flex-direction: row; flex-wrap: wrap; gap: 4px 14px; } }
 .register-actions .link-button { margin: 0; padding: 0; min-height: 0; line-height: 1.5; }
 @media (max-width: 900px) { .register-actions .link-button { min-height: 44px; padding: 10px 0; } }
+.desk-step { margin-top: 14px; }
+.desk-form { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 0.7fr); }
+.desk-sign { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid #355044; border-radius: 8px; margin-top: 8px; font-size: 13px; }
+.desk-json { max-height: 320px; overflow: auto; font-size: 11px; background: rgba(0, 0, 0, 0.25); padding: 10px; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.desk-cases { margin-top: 14px; }
+.desk-cases .live-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; }
+.desk-cases .live-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-items: flex-start; }
+.desk-cases code { overflow-wrap: anywhere; white-space: normal; }
+.desk-decide { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+@media (max-width: 900px) { .desk-form, .desk-cases .live-row { grid-template-columns: 1fr; } }
