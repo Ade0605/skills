@@ -45,4 +45,4 @@ def test_impact_counts():
                                F("X25519MLKEM768", None, "resistant"), F("AES", None)])])
     assert r["totals"] == {"already_disallowed": 1, "deprecated_after_2030": 1, "deprecated_after_2030_if_112_bit": 1,
                            "disallowed_after_2035": 3, "all": 4}
-    assert r["source"] == "NIST IR 8547: transition tables as in the initial public draft (November 2024)"
+    assert r["source"] == t.SOURCE and "draft" in r["source"] and "final version on 27 October 2026" in r["source"]

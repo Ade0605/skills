@@ -15,13 +15,17 @@ deprecated after 2030 if it is 112-bit, disallowed after 2035 in any case. Nothi
 
 Symmetric algorithms and hashes are outside IR 8547's public-key tables and are left out, as are uses
 already post-quantum or hybrid.
+NIST published the final IR 8547 on 27 October 2026, replacing this draft
+(https://csrc.nist.gov/pubs/ir/8547/final). The final's tables have not yet been checked against the
+dates above, so everything here is labelled as the draft's. See deadlines.py for what has been read.
 """
 
 from __future__ import annotations
 
 import re
 
-SOURCE = "NIST IR 8547: transition tables as in the initial public draft (November 2024)"
+SOURCE = ("NIST IR 8547 initial public draft (November 2024) transition tables; NIST replaced the draft with "
+          "a final version on 27 October 2026, not yet checked against these dates")
 DEPRECATED_AFTER, DISALLOWED_AFTER = 2030, 2035
 
 _CURVE_112 = ("p-224", "p224", "secp224r1", "secp224k1", "brainpoolp224r1")

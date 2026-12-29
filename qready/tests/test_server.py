@@ -919,3 +919,20 @@ def test_desk_appeal(srv, tmp_path):
     certify.write_json(tmp / "ws" / "desk" / "cases" / f"{refused['id']}.json", case)
     st, e, _ = call(s, "POST", "/api/desk", dict(ask, appeal_of=refused["id"]))
     assert st == 400 and "appeal window closed" in e["error"]
+
+
+def test_deadlines(srv):
+    from qready import deadlines
+    s, _ = srv
+    st, d, _ = call(s, "GET", "/api/deadlines")
+    assert st == 200 and d["retrieved"] == deadlines.RETRIEVED and d["as_of"] == date.today().isoformat()
+    by = {x["id"]: x for x in d["sources"]}
+    assert set(by) == {"uk-ncsc", "ca-gc", "us-nist", "eu"}
+    assert [m["when"] for m in by["uk-ncsc"]["milestones"]] == ["By 2028", "By 2031", "By 2035"]
+    assert by["eu"]["milestones"] == [] and "not read" in by["eu"]["deadline_note"]
+    for src in d["sources"]:
+        assert src["url"].startswith("https://") and src["published"]
+        for m in src["milestones"]:
+            assert m["passed"] == (m["deadline"] is not None and m["deadline"] < date.today().isoformat())
+    # every completion milestone is a date the progress projection accepts
+    assert all(date.fromisoformat(m["deadline"]) for x in d["sources"] for m in x["milestones"] if m["kind"] == "complete")

@@ -522,3 +522,15 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
 .desk-roster { display: flex; flex-direction: column; gap: 3px; margin-top: 10px; padding: 10px 12px; border: 1px solid #355044; border-radius: 8px; font-size: 13px; }
 .desk-roster span { color: var(--text, #f2ecdc); overflow-wrap: anywhere; }
 @media (max-width: 600px) { .key-actions { align-items: flex-start; } }
+.deadline-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.deadline-source { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
+.deadline-source small, .deadline-table small { color: var(--muted, #8da399); display: block; }
+.deadline-table .live-row { grid-template-columns: minmax(120px, 1fr) minmax(0, 3fr) minmax(150px, 1fr); }
+.deadline-table small.bad-text { color: var(--critical, #ff6b5b); }
+.deadline-table small.ok-text { color: var(--acid, #c6f432); }
+.deadline-asset { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-top: 8px; }
+@media (max-width: 900px) { .deadline-table .live-row { grid-template-columns: 1fr; } }
+.deadline-tab { min-height: 36px; padding: 6px 14px; border: 1px solid #355044; border-radius: 999px; background: transparent; color: var(--text, #f2ecdc); font: inherit; font-size: 13px; cursor: pointer; }
+.deadline-tab.active { border-color: var(--acid, #c6f432); color: var(--acid, #c6f432); }
+.deadline-tab:focus-visible { outline: 2px solid var(--acid, #c6f432); outline-offset: 2px; }
+.deadline-asset .select { width: auto; max-width: 100%; }

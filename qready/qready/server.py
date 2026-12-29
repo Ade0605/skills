@@ -1257,6 +1257,9 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                     if method == "POST" and len(p) == 3 and p[2] == "apply":
                         self._body()  # {} : counted as a write
                         return self._json(HTTPStatus.CREATED, ws.draft_apply(p[1]))
+                if method == "GET" and p == ["deadlines"]:
+                    from . import deadlines
+                    return self._json(HTTPStatus.OK, deadlines.public(date.today()))
                 if method == "POST" and p == ["assess"]:
                     return self._json(HTTPStatus.OK, ws.assess(self._body()))
                 if p and p[0] == "desk":
