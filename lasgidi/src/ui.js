@@ -6968,10 +6968,12 @@
     }
     var ok = onbValid(o, st), last = st === ONB_STEPS.length - 1;
     return '<section class="onb" aria-label="Set up your life"><ol class="onb-steps" tabindex="0" aria-label="Setup steps">' + ONB_STEPS.map(function (n, i) { return '<li class="' + (i < st ? 'done' : i === st ? 'now' : '') + '"><span>' + (i < st ? '✓' : i + 1) + '</span>' + esc(n) + '</li>'; }).join('') + '</ol>' +
-      '<div class="onb-body">' + body + '</div><div class="onb-nav">' + (st ? '<button type="button" class="btn ghost" id="onb-back" data-onb="back">Back</button>' : '<span></span>') +
+      '<div class="onb-body">' + body + '</div><div class="onb-nav">' + (st ? '<button type="button" class="btn ghost" id="onb-back" data-onb="back">Back</button>' :
+        // Quick start sits where Back goes on later steps, so it shows without scrolling on small phones.
+        '<button type="button" class="btn ghost" id="onb-quick" data-onb="quick" aria-describedby="onb-quick-note"' + (ok ? '' : ' disabled') + '>⚡ Quick start</button>') +
       (last ? '<button class="btn go" id="start" data-start="1"' + (ok ? '' : ' disabled') + '>🔑 Move in</button>' : '<button type="button" class="btn go" id="onb-next" data-onb="next"' + (ok ? '' : ' disabled') + '>Next</button>') + '</div>' +
       // Quick start: the rest of setup filled in for you (random look and personality, Freestyle, Lagos, the birth lottery rolled), straight into the game.
-      (st === 0 ? '<div class="onb-quick"><button type="button" class="btn ghost" id="onb-quick" data-onb="quick"' + (ok ? '' : ' disabled') + '>⚡ Quick start</button><span class="note">Skip the rest: we pick your look, personality and start, and you are in Lagos in one tap. You can restyle later.</span></div>' : '') + '</section>';
+      (st === 0 ? '<p class="note onb-quick" id="onb-quick-note">⚡ Quick start skips the rest: we pick your look, personality and start. You can restyle later.</p>' : '') + '</section>';
   }
   function bindIntro() {
     var av = document.getElementById('onb-av');

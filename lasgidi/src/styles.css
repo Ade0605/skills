@@ -895,9 +895,7 @@ html.lite *, html.lite *::before, html.lite *::after { animation: none !importan
 .onb-e { font-size: 26px; }
 .onb-count { margin: 6px 0 0; font: 700 13px var(--font-body); color: var(--muted); }
 .onb-nav { display: flex; justify-content: space-between; gap: 10px; }
-.onb-quick { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line, rgba(0,0,0,.12)); }
-.onb-quick .note { margin: 0; flex: 1; }
-@media (max-width: 380px) { .onb-quick { flex-direction: column; align-items: stretch; } }
+.onb-quick { margin: 8px 0 0; text-align: left; }
 .onb-nav .btn { min-width: 120px; }
 
 /* Phone frame */
@@ -2007,3 +2005,16 @@ html.strip-compact .strip .clock b { white-space: nowrap; font-size: 16px; }
   html.strip-compact .strip .wallet { gap: 10px; }
   html.strip-compact .strip .wallet b { font-size: 15px; }
 }
+/* Short phones (iPhone SE, small Android): keep the name box, Next and Quick start on the first screen. */
+@media (max-height: 700px) and (max-width: 520px) {
+  .intro { padding-block: 14px 64px; gap: 14px; }
+  .intro .slogan { display: none; }
+  .intro h1 { font-size: clamp(40px, 10vw, 56px); }
+  .intro h1 span { font-size: 15px; margin-top: 6px; }
+  .intro .lede { font-size: 15px; line-height: 1.4; }
+  .onb { gap: 10px; padding: 14px; }
+  .onb h2 { font-size: 22px; margin: 0; }
+  .onb-body .note, .onb-quick { font-size: 13px; line-height: 1.35; }
+  .onb-check { font-size: 14px; }
+}
+@media (max-height: 700px) and (max-width: 340px) { .intro .lede { font-size: 14px; } .intro h1 span { font-size: 14px; } }
