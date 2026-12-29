@@ -842,6 +842,11 @@
     var t = m.querySelector('.sheet') || m; if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
     try { t.focus({ preventScroll: true }); } catch (e) {}
   }
+  // A <div role="button"> (Space cards, feed items) gets no click from the keyboard by itself: Enter and Space act like a tap, as on a real button.
+  document.addEventListener('keydown', function (e) {
+    var t = e.target; if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || !t || !t.getAttribute || t.getAttribute('role') !== 'button' || /^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); }
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Tab' || e.defaultPrevented) return;
     var m = topModal(); if (!m) return;
