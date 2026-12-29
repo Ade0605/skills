@@ -968,3 +968,39 @@ def test_estate_plan(srv):
     assert d["suppliers_loaded"] is False and d["suppliers"] == []
     st, eu, _ = call(s, "GET", "/api/plan?source=eu")
     assert eu["phases"][0]["milestone"]["deadline"] == "2030-12-31"
+
+
+def test_statement_of_intent(srv):
+    import copy
+    from qready import certify, evidence
+    s, tmp = srv
+    ask = {"organisation": "Albion Mutual Bank (fictional)", "source": "eu",
+           "ambition": "Move every customer-facing service first,\n then the rest.", "end_state": "No RSA or ECC in use by 2032."}
+    assert call(s, "POST", "/api/statement", ask)[0] == 409  # nothing scanned yet
+    made = call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway"})[1]
+    for bad in ({"organisation": ""}, {"ambition": "x" * 601}, {"end_state": "a\x07b"}, {"source": "nowhere"}):
+        assert call(s, "POST", "/api/statement", dict(ask, **bad))[0] == 400, bad
+    st, doc, _ = call(s, "POST", "/api/statement", ask)
+    p = doc["payload"]
+    assert st == 200 and p["type"] == "qready-pqc-statement-of-intent" and p["organisation"] == ask["organisation"]
+    # the organisation's words, whitespace tidied, kept apart from the engine's facts
+    assert p["in_the_organisations_words"] == {"level_of_ambition": "Move every customer-facing service first, then the rest.",
+                                              "desired_end_state": "No RSA or ECC in use by 2032."}
+    assert [m["deadline"] for m in p["timelines"]["milestones"]] == ["2026-12-31", "2030-12-31", "2035-12-31"]
+    assert "statement of intent" in p["guidance"]["text"] and p["guidance"]["url"].startswith("https://www.ncsc.gov.uk/")
+    plan = call(s, "GET", "/api/plan?source=eu")[1]
+    assert [(x["work_items"], x["deadline"]) for x in p["proposed_responses"]["phases"]] == \
+        [(ph["count"], ph["milestone"]["deadline"]) for ph in plan["phases"]]
+    assert [x["id"] for x in p["scans"]] == [made["id"]]
+    # signed by the collector key; it checks here and independently
+    pub = evidence.public_raw(evidence.load_or_create_key(tmp / "ws" / "collector.key")[0])
+    assert certify.verify_doc(doc, trusted_pub=pub, role="collector") == []
+    st, v, _ = call(s, "POST", "/api/statement/verify", {"statement": doc})
+    assert st == 200 and v["ok"] and v["scans"][0]["state"] == "matches"
+    # a doctored copy is refused
+    bent = copy.deepcopy(doc)
+    bent["payload"]["in_the_organisations_words"]["desired_end_state"] = "Done already."
+    assert call(s, "POST", "/api/statement/verify", {"statement": bent})[1]["ok"] is False
+    # a pack is not a statement
+    pack = call(s, "POST", "/api/pack", {})[1]
+    assert call(s, "POST", "/api/statement/verify", {"statement": pack})[0] == 400

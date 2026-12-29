@@ -1,4 +1,4 @@
-"""Check every quotation in qready/deadlines.py and qready/timeline.py against the official sources.
+"""Check every quotation in qready/deadlines.py, qready/timeline.py and the statement of intent against the official sources.
 
 Downloads each source fresh (HTML pages and PDFs; PDFs need `pdftotext` from poppler) and reports any
 quoted text that is not in it, word for word. Needs network access to the sources' hosts, so it is not
@@ -89,6 +89,12 @@ def main() -> int:
                 missing += 1
                 print(f"MISSING timeline.py: {q}")
         print(f"timeline.py: {len(tq)} quotes checked")
+        from qready.server import Workspace  # the statement of intent quotes the NCSC's guidance
+        g = Workspace.STATEMENT_GUIDANCE
+        if not any(norm(g["text"]) in t for t in texts["uk-ncsc"]):
+            missing += 1
+            print(f"MISSING server.py statement guidance: {g['text']}")
+        print("server.py: statement guidance checked")
     print("OK: every quote found" if not missing else f"{missing} quote(s) not found")
     return 1 if missing else 0
 

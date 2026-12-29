@@ -545,3 +545,14 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
 .plan-table small.warn-text { color: var(--warn, #f5b041); }
 @media (max-width: 900px) { .plan-phase-head { flex-direction: column; } .plan-pace { text-align: left; align-items: flex-start; } .plan-table .live-row { grid-template-columns: 1fr; } }
 .plan-phase-head small.warn-text { color: var(--warn, #f5b041); }
+.statement-form { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 10px 14px; align-items: start; margin: 10px 0; }
+.statement-form textarea { resize: vertical; font: inherit; }
+.statement-form button { grid-column: 2; justify-self: start; }
+.statement-doc { border: 1px solid #2a3d34; border-radius: 8px; padding: 16px 18px; margin: 12px 0; overflow-wrap: anywhere; }
+.statement-doc h4 { margin: 0 0 2px; font-size: 17px; }
+.statement-doc h5 { margin: 14px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--acid, #d8f36a); }
+.statement-doc h5 em { text-transform: none; letter-spacing: 0; color: var(--warn, #f5b041); font-style: normal; }
+.statement-doc p, .statement-doc li { margin: 4px 0; line-height: 1.5; }
+.statement-doc ul { margin: 4px 0; padding-left: 20px; }
+.statement-doc small { display: block; color: var(--muted, #8da399); margin-top: 6px; }
+@media (max-width: 900px) { .statement-form { grid-template-columns: 1fr; } .statement-form button { grid-column: 1; } }

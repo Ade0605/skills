@@ -993,8 +993,14 @@ class Workspace:
             raise ApiError(HTTPStatus.BAD_REQUEST, "pack: a Q-Proof evidence pack (JSON)")
         trusted = evidence.public_raw(evidence.load_or_create_key(self.key)[0])
         problems = certify.verify_doc(doc, trusted_pub=trusted, role="collector")
+        scans = self._scan_states(doc["payload"].get("scans"), trusted)
+        return {"signature_ok": not problems, "problems": problems, "key_id": evidence.key_id(trusted), "scans": scans,
+                "ok": not problems and all(x["state"] == "matches" for x in scans)}
+
+    def _scan_states(self, listed, trusted: bytes) -> list[dict]:
+        """Each scan a signed document lists, against the scan held here: same manifest bytes, still verifies."""
         scans = []
-        for s in doc["payload"].get("scans") or []:
+        for s in listed if isinstance(listed, list) else []:
             sid = s.get("id") if isinstance(s, dict) else None
             try:
                 here = self._manifest_sha384(sid) if isinstance(sid, str) else None
@@ -1007,6 +1013,75 @@ class Workspace:
             else:
                 state = "matches" if not evidence.verify_bundle(self.bundle_dir(sid), trusted) else "held here, but no longer verifies"
             scans.append({"id": sid, "asset": s.get("asset") if isinstance(s, dict) else None, "state": state})
+        return scans
+
+    # ---- statement of intent (UK NCSC, "Timelines for migration to post-quantum cryptography") ----
+    STATEMENT_TYPE = "qready-pqc-statement-of-intent"
+    STATEMENT_GUIDANCE = {
+        "text": "To signal the demand to your suppliers and demonstrate to your customers and other stakeholders that "
+                "you are actively addressing the threat, you could consider sharing a statement of intent for your PQC "
+                "migration. This statement of intent could include recognition of the quantum threat, your proposed "
+                "responses, level of ambition and timelines, and the desired end-state.",
+        "source": "UK NCSC, Timelines for migration to post-quantum cryptography (2025-03-20)",
+        "url": "https://www.ncsc.gov.uk/guidance/pqc-migration-timelines"}
+    STATEMENT_THREAT = ("A sufficiently large quantum computer would break the public-key algorithms in wide use today, "
+                        "RSA and elliptic-curve cryptography among them. Data protected by them today can be recorded "
+                        "now and decrypted later, so data that must stay secret for years is at risk before such a computer "
+                        "exists.")
+    STATEMENT_LIMITS = [
+        "The ambition and end state are the organisation's own words; the engine records them and does not check them.",
+        "The paragraph recognising the threat is the engine's standard wording, not a quotation.",
+        "The planned work covers only the assets scanned on this server, in their latest signed scans.",
+        "The timelines are the named source's, quoted; which work comes first is the engine's rule, stated in the plan.",
+        "Signed by this server's evidence collector key: it shows who made the statement's facts and that nothing changed "
+        "since. It is not a certificate and awards no QRbD level.",
+    ]
+
+    @staticmethod
+    def _text(body: dict, field: str, most: int, need: bool = True) -> str | None:
+        v = body.get(field)
+        if v in (None, "") and not need:
+            return None
+        if not isinstance(v, str) or not v.strip() or len(v) > most or any(ord(c) < 32 and c not in "\n\t" for c in v):
+            raise ApiError(HTTPStatus.BAD_REQUEST, f"{field}: up to {most} characters of plain text")
+        return " ".join(v.split())
+
+    def statement(self, body: dict, supply_view: dict | None) -> dict:
+        org = self._text(body, "organisation", 120)
+        ambition = self._text(body, "ambition", 600)
+        end_state = self._text(body, "end_state", 600)
+        plan = self.estate_plan({"source": [body.get("source") or "uk-ncsc"]}, supply_view)
+        if not plan["scans"]:
+            raise ApiError(HTTPStatus.CONFLICT, "no signed scans in this workspace yet")
+        from . import deadlines
+        src = next(x for x in deadlines.SOURCES if x["id"] == plan["source"]["id"])
+        payload = {
+            "type": self.STATEMENT_TYPE, "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "as_of": plan["as_of"], "organisation": org, "guidance": self.STATEMENT_GUIDANCE,
+            "recognition_of_the_threat": self.STATEMENT_THREAT,
+            "timelines": {"source": {k: src[k] for k in ("authority", "title", "published", "url")},
+                          "milestones": [{k: m[k] for k in ("when", "deadline", "text") } | ({"scope": m["scope"]} if m.get("scope") else {})
+                                         for m in src["milestones"]]},
+            "proposed_responses": {
+                "rule": plan["rule"],
+                "phases": [{"phase": ph["phase"], "due": ph["milestone"]["when"] if ph["milestone"] else None,
+                            "deadline": ph["milestone"]["deadline"] if ph["milestone"] else None,
+                            "work_items": ph["count"], "findings": ph["findings"], "assets": ph["assets"]} for ph in plan["phases"]],
+                "suppliers_not_yet_meeting_requirement": len(plan["suppliers"]) if plan["suppliers_loaded"] else None},
+            "in_the_organisations_words": {"level_of_ambition": ambition, "desired_end_state": end_state},
+            "scans": [{"id": x["id"], "asset": x["asset"], "as_of": x["as_of"], "manifest_sha384": self._manifest_sha384(x["id"])}
+                      for x in plan["scans"]],
+            "limitations": self.STATEMENT_LIMITS}
+        key, _ = evidence.load_or_create_key(self.key)
+        return certify.sign_doc(payload, key, "collector")
+
+    def statement_verify(self, body: dict) -> dict:
+        doc = body.get("statement")
+        if not isinstance(doc, dict) or not isinstance(doc.get("payload"), dict) or doc["payload"].get("type") != self.STATEMENT_TYPE:
+            raise ApiError(HTTPStatus.BAD_REQUEST, "statement: a statement of intent made here (JSON)")
+        trusted = evidence.public_raw(evidence.load_or_create_key(self.key)[0])
+        problems = certify.verify_doc(doc, trusted_pub=trusted, role="collector")
+        scans = self._scan_states(doc["payload"].get("scans"), trusted)
         return {"signature_ok": not problems, "problems": problems, "key_id": evidence.key_id(trusted), "scans": scans,
                 "ok": not problems and all(x["state"] == "matches" for x in scans)}
 
@@ -1268,6 +1343,10 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                     if method == "POST" and len(p) == 3 and p[2] == "apply":
                         self._body()  # {} : counted as a write
                         return self._json(HTTPStatus.CREATED, ws.draft_apply(p[1]))
+                if method == "POST" and p == ["statement"]:
+                    return self._json(HTTPStatus.OK, ws.statement(self._body(), ws.supply.view({}) if ws.supply else None))
+                if method == "POST" and p == ["statement", "verify"]:
+                    return self._json(HTTPStatus.OK, ws.statement_verify(self._body(write=False)))
                 if method == "GET" and p == ["plan"]:
                     return self._json(HTTPStatus.OK, ws.estate_plan(parse_qs(url.query), ws.supply.view({}) if ws.supply else None))
                 if method == "GET" and p == ["deadlines"]:
