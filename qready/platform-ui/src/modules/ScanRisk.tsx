@@ -20,7 +20,7 @@ export function Scan() {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('All')
   const [selected, setSelected] = useState<CryptoAsset | null>(null)
-  const [scanLog, setScanLog] = useState<string[]>(['Scope authorised: albion.lab synthetic test range', 'Collectors ready: TLS / SSH / IPsec / PKI / CBOM'])
+  const [scanLog, setScanLog] = useState<string[]>(['Scope authorised: albion.lab synthetic test range', 'Collectors ready: TLS / SSH / PKI / CBOM'])
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
   useEffect(() => () => { if (timer.current) clearInterval(timer.current) }, [])
 
@@ -32,7 +32,7 @@ export function Scan() {
     timer.current = setInterval(() => {
       progress += 5
       if (progress === 25) setScanLog((log) => [...log, 'TLS probe: certificate chains and negotiated groups captured'])
-      if (progress === 45) setScanLog((log) => [...log, 'SSH / IPsec probes: legacy key exchange observations normalised'])
+      if (progress === 45) setScanLog((log) => [...log, 'SSH probe: legacy key exchange observations normalised'])
       if (progress === 65) setScanLog((log) => [...log, 'PKI import: 18 trust-chain dependencies linked'])
       if (progress === 85) setScanLog((log) => [...log, 'Evidence fusion: 7 source conflicts retained for review'])
       if (progress >= 100) {
