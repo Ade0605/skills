@@ -9,7 +9,7 @@ import { api, type Health } from './engine'
 import { saveFile } from './save'
 
 type PackScan = { id: string; asset: string; as_of: string; manifest_sha384: string; signature_verified: boolean; open_findings: number; vulnerable_or_unknown: number; bands: Record<string, number>; review: { reviewed?: number; total?: number; signed?: boolean } | null }
-type Pack = { payload: { type: string; generated: string; purpose: string | null; scans: PackScan[]; ir8547: { source: string; deprecated_after_2030: number; deprecated_after_2030_if_112_bit: number; disallowed_after_2035: number }; limitations: string[] }
+type Pack = { payload: { type: string; generated: string; purpose: string | null; scans: PackScan[]; ir8547: { source: string; deprecated_after_2030: number; size_not_recorded: number; already_disallowed: number }; limitations: string[] }
   signature: { alg: string; role: string; key_id: string; public_key: string; value: string } }
 type Verdict = { ok: boolean; signature_ok: boolean; problems: string[]; key_id: string; scans: { id: string; asset: string; state: string }[] }
 
@@ -57,7 +57,7 @@ export function LivePack({ health }: { health: Health }) {
           <span>{s.open_findings} open · {s.vulnerable_or_unknown} vulnerable or unknown · {s.bands.Critical ?? 0} Critical</span>
           <span>{s.review ? `${s.review.reviewed ?? 0}/${s.review.total ?? 0} reviewed${s.review.signed ? ', signed' : ''}` : 'not reviewed'}</span></div>)}
       </div>
-      <p className="panel-note">{p.ir8547.source}: {p.ir8547.deprecated_after_2030} deprecated after 2030, {p.ir8547.deprecated_after_2030_if_112_bit} more if 112-bit, {p.ir8547.disallowed_after_2035} disallowed after 2035.</p>
+      <p className="panel-note">{p.ir8547.source}: {p.ir8547.deprecated_after_2030} uses deprecated after 2030 and disallowed after 2035, {p.ir8547.size_not_recorded} with the key size not recorded, {p.ir8547.already_disallowed} already disallowed.</p>
       <p className="panel-note">Signed {p.generated}{p.purpose ? ` for "${p.purpose}"` : ''} · {pack.signature.alg} · key {pack.signature.key_id} · signature {atob(pack.signature.value).length} bytes. Limits stated in the pack: {p.limitations.join(' ')}</p>
       <div className="pack-actions">
         <Button variant="secondary" onClick={download}>Download signed pack (JSON)</Button>

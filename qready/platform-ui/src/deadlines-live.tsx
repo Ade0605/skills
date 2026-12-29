@@ -12,7 +12,7 @@ type Source = { id: string; authority: string; country: string; title: string; p
 type Deadlines = { retrieved: string; as_of: string; sources: Source[]; not_listed: string }
 type Projection = { urgent_start: number; urgent_now: number; per_90_days: number; zero_on: string | null; target: string | null; on_track: boolean | null; needed_per_90_days: number | null; note: string }
 type Progress = { asset: string; dates: string[]; view: { projection: Projection } | null; note: string | null }
-const KIND: Record<string, string> = { plan: 'Plan', report: 'Report', priority: 'Priority systems', complete: 'Complete migration' }
+const KIND: Record<string, string> = { plan: 'Plan', report: 'Report', priority: 'Priority systems', deprecate: 'Deprecated', complete: 'Complete migration' }
 
 export function LiveDeadlines() {
   const [d, setD] = useState<Deadlines | null>(null)

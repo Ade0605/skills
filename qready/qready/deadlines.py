@@ -67,18 +67,25 @@ SOURCES = [
         "country": "United States",
         "title": "Transition to Post-Quantum Cryptography Standards (NIST IR 8547), final",
         "published": "2026-10-27",
-        "status": "guidance",
-        "applies_to": "Federal agencies, industry and standards organizations (NIST: \"timelines that apply broadly\")",
+        "status": "guidance; the federal deadline is OMB's, as the report states",
+        "applies_to": "Federal agencies, industry and standards organizations (NIST: \"timelines that apply broadly\"); "
+                      "the 2030 key-establishment deadline applies to federal agencies under OMB Memorandum M-26-15",
         "url": "https://csrc.nist.gov/pubs/ir/8547/final",
         "milestones": [
-            {"when": "by 2035", "deadline": "2035-12-31", "kind": "complete",
-             "text": "NIST will deprecate and ultimately remove quantum-vulnerable algorithms from its standards by "
-                     "2035, with high-risk systems transitioning much earlier."},
+            {"when": "December 31, 2030", "deadline": "2030-12-31", "kind": "priority",
+             "text": "Federal agencies must also comply with OMB Memorandum M-26-15 [OMB2615], which requires high "
+                     "value assets, high impact systems, and other systems with highly sensitive data to transition "
+                     "to quantum-resistant key establishment by December 31, 2030."},
+            {"when": "after 2030", "deadline": "2030-12-31", "kind": "deprecate",
+             "text": "NIST will deprecate all quantum-vulnerable cryptography after 2030"},
+            {"when": "after 2035", "deadline": "2035-12-31", "kind": "complete",
+             "text": "disallow its use under NIST standards and guidelines after 2035"},
         ],
-        "deadline_note": "Quoted from NIST's post-quantum cryptography project page "
-                         "(https://csrc.nist.gov/projects/post-quantum-cryptography). The final report's own "
-                         "transition tables were not read for this list; the 2030 and 2035 per-algorithm dates "
-                         "in Q-Sentinel come from the November 2024 draft, which this final replaced.",
+        "deadline_note": "Quoted from the final report (https://doi.org/10.6028/NIST.IR.8547), section 4.1. Its "
+                         "Tables 2 and 4 give \"Deprecated after 2030\" and \"Disallowed after 2035\" for ECDSA, EdDSA "
+                         "and RSA signatures and for finite-field and elliptic-curve DH and MQV and RSA key "
+                         "establishment, at every strength from 112 bits up. This replaces the November 2024 draft. "
+                         "\"after 2030\" is projected to its last day, 31 December 2030.",
     },
     {
         "id": "eu",
@@ -86,12 +93,23 @@ SOURCES = [
         "country": "European Union",
         "title": "A Coordinated Implementation Roadmap for the Transition to Post-Quantum Cryptography",
         "published": "2025-06-23",
-        "status": "coordinated roadmap",
+        "status": "coordinated roadmap (Part 1, version 1.1, dated 11 June 2025)",
         "applies_to": "EU Member States",
         "url": "https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography",
-        "milestones": [],
-        "deadline_note": "The roadmap's dated milestones are in its PDF, which was not read for this list, so none "
-                         "are shown. Read them at the source.",
+        "milestones": [
+            {"when": "By 31.12.2026", "deadline": "2026-12-31", "kind": "plan",
+             "text": "At least the First Steps have been implemented by all Member States. Initial national PQC "
+                     "transition roadmaps have been established by all Member States. PQC transition planning and "
+                     "pilots for high- and medium-risk use cases have been initiated."},
+            {"when": "By 31.12.2030", "deadline": "2030-12-31", "kind": "priority",
+             "text": "The Next Steps have been implemented by all Member States. The PQC transition for high-risk "
+                     "use cases has been completed. PQC transition planning and pilots for medium-risk use cases "
+                     "have been completed. Quantum-safe software and firmware upgrades are enabled by default."},
+            {"when": "By 31.12.2035", "deadline": "2035-12-31", "kind": "complete",
+             "text": "The PQC transition for medium-risk use cases has been completed. The PQC transition for "
+                     "low-risk use cases has been completed as much as feasible."},
+        ],
+        "deadline_note": "Quoted from the roadmap PDF, section 4 \"Timeline\". The dates are the roadmap's own.",
     },
 ]
 

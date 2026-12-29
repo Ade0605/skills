@@ -7,7 +7,7 @@ import { api, type Health } from './engine'
 import type { ModuleId } from './data'
 
 type Summary = { id: string; asset: string; as_of: string; findings: number; vulnerable: number; verified: boolean; bands: Record<string, number>; parent: { bundle_id: string } | null; review: { reviewed?: number; total?: number; signed?: boolean } | null }
-type Timeline = { scans: { id: string }[]; totals: { deprecated_after_2030: number; deprecated_after_2030_if_112_bit: number; disallowed_after_2035: number } }
+type Timeline = { scans: { id: string }[]; totals: { deprecated_after_2030: number; size_not_recorded: number; already_disallowed: number } }
 type Draft = { id: string; asset: string; ready: boolean }
 type Supply = { as_of: string; requirement_next: { level: number; by: string } | null; summary: { counted: number; meets_next: number; standing: Record<string, number> } }
 type Live = { latest: Summary[]; timeline: Timeline; drafts: Draft[]; supply: Supply | null }
@@ -42,7 +42,7 @@ export function LiveOverview({ health, navigate }: { health: Health; navigate: (
         <Metric label="ASSETS WITH EVIDENCE" value={String(d.latest.length)} detail={`${d.latest.filter((s) => s.verified).length} of ${d.latest.length} latest scans verify`}/>
         <Metric label="VULNERABLE OR UNKNOWN USES" value={String(sum((s) => s.vulnerable))} detail={`${urgent} Critical or High, of ${sum((s) => s.findings)} open findings`}/>
         <Metric label="REVIEWED / SIGNED" value={`${reviewed.length} / ${signed.length}`} detail="assets fully reviewed / review signed"/>
-        <Metric label="NIST IR 8547 DRAFT" value={`${t.deprecated_after_2030} · ${t.disallowed_after_2035}`} detail={`deprecated after 2030 (+${t.deprecated_after_2030_if_112_bit} if 112-bit) · disallowed after 2035`}/>
+        <Metric label="NIST IR 8547" value={String(t.deprecated_after_2030 + t.size_not_recorded)} detail={`uses deprecated after 2030, disallowed after 2035${t.size_not_recorded ? ` (${t.size_not_recorded} with key size not recorded)` : ''}${t.already_disallowed ? `; ${t.already_disallowed} already disallowed` : ''}`}/>
         {sup && <Metric label="SUPPLIERS MEETING NEXT" value={`${sup.summary.meets_next}/${sup.summary.counted}`} detail={sup.requirement_next ? `Level ${sup.requirement_next.level} by ${sup.requirement_next.by}` : 'no later requirement'}/>}
       </div>
       {queue.length > 0 && <div className="decision-list live-queue">{queue.map((q) => <button key={q.text} onClick={() => navigate(q.to)}><CircleAlert size={17}/><span><strong>{q.text}</strong><small>{q.detail}</small></span><ArrowRight size={15}/></button>)}</div>}

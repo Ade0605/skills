@@ -1,31 +1,37 @@
 """When each quantum-vulnerable public-key use stops being acceptable under NIST IR 8547.
 
-Source: NIST IR 8547, "Transition to Post-Quantum Cryptography Standards", initial public draft,
-November 2024. Its transition tables for digital signatures (ECDSA, EdDSA, RSA) and key establishment
-(finite-field DH and MQV, elliptic-curve DH and MQV, RSA) give, by security strength:
+Source: NIST IR 8547, "Transition to Post-Quantum Cryptography Standards", final, October 2026
+(https://doi.org/10.6028/NIST.IR.8547), Tables 2 and 4. For quantum-vulnerable digital signatures
+(ECDSA, EdDSA, RSA) and key establishment (finite-field DH and MQV, elliptic-curve DH and MQV, RSA)
+at 112 bits of classical security strength or more (EdDSA: 128 or more), every row's transition
+is "Deprecated after 2030" and "Disallowed after 2035". In the report's words: "NIST will deprecate all
+quantum-vulnerable cryptography after 2030 and disallow its use under NIST standards and guidelines
+after 2035."
 
-    112 bits             deprecated after 2030, disallowed after 2035
-    128 bits and above   disallowed after 2035
+This replaces the initial public draft (November 2024), under which only 112-bit uses were to be
+deprecated after 2030 and uses of 128 bits or more were simply disallowed after 2035.
 
-Deprecated: may still be used, with the risk accepted. Disallowed: may not be used to protect data.
-Strengths follow SP 800-57 Part 1: RSA and finite-field DH 2048 bits = 112, 3072 bits and above = 128
-or more; elliptic curves of 224 bits = 112, 256 bits and above = 128 or more. Below 112 bits is already
-disallowed (SP 800-131A). A finding whose key size the scan did not record is reported as such:
-deprecated after 2030 if it is 112-bit, disallowed after 2035 in any case. Nothing here guesses a size.
+Deprecated: "may be used, but there is some security risk" (SP 800-131A terms, quoted in the report).
+Disallowed: "no longer allowed for the stated purpose". Strengths follow SP 800-57 Part 1: RSA and
+finite-field DH of 2048 bits = 112, 3072 bits and above = 128 or more; elliptic curves of 224 bits =
+112, 256 bits and above = 128 or more. Below 112 bits a use is outside these tables and already
+disallowed (SP 800-131A). A use whose key size the scan did not record gets the same dates, since they
+hold at every strength from 112 bits up, with a note that below 112 bits it is already disallowed.
+Nothing here guesses a size.
 
-Symmetric algorithms and hashes are outside IR 8547's public-key tables and are left out, as are uses
+US federal agencies have an earlier deadline the report also cites: OMB Memorandum M-26-15 requires
+"high value assets, high impact systems, and other systems with highly sensitive data to transition to
+quantum-resistant key establishment by December 31, 2030" (see deadlines.py).
+
+Symmetric algorithms and hashes are outside these public-key tables and are left out, as are uses
 already post-quantum or hybrid.
-NIST published the final IR 8547 on 27 October 2026, replacing this draft
-(https://csrc.nist.gov/pubs/ir/8547/final). The final's tables have not yet been checked against the
-dates above, so everything here is labelled as the draft's. See deadlines.py for what has been read.
 """
 
 from __future__ import annotations
 
 import re
 
-SOURCE = ("NIST IR 8547 initial public draft (November 2024) transition tables; NIST replaced the draft with "
-          "a final version on 27 October 2026, not yet checked against these dates")
+SOURCE = "NIST IR 8547 (final, October 2026), Tables 2 and 4"
 DEPRECATED_AFTER, DISALLOWED_AFTER = 2030, 2035
 
 _CURVE_112 = ("p-224", "p224", "secp224r1", "secp224k1", "brainpoolp224r1")
@@ -78,18 +84,15 @@ def transition(label: str, params) -> dict | None:
     if fam is None:
         return None
     s = strength(label, params)
+    dates = f"deprecated after {DEPRECATED_AFTER}, disallowed after {DISALLOWED_AFTER}"
     if s is None:
         return {"family": fam, "strength": None, "deprecated_after": DEPRECATED_AFTER, "disallowed_after": DISALLOWED_AFTER,
-                "certain": False, "text": f"key size not recorded: deprecated after {DEPRECATED_AFTER} if 112-bit, "
-                                         f"disallowed after {DISALLOWED_AFTER} in any case"}
+                "certain": False, "text": f"key size not recorded: {dates} (below 112 bits it is already disallowed)"}
     if s < 112:
         return {"family": fam, "strength": s, "deprecated_after": None, "disallowed_after": None, "certain": True,
                 "text": "below 112 bits: already disallowed (SP 800-131A)"}
-    if s == 112:
-        return {"family": fam, "strength": s, "deprecated_after": DEPRECATED_AFTER, "disallowed_after": DISALLOWED_AFTER,
-                "certain": True, "text": f"deprecated after {DEPRECATED_AFTER}, disallowed after {DISALLOWED_AFTER}"}
-    return {"family": fam, "strength": s, "deprecated_after": None, "disallowed_after": DISALLOWED_AFTER, "certain": True,
-            "text": f"disallowed after {DISALLOWED_AFTER}"}
+    return {"family": fam, "strength": s, "deprecated_after": DEPRECATED_AFTER, "disallowed_after": DISALLOWED_AFTER,
+            "certain": True, "text": dates}
 
 
 def impact(scans: list[tuple[str, str, list]]) -> dict:
@@ -110,9 +113,8 @@ def impact(scans: list[tuple[str, str, list]]) -> dict:
         "source": SOURCE, "uses": rows,
         "totals": {
             "already_disallowed": count(lambda r: r["strength"] is not None and r["strength"] < 112),
-            "deprecated_after_2030": count(lambda r: r["strength"] == 112),
-            "deprecated_after_2030_if_112_bit": count(lambda r: r["strength"] is None),
-            "disallowed_after_2035": count(lambda r: r["strength"] is None or r["strength"] >= 112),
+            "deprecated_after_2030": count(lambda r: r["strength"] is not None and r["strength"] >= 112),
+            "size_not_recorded": count(lambda r: r["strength"] is None),
             "all": len(rows)},
         "assets": len(scans),
     }

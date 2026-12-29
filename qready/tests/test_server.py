@@ -530,7 +530,7 @@ def test_timeline_uses_the_latest_scan_of_each_asset(srv):
     assert st == 200 and t["assets"] == 1 and t["source"].startswith("NIST IR 8547")
     algs = {u["algorithm"]: u["text"] for u in t["uses"]}
     assert algs["RSA-2048"] == "deprecated after 2030, disallowed after 2035"
-    assert algs["RSA-3072"] == "disallowed after 2035"
+    assert algs["RSA-3072"] == "deprecated after 2030, disallowed after 2035"  # final IR 8547: same at 128 bits
     assert all(u["algorithm"] not in ("AES-256", "SHA-1", "MD5", "X25519MLKEM768") for u in t["uses"])
     n = t["totals"]["all"]
     # dismiss the RSA-3072 finding in a review: the newer, reviewed scan is the one counted

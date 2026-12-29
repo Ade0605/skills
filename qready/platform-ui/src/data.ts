@@ -98,23 +98,26 @@ export const assessedLevel = 1
 // Public facts, checked 27 Dec 2026. Asset counts are Albion's fictional demo data.
 export const intelligence = [
   { severity: 'Action', date: '27 NOV 2026', title: 'Bank of England FPC: orderly move to PQC an immediate priority', source: 'Financial Policy Committee record (as reported)', url: 'https://thequantuminsider.com/2026/11/27/bank-of-england-urges-firms-to-move-faster-on-quantum-security/', impact: 'Compare the roadmap with the FPC expectation; brief the board', affected: 1240 },
-  { severity: 'Action', date: '27 OCT 2026', title: 'NIST IR 8547 final published, replacing the November 2024 draft', source: 'NIST CSRC', url: 'https://csrc.nist.gov/pubs/ir/8547/final', impact: 'Check the final transition tables against the draft dates this demo uses (2030, 2035)', affected: 482 },
+  { severity: 'Action', date: '27 OCT 2026', title: 'NIST IR 8547 final: all quantum-vulnerable public-key algorithms deprecated after 2030, disallowed after 2035', source: 'NIST', url: 'https://doi.org/10.6028/NIST.IR.8547', impact: 'RSA and ECC of 128 bits or more now deprecated after 2030 too (the 2024 draft deprecated only 112-bit)', affected: 482 },
   { severity: 'Watch', date: '15 JAN 2026', title: 'G7 Cyber Expert Group roadmap for the financial sector', source: 'G7 CEG (GOV.UK)', url: 'https://www.gov.uk/government/publications/advancing-a-coordinated-roadmap-for-the-transition-to-post-quantum-cryptography-in-the-financial-sector', impact: 'Critical systems first; 2035 as the common horizon', affected: 0 },
   { severity: 'Research', date: '11 MAR 2025', title: 'NIST selects HQC as a backup key-encapsulation algorithm', source: 'NIST', url: 'https://www.nist.gov/news-events/news/2025/03/nist-selects-hqc-fifth-algorithm-post-quantum-encryption', impact: 'Preserve algorithm agility; no deployment change required', affected: 0 },
 ]
 
-// Public facts, checked 27 Dec 2026; the NCSC, Canada and NIST rows re-read from the official pages on 29 Dec 2026.
+// Public facts, checked 27 Dec 2026; the NCSC, Canada, EU and NIST rows re-read from the official sources on 29 Dec 2026.
 export const deadlines = [
+  { year: '2026', date: '31 DEC', title: 'National PQC transition roadmaps; First Steps done', scope: 'EU coordinated roadmap (Member States)', status: 'Coordinated roadmap', url: 'https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography' },
   { year: '2027', date: 'MAR', title: 'Public TLS certificates: 100-day maximum', scope: 'CA/Browser Forum SC-081', status: 'Industry rule', url: 'https://groups.google.com/a/groups.cabforum.org/g/servercert-wg/c/bvWh5RN6tYI' },
   { year: '2027', date: 'MID', title: 'Board-backed PQC roadmap', scope: 'FINMA supervised institutions', status: 'Reported', url: 'https://postquantum.com/' },
   { year: '2027', date: 'DEC', title: 'EU Cyber Resilience Act: full duties', scope: 'Products with digital elements', status: 'Law', url: 'https://digital-strategy.ec.europa.eu/en/policies/cyber-resilience-act' },
   { year: '2028', date: 'BY', title: 'Discovery, assessment and an initial migration plan', scope: 'UK NCSC timeline', status: 'Guidance', url: 'https://www.ncsc.gov.uk/guidance/pqc-migration-timelines' },
   { year: '2029', date: 'MAR', title: 'Public TLS certificates: 47-day maximum', scope: 'CA/Browser Forum SC-081', status: 'Industry rule', url: 'https://groups.google.com/a/groups.cabforum.org/g/servercert-wg/c/bvWh5RN6tYI' },
-  { year: '2030', date: 'AFTER', title: '112-bit RSA and ECC deprecated (2024 draft)', scope: 'NIST IR 8547 initial public draft; the final of 27 Oct 2026 not yet checked here', status: 'Draft', url: 'https://csrc.nist.gov/pubs/ir/8547/ipd' },
+  { year: '2030', date: '31 DEC', title: 'High-risk use cases migrated to PQC', scope: 'EU coordinated roadmap (Member States)', status: 'Coordinated roadmap', url: 'https://digital-strategy.ec.europa.eu/en/library/coordinated-implementation-roadmap-transition-post-quantum-cryptography' },
+  { year: '2030', date: '31 DEC', title: 'Quantum-resistant key establishment for high value and high impact systems', scope: 'US federal agencies: OMB M-26-15, as NIST IR 8547 states', status: 'Federal requirement', url: 'https://doi.org/10.6028/NIST.IR.8547' },
+  { year: '2030', date: 'AFTER', title: 'All quantum-vulnerable public-key algorithms deprecated', scope: 'NIST IR 8547 (final, October 2026)', status: 'Guidance', url: 'https://doi.org/10.6028/NIST.IR.8547' },
   { year: '2031', date: 'BY', title: 'Highest-priority migrations complete', scope: 'UK NCSC timeline', status: 'Guidance', url: 'https://www.ncsc.gov.uk/guidance/pqc-migration-timelines' },
   { year: '2031', date: 'END', title: 'High-priority systems migrated', scope: 'Government of Canada (ITSM.40.001)', status: 'Government roadmap', url: 'https://www.cyber.gc.ca/en/guidance/roadmap-migration-post-quantum-cryptography-government-canada-itsm40001' },
-  { year: '2035', date: 'BY', title: 'Complete migration to PQC', scope: 'UK NCSC timeline · Government of Canada (end of 2035)', status: 'Guidance', url: 'https://www.ncsc.gov.uk/guidance/pqc-migration-timelines' },
-  { year: '2035', date: 'BY', title: 'Quantum-vulnerable algorithms removed from NIST standards', scope: 'NIST IR 8547, as NIST’s PQC project page states', status: 'Guidance', url: 'https://csrc.nist.gov/projects/post-quantum-cryptography' },
+  { year: '2035', date: 'BY', title: 'Complete migration to PQC', scope: 'UK NCSC timeline · Government of Canada (end of 2035) · EU: medium-risk use cases', status: 'Guidance', url: 'https://www.ncsc.gov.uk/guidance/pqc-migration-timelines' },
+  { year: '2035', date: 'AFTER', title: 'All quantum-vulnerable public-key algorithms disallowed', scope: 'NIST IR 8547 (final, October 2026)', status: 'Guidance', url: 'https://doi.org/10.6028/NIST.IR.8547' },
 ]
 
 export const lessons = [
