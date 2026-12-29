@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { Badge, Panel } from './components/common'
 import { api } from './engine'
 
-type Milestone = { when: string; deadline: string | null; kind: string; text: string; passed: boolean }
+type Milestone = { when: string; deadline: string | null; kind: string; text: string; passed: boolean; scope?: string }
 type Source = { id: string; authority: string; country: string; title: string; published: string; status: string; applies_to: string; url: string; milestones: Milestone[]; deadline_note: string }
 type Deadlines = { retrieved: string; as_of: string; sources: Source[]; not_listed: string }
 type Projection = { urgent_start: number; urgent_now: number; per_90_days: number; zero_on: string | null; target: string | null; on_track: boolean | null; needed_per_90_days: number | null; note: string }
@@ -44,7 +44,7 @@ export function LiveDeadlines() {
       <div className="live-row head" role="row"><span>When</span><span>What the source says</span><span/></div>
       {src.milestones.map((m) => { const key = `${src.id}|${m.when}|${asset}`; return <div className="live-row" role="row" key={m.when}>
         <div><strong>{m.when}</strong><small>{KIND[m.kind] || m.kind}{m.passed ? ' · date passed' : ''}</small></div>
-        <div><span>“{m.text}”</span>
+        <div><span>“{m.text}”</span>{m.scope && <small>Scope: {m.scope}</small>}
           {proj && proj.key === key && <small className={proj.p.view?.projection.on_track === false ? 'bad-text' : proj.p.view?.projection.on_track ? 'ok-text' : ''}>
             {proj.p.view ? (() => { const p = proj.p.view!.projection; return `${asset}: Critical or High findings ${p.urgent_start} → ${p.urgent_now} over its scans (${p.per_90_days} fewer per 90 days). ${p.note} Against ${p.target}: ${p.on_track ? 'on track' : 'not on track'}${p.needed_per_90_days !== null ? `; it needs ${p.needed_per_90_days} fewer per 90 days` : ''}. A straight line through Critical and High findings only, not a forecast.` })() : `${asset}: ${proj.p.note}`}
           </small>}</div>

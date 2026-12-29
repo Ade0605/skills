@@ -534,3 +534,14 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
 .deadline-tab.active { border-color: var(--acid, #c6f432); color: var(--acid, #c6f432); }
 .deadline-tab:focus-visible { outline: 2px solid var(--acid, #c6f432); outline-offset: 2px; }
 .deadline-asset .select { width: auto; max-width: 100%; }
+.plan-phase { margin-top: 14px; border-top: 1px solid #2a3d34; padding-top: 12px; }
+.plan-phase-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 8px; }
+.plan-phase-head > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.plan-phase-head small { color: var(--muted, #8da399); }
+.plan-pace { text-align: right; align-items: flex-end; }
+.plan-pace strong { font-size: 22px; }
+.plan-table .live-row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.6fr); }
+.plan-table small { display: block; color: var(--muted, #8da399); overflow-wrap: anywhere; }
+.plan-table small.warn-text { color: var(--warn, #f5b041); }
+@media (max-width: 900px) { .plan-phase-head { flex-direction: column; } .plan-pace { text-align: left; align-items: flex-start; } .plan-table .live-row { grid-template-columns: 1fr; } }
+.plan-phase-head small.warn-text { color: var(--warn, #f5b041); }

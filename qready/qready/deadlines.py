@@ -73,6 +73,7 @@ SOURCES = [
         "url": "https://csrc.nist.gov/pubs/ir/8547/final",
         "milestones": [
             {"when": "December 31, 2030", "deadline": "2030-12-31", "kind": "priority",
+             "scope": "US federal agencies only, and only quantum-resistant key establishment for the systems named",
              "text": "Federal agencies must also comply with OMB Memorandum M-26-15 [OMB2615], which requires high "
                      "value assets, high impact systems, and other systems with highly sensitive data to transition "
                      "to quantum-resistant key establishment by December 31, 2030."},

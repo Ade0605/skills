@@ -942,6 +942,17 @@ class Workspace:
             sc["scan"] = s["id"]
         return {"asset": asset, "assets": assets, "dates": sorted(per_day), "view": view, "note": None}
 
+    # ---- initial migration plan against one source's milestones ----
+    def estate_plan(self, query: dict, supply_view: dict | None) -> dict:
+        from . import estate_plan
+        src = (query.get("source") or ["uk-ncsc"])[0]
+        best = self.estate()
+        scans = [(s, self.findings(self.bundle_dir(s["id"]))) for s in best]
+        try:
+            return estate_plan.build(src, scans, supply_view["suppliers"] if supply_view else None, date.today())
+        except ValueError as e:
+            raise ApiError(HTTPStatus.BAD_REQUEST, str(e)) from None
+
     # ---- Q-Proof: signed evidence pack ----
     PACK_TYPE = "qready-evidence-pack"
     PACK_LIMITS = ["Lists signed scans and what they found; it is not a certificate and awards no level (QRbD 4.1.1).",
@@ -1257,6 +1268,8 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                     if method == "POST" and len(p) == 3 and p[2] == "apply":
                         self._body()  # {} : counted as a write
                         return self._json(HTTPStatus.CREATED, ws.draft_apply(p[1]))
+                if method == "GET" and p == ["plan"]:
+                    return self._json(HTTPStatus.OK, ws.estate_plan(parse_qs(url.query), ws.supply.view({}) if ws.supply else None))
                 if method == "GET" and p == ["deadlines"]:
                     from . import deadlines
                     return self._json(HTTPStatus.OK, deadlines.public(date.today()))

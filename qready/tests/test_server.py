@@ -299,6 +299,13 @@ def test_supply_view(tmp_path):
         assert st == 200 and later["requirement_now"]["level"] == 2 and later["as_of"] == "2027-12-31"
         for bad in ("on=2027-02-30", "on=1999-01-01", "on=soon"):
             assert call(s, "GET", f"/api/supply?{bad}")[0] == 400, bad
+        # the migration plan lists as dependencies the suppliers that neither meet the requirement
+        # nor hold a sound exemption
+        st, pl, _ = call(s, "GET", "/api/plan")
+        deps = {d["id"] for d in pl["suppliers"]}
+        assert st == 200 and pl["suppliers_loaded"]
+        assert deps == {r["id"] for r in v["suppliers"] if r["standing"] not in ("meets", "exempt") or r["exemption"]["problem"]}
+        assert "S7" not in deps and all(by[d]["standing"] != "meets" for d in deps)
     finally:
         s.shutdown()
         s.server_close()
@@ -937,3 +944,27 @@ def test_deadlines(srv):
             assert m["passed"] == (m["deadline"] is not None and m["deadline"] < date.today().isoformat())
     # every completion milestone is a date the progress projection accepts
     assert all(date.fromisoformat(m["deadline"]) for x in d["sources"] for m in x["milestones"] if m["kind"] == "complete")
+
+
+def test_estate_plan(srv):
+    s, tmp = srv
+    assert call(s, "GET", "/api/plan?source=nowhere")[0] == 400
+    made = call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway"})[1]
+    st, d, _ = call(s, "GET", "/api/plan")
+    assert st == 200 and d["source"]["id"] == "uk-ncsc" and d["as_of"] == date.today().isoformat()
+    pri, done = d["phases"]
+    assert pri["milestone"]["when"] == "By 2031" and done["milestone"]["when"] == "By 2035"
+    items = pri["items"] + done["items"]
+    assert items and all(i["scan"] == made["id"] for i in items)
+    # each is a quantum-vulnerable public key or labelled as something else
+    from qready import timeline
+    for i in items:
+        assert (i["kind"] == "quantum-vulnerable public key") == bool(timeline.family(i["label"]))
+    # Phase 1 work is due by the priority milestone, the rest by completion
+    assert all(i["engine_phase"] == "Phase 1" for i in pri["items"]) and all(i["engine_phase"] != "Phase 1" for i in done["items"])
+    # the pace is the count over the days left, per 90 days
+    days = (date.fromisoformat("2031-12-31") - date.today()).days
+    assert pri["days_left"] == days and pri["needed_per_90_days"] == round(len(pri["items"]) / days * 90, 2)
+    assert d["suppliers_loaded"] is False and d["suppliers"] == []
+    st, eu, _ = call(s, "GET", "/api/plan?source=eu")
+    assert eu["phases"][0]["milestone"]["deadline"] == "2030-12-31"
