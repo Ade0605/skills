@@ -306,6 +306,26 @@ def test_supply_view(tmp_path):
         assert st == 200 and pl["suppliers_loaded"]
         assert deps == {r["id"] for r in v["suppliers"] if r["standing"] not in ("meets", "exempt") or r["exemption"]["problem"]}
         assert "S7" not in deps and all(by[d]["standing"] != "meets" for d in deps)
+        # supplier requests: drafts for every supplier with something to act on
+        st, rq, _ = call(s, "GET", "/api/supply/requests?reply_by=" + (date.today() + timedelta(days=30)).isoformat())
+        assert st == 200
+        got = {r["id"]: r for r in rq["requests"]}
+        assert set(got) | {n["id"] for n in rq["no_request"]} == set(by) and not set(got) & {n["id"] for n in rq["no_request"]}
+        assert "S7" not in got and all(by[i]["action"] != "No action." for i in got)
+        for r in got.values():
+            # the letter restates the engine's action for the supplier: every date, level and name in it
+            said = " ".join(r["asks"])
+            toks = re.findall(r"\d{4}-\d{2}-\d{2}|level \d", r["internal_action"])
+            toks += re.findall(r"sub-supplier ([A-Z][\w ]+?):", r["internal_action"])
+            toks += [x.strip() for x in re.findall(r"does not cover ([^:]+):", r["internal_action"])]
+            assert toks and all(t for t in toks)
+            for tok in toks:
+                assert tok.replace("level ", "") in said, (r["id"], tok)
+            assert all(a in r["letter"] for a in r["asks"]) and "Please reply by" in r["letter"]
+            assert r["internal_action"] not in r["letter"]  # written for the prime, not sent
+        assert got["S4a"]["via"] == by["S4"]["name"] and "(through " in got["S4a"]["letter"].splitlines()[0]
+        for bad in ("reply_by=2020-01-01", "reply_by=soon", "reply_by=" + (date.today() + timedelta(days=400)).isoformat()):
+            assert call(s, "GET", "/api/supply/requests?" + bad)[0] == 400, bad
     finally:
         s.shutdown()
         s.server_close()

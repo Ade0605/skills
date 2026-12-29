@@ -1417,6 +1417,20 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                     if ws.supply is None:
                         raise ApiError(HTTPStatus.NOT_FOUND, "no supply programme on this server (qr serve --supply DIR)")
                     return self._json(HTTPStatus.OK, ws.supply.view(parse_qs(url.query)))
+                if method == "GET" and p == ["supply", "requests"]:
+                    if ws.supply is None:
+                        raise ApiError(HTTPStatus.NOT_FOUND, "no supply programme on this server (qr serve --supply DIR)")
+                    from . import supplier_requests
+                    q = parse_qs(url.query)
+                    raw, today, reply_by = (q.get("reply_by") or [""])[0], date.today(), None
+                    if raw:
+                        try:
+                            reply_by = date.fromisoformat(raw) if len(raw) == 10 else None
+                        except ValueError:
+                            reply_by = None
+                        if reply_by is None or not today <= reply_by <= today + timedelta(days=366):
+                            raise ApiError(HTTPStatus.BAD_REQUEST, "reply_by: a date (YYYY-MM-DD) from today to a year ahead")
+                    return self._json(HTTPStatus.OK, supplier_requests.build(ws.supply.view({}), reply_by, today))
                 if method == "GET" and p == ["risk"]:
                     return self._json(HTTPStatus.OK, risk_values(parse_qs(url.query)))
                 raise ApiError(HTTPStatus.NOT_FOUND, "not found")

@@ -556,3 +556,12 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
 .statement-doc ul { margin: 4px 0; padding-left: 20px; }
 .statement-doc small { display: block; color: var(--muted, #8da399); margin-top: 6px; }
 @media (max-width: 900px) { .statement-form { grid-template-columns: 1fr; } .statement-form button { grid-column: 1; } }
+.request-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.request-item { border: 1px solid #2a3d34; border-radius: 8px; padding: 12px 14px; overflow-wrap: anywhere; }
+.request-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.request-head > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.request-head small, .request-internal { color: var(--muted, #8da399); }
+.request-internal { display: block; margin-top: 6px; font-style: italic; }
+.request-item ul { margin: 8px 0; padding-left: 20px; }
+.request-item li { margin: 3px 0; line-height: 1.45; }
+.request-letter { white-space: pre-wrap; background: #0b1511; border: 1px solid #2a3d34; border-radius: 6px; padding: 12px; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
