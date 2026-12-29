@@ -37,7 +37,7 @@ import shutil
 import threading
 import time
 from collections import deque
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
@@ -692,7 +692,10 @@ class Workspace:
                "gaps": [{"level": g["level"], "requirement": g["requirement"], "detail": g["detail"]} for g in a["gaps"]],
                "evidence": [{k: e[k] for k in ("asset", "bundle_id", "as_of")} for e in a["evidence"]],
                "assessor_signed": case["signed"] is not None, "assessor_key": case["signed"]["signature"]["key_id"] if case["signed"] else None,
-               "decision": None}
+               "decision": None, "appeal_of": None}
+        if case.get("appeal_of"):
+            r = case["appeal_of"]["payload"]
+            out["appeal_of"] = {"refused": r["decided"], "refusing_panel": r["panel"], "refusal_sha384": certify.doc_hash(case["appeal_of"])}
         if case.get("decision"):
             d = case["decision"]["payload"]
             out["decision"] = {"type": d["type"], "panel": d["panel"], "decided": d["decided"],
@@ -711,13 +714,27 @@ class Workspace:
         assessor = self._person(body.get("assessor"), "assessor")
         applicant = self._person(body.get("applicant") or "Albion Mutual Bank (fictional)", "applicant")
         payload, _ = self._assessment(body, assessor, applicant)
+        refusal = None
+        if body.get("appeal_of") not in (None, ""):
+            if not isinstance(body["appeal_of"], str):
+                raise ApiError(HTTPStatus.BAD_REQUEST, "appeal_of: a case id")
+            old = certify.load_json(self._case_path(body["appeal_of"]))
+            refusal = old["decision"]
+            if refusal is None or refusal["payload"]["type"] != "qrbd-refusal":
+                raise ApiError(HTTPStatus.BAD_REQUEST, "only a refused case can be appealed")
+            r = refusal["payload"]
+            if r["applicant"] != applicant:
+                raise ApiError(HTTPStatus.BAD_REQUEST, "the refusal is for a different applicant")
+            last = date.fromisoformat(r["decided"]) + timedelta(days=certify.APPEAL_DAYS)
+            if date.today() > last:
+                raise ApiError(HTTPStatus.BAD_REQUEST, f"the {certify.APPEAL_DAYS}-day appeal window closed on {last}")
         with self.lock:
             cases = sorted(self.cases.glob("*.json"), key=lambda p: p.stat().st_mtime)
             for old in cases[: max(0, len(cases) - self.DESK_MAX + 1)]:
                 old.unlink()
             cid = os.urandom(8).hex()
             case = {"id": cid, "created": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                    "assessment": payload, "signed": None, "panel": None, "decision": None}
+                    "assessment": payload, "signed": None, "panel": None, "decision": None, "appeal_of": refusal}
             certify.write_json(self.cases / f"{cid}.json", case)
         return dict(self._case_state(case), sign=self._to_sign(payload))
 
@@ -754,8 +771,11 @@ class Workspace:
             level = None
         elif level not in certify.LEVELS:
             raise ApiError(HTTPStatus.BAD_REQUEST, "level: 1 to 5")
-        return {"type": "qrbd-panel-decision", "assessment_sha384": certify.doc_hash(case["signed"]),
-                "panel": panel, "decision": decision, "level": level, "date": date.today().isoformat()}
+        out = {"type": "qrbd-panel-decision", "assessment_sha384": certify.doc_hash(case["signed"]),
+               "panel": panel, "decision": decision, "level": level, "date": date.today().isoformat()}
+        if case.get("appeal_of"):  # the panel signs that this decides an appeal, and against which refusal
+            out["appeal_of_refusal_sha384"] = certify.doc_hash(case["appeal_of"])
+        return out
 
     def desk_panel_payload(self, cid: str, body: dict) -> dict:
         case = certify.load_json(self._case_path(cid))
@@ -788,13 +808,15 @@ class Workspace:
                     raise ApiError(HTTPStatus.FORBIDDEN, f"assessor: {why}")
             try:
                 assessor_pub = base64.b64decode(case["signed"]["signature"]["public_key"])
-                out = certify.decide(case["signed"], assessor_pub, want["panel"], want["decision"], date.today(), want["level"])
+                key, _ = evidence.load_or_create_key(self.desk / "issuer.key")
+                out = certify.decide(case["signed"], assessor_pub, want["panel"], want["decision"], date.today(), want["level"],
+                                     appeal_of=case.get("appeal_of"),
+                                     issuer_pub=evidence.public_raw(key) if case.get("appeal_of") else None)
             except ValueError as e:
                 raise ApiError(HTTPStatus.BAD_REQUEST, str(e)) from None
             out["panel_key"] = panel_doc["signature"]["key_id"]
             out["panel_decision_sha384"] = certify.doc_hash(panel_doc)
             out["roster_sha384"] = roster.digest(pinned) if pinned is not None else None
-            key, _ = evidence.load_or_create_key(self.desk / "issuer.key")
             signed = certify.sign_doc(out, key, "issuer")
             if out["type"] == "qrbd-certificate":
                 if len(certify.read_register(self.desk / "register")) >= self.DESK_REGISTER_MAX:

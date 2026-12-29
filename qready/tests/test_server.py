@@ -867,3 +867,55 @@ def test_desk_cases_never_touch_the_roster(srv, tmp_path):
     assert (tmp / "ws" / "desk" / "roster.json").is_file()
     st, cases, _ = call(s, "GET", "/api/desk")
     assert st == 200 and len(cases) == 2
+
+
+def test_desk_appeal(srv, tmp_path):
+    from qready import certify, evidence
+    s, tmp = srv
+    ada, _ = evidence.load_or_create_key(tmp_path / "ada.key")
+    ben, _ = evidence.load_or_create_key(tmp_path / "ben.key")
+    cy, _ = evidence.load_or_create_key(tmp_path / "cy.key")
+    made = call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway"})[1]
+    ask = {"scans": [made["id"]], "level_sought": 1, "owner": "Head", "policy": "P1", "assessor": "Ada Obi"}
+
+    def run(case, name, key, decision):
+        call(s, "POST", f"/api/desk/{case['id']}/assessment", {"signature": _browser_sign(ada, case["sign"], "assessor")})
+        d = {"panel": name, "decision": decision}
+        to = call(s, "POST", f"/api/desk/{case['id']}/panel-payload", d)[1]
+        return call(s, "POST", f"/api/desk/{case['id']}/decision", {"decision": d, "signature": _browser_sign(key, to, "panel")})
+
+    approved = call(s, "POST", "/api/desk", ask)[1]
+    assert run(approved, "Ben Ade", ben, "approve")[0] == 200
+    st, e, _ = call(s, "POST", "/api/desk", dict(ask, appeal_of=approved["id"]))
+    assert st == 400 and "only a refused case" in e["error"]
+    assert call(s, "POST", "/api/desk", dict(ask, appeal_of="0" * 16))[0] == 404
+
+    refused = call(s, "POST", "/api/desk", ask)[1]
+    st, r, _ = run(refused, "Ben Ade", ben, "refuse")
+    assert st == 200 and r["document"]["payload"]["type"] == "qrbd-refusal"
+    st, e, _ = call(s, "POST", "/api/desk", dict(ask, appeal_of=refused["id"], applicant="Other Bank (fictional)"))
+    assert st == 400 and "different applicant" in e["error"]
+
+    appeal = call(s, "POST", "/api/desk", dict(ask, appeal_of=refused["id"]))[1]
+    assert appeal["appeal_of"]["refusing_panel"] == "Ben Ade"
+    # a member of the refusing panel may not decide the appeal
+    st, e, _ = run(appeal, "Ben Ade", ben, "approve")
+    assert st == 400 and "refused" in e["error"]
+    d = {"panel": "Cy Eze", "decision": "approve"}
+    to = call(s, "POST", f"/api/desk/{appeal['id']}/panel-payload", d)[1]
+    signed_over = json.loads(base64.b64decode(to["message"]))
+    assert signed_over["appeal_of_refusal_sha384"] == appeal["appeal_of"]["refusal_sha384"]
+    st, r, _ = call(s, "POST", f"/api/desk/{appeal['id']}/decision", {"decision": d, "signature": _browser_sign(cy, to, "panel")})
+    cert = r["document"]["payload"]
+    assert st == 200 and cert["type"] == "qrbd-certificate"
+    assert cert["appeal_of"] == {"refusal_sha384": appeal["appeal_of"]["refusal_sha384"],
+                                 "refused": date.today().isoformat(), "refusing_panel": "Ben Ade"}
+    assert certify.doc_hash(call(s, "GET", f"/api/desk/{refused['id']}")[1]["document"]) == cert["appeal_of"]["refusal_sha384"]
+
+    # past the appeal window
+    case = certify.load_json(next((tmp / "ws" / "desk" / "cases").glob(f"{refused['id']}.json")))
+    old = (date.today() - timedelta(days=certify.APPEAL_DAYS + 1)).isoformat()
+    case["decision"]["payload"]["decided"] = old
+    certify.write_json(tmp / "ws" / "desk" / "cases" / f"{refused['id']}.json", case)
+    st, e, _ = call(s, "POST", "/api/desk", dict(ask, appeal_of=refused["id"]))
+    assert st == 400 and "appeal window closed" in e["error"]
