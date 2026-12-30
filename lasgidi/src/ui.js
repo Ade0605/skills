@@ -5324,6 +5324,7 @@
       if (a && a.type === 'apply') btn = '<button class="btn sm go" id="adv-' + i + '" data-apply="' + a.id + '">Apply</button>';
       if (a && a.type === 'treat') btn = '<button class="btn sm go" id="adv-' + i + '" data-treat="1">Buy drugs</button>';
       if (a && a.type === 'lodge') btn = '<button class="btn sm go" id="adv-' + i + '" data-lodge="' + a.id + '">Book</button>';
+      if (a && a.type === 'buyitem') btn = '<button class="btn sm go" id="adv-' + i + '" data-buyitem="' + esc(a.id) + '">Buy</button>';
       if (a && a.type === 'move') btn = '<button class="btn sm go" id="adv-' + i + '" data-move="' + a.id + '">Move</button>';
       if (a && a.type === 'tab') btn = '<button class="btn sm ghost" id="adv-' + i + '" data-tab="' + a.id + '">Open ' + esc(a.id) + '</button>';
       return '<div class="tip ' + t.kind + '"><p>' + esc(t.text) + '</p>' + btn + '</div>';

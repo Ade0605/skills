@@ -4562,6 +4562,11 @@
     }
     if (s.needs.energy >= 25 && hour(s) >= 21 && districtCity(homeDistrict(s)) !== cityOf(s)) { var lh = lodgeHint(s); if (lh) out.push(lh); }
     if (s.job) { var sh = shiftHint(s); if (sh) out.push(sh); }
+    // A cheap net is the best malaria protection there is; say so once you can afford it.
+    if (s.rules >= 11 && hour(s) >= 18 && homeDistrict(s) === s.loc && !s.sick && !(s.items || []).some(function (it) { return it.id === 'net'; })) {
+      var netP = price(s, D.FURNITURE.net.price);
+      if (s.cash + s.bank >= netP + (s.rentRate || 0) + price(s, 5000)) out.push({ kind: 'info', text: 'A mosquito net costs ' + naira(netP) + ' and cuts your malaria risk by 80%, which matters on nights NEPA takes light. Malaria drugs alone cost ' + naira(treatCost(s)) + '.', act: { type: 'buyitem', id: 'net' } });
+    }
     if (s.job && hour(s) >= 20 && s.needs.energy < 70 && homeDistrict(s) === s.loc && !out.some(function (t) { return t.act && t.act.id === 'home_sleep'; })) {
       var nc = D.CAREERS[s.job.id];
       var am2 = alarmMins(s);
