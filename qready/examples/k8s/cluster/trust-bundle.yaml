@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: albion-trust-bundle
+  namespace: shop
+data:
+  ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIBsTCCATegAwIBAgIBCzAKBggqhkjOPQQDAzA5MRowGAYDVQQDDBFBbGJpb24g
+    Q2x1c3RlciBDQTEbMBkGA1UECgwSQWxiaW9uIChmaWN0aW9uYWwpMB4XDTI2MDEw
+    MTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowOTEaMBgGA1UEAwwRQWxiaW9uIENsdXN0
+    ZXIgQ0ExGzAZBgNVBAoMEkFsYmlvbiAoZmljdGlvbmFsKTB2MBAGByqGSM49AgEG
+    BSuBBAAiA2IABIpDN3K8RWvUkRNjPHD1qfNGfZIr9iXFIzMsY3gbo4QMuAt5dlff
+    a+O+kviMUoT0gIPUQFYcW8M5sbaGZIq2iXsYJKRK1rE3MMQ3A56Rn6Byf5bKQc/U
+    IJRZ6+5H/8VMSqMTMBEwDwYDVR0TAQH/BAUwAwEB/zAKBggqhkjOPQQDAwNoADBl
+    AjEArOXhAvgoMMcqEsRxHsVBe1nU3/cLWq44G0HCQoqvnB0f0ikSLjHPx7xZiP5G
+    VqaGAjANm2NAaZInvjGtAbwab9pzA/+sXKlJYWuNd7bn2WJw0fKpWEoFQqWV4cg2
+    4WctZw8=
+    -----END CERTIFICATE-----
