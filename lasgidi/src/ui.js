@@ -730,7 +730,15 @@
       (L0.task ? '<div class="sh-task"><b>' + L0.task[0] + ' ' + esc(L0.task[1]) + '</b><button type="button" data-shtask="0">' + esc(L0.task[2]) + '<small>RISKY · ' + esc((D.SKILLS[L0.skill] || '').toUpperCase()) + '</small></button><button type="button" data-shtask="1">' + esc(L0.task[3]) + '<small>SAFE BET</small></button></div>' : '') +
       '<div class="sh-acts"><button type="button" data-shskip="1">⏩ Skip to the end</button><button type="button" data-shleave="1">Leave now · no pay</button></div></div>';
   }
-  function renderShiftHud() { var h = document.getElementById('shift-hud'); if (!h) { render(); return; } var tmp = document.createElement('div'); tmp.innerHTML = shiftHud(); if (tmp.firstChild) h.replaceWith(tmp.firstChild); else h.remove(); }
+  // The live shift ticks every second: swap only the rows that changed (timer, bar, score), so the buttons under a thumb
+  // or keyboard focus are never replaced mid-tap. A new task or the end of one changes the row count: then swap it whole.
+  function renderShiftHud() {
+    var h = document.getElementById('shift-hud'); if (!h) { render(); return; }
+    var tmp = document.createElement('div'); tmp.innerHTML = shiftHud(); var n = tmp.firstChild;
+    if (!n) { h.remove(); return; }
+    if (n.children.length !== h.children.length) { h.replaceWith(n); return; }
+    for (var i = n.children.length - 1; i >= 0; i--) { var a = h.children[i], b = n.children[i]; if (a.outerHTML !== b.outerHTML) a.replaceWith(b); }
+  }
   function talkBar() {
     if (!online.room || familyOn() || !S || ui.boutique) return '';
     var here = (online.peerList || []).filter(function (p) { return p.d === S.loc && !online.muted[p.by]; });
@@ -4531,7 +4539,7 @@
       '<p class="squares" aria-label="Net worth by ' + (yr ? 'month' : 'week') + '">' + r.sq + '</p>' +
       '<p>Net worth ' + N(r.start) + ' → <b>' + N(r.end) + '</b> <span class="' + (r.delta >= 0 ? 'gain' : 'cost') + '" style="white-space:nowrap">(' + (r.delta >= 0 ? '+' : '') + N(r.delta) + ')</span></p>' +
       (S.weeklyDone ? '<p class="note">Started as ' + esc(runName(S.weeklyDone.id)) + ' ' + esc(S.weeklyDone.id) + ' (' + N(S.weeklyDone.worth) + ' after ' + S.weeklyDone.weeks + ' weeks). Still going.</p>' : '') +
-      '<div class="opts"><button class="btn go" id="rc-ok" data-recapok="' + pick[0] + ':' + r.k + '">Keep going</button><button class="btn ghost" id="rc-share" data-copytext="' + esc(recapShare(r, yr)) + '">📋 Copy to share</button></div></div></div>';
+      '<div class="opts"><button class="btn go" data-back="1" id="rc-ok" data-recapok="' + pick[0] + ':' + r.k + '">Keep going</button><button class="btn ghost" id="rc-share" data-copytext="' + esc(recapShare(r, yr)) + '">📋 Copy to share</button></div></div></div>';
   }
   function goalsHubView() { return wishesView() + goalsHubView0(); }
   function goalsHubView0() {
@@ -6844,7 +6852,7 @@
       '<p><b>' + esc(S.name) + '</b>, you finished <b>' + esc(P.name) + '</b> at ' + esc(P.where) + '.' + (P.kind === 'degree' ? ' Family came, cameras flashed, and the gown is going on the wall.' : P.kind === 'apprentice' ? ' Your master prayed for you, handed over your tools and the whole shop danced.' : ' Framed and on your CV.') + '</p>' +
       '<p class="note">It is on your CV now. Careers that use ' + esc(D.SKILLS[P.skill]) + ' take you without the skill level and start you one rank up' + (P.kind === 'degree' ? ', and it counts as a university degree' : '') + '.</p>' +
       (jobs.length ? '<div class="pg-chips" style="padding:0">' + jobs.map(function (k) { var c = D.CAREERS[k]; return '<span class="act-chip">💼 ' + esc(c.titles[1]) + ' · ' + esc(c.name) + '</span>'; }).join('') + '</div>' : '') +
-      '<div class="opts"><button class="btn go" id="grad-jobs" data-gradok="jobs">See careers</button><button class="btn ghost" id="grad-ok" data-gradok="1">Celebrate</button></div></div></div>';
+      '<div class="opts"><button class="btn go" id="grad-jobs" data-gradok="jobs">See careers</button><button class="btn ghost" data-back="1" id="grad-ok" data-gradok="1">Celebrate</button></div></div></div>';
   }
   // The daily streak celebration (rules 46 adds XP and your Lagos level).
   function celebView() {
@@ -6852,14 +6860,14 @@
     return '<div class="scrim" role="dialog" aria-modal="true" aria-labelledby="cel-title"><div class="sheet pop celebrate"><div class="pop-ic big" aria-hidden="true">🎉</div><h2 id="cel-title">Day ' + c.n + ' streak!</h2>' +
       '<div class="cel-chips"><span class="cel-chip money">+' + N(c.prize) + '</span>' + (c.xp ? '<span class="cel-chip xp">+' + c.xp + ' XP</span>' : '') + '</div>' +
       (c.up ? '<div class="cel-level">⬆️ Level ' + c.level + '!</div>' : c.level ? '<p class="note">Lagos level ' + c.level + '</p>' : '') +
-      '<div class="opts"><button class="btn go" id="cel-ok" data-celebok="1">Nice!</button></div></div></div>';
+      '<div class="opts"><button class="btn go" data-back="1" id="cel-ok" data-celebok="1">Nice!</button></div></div></div>';
   }
   function modal() {
-    if (ui.pinAsk) return '<div class="scrim" role="dialog" aria-modal="true" aria-labelledby="pin-title" style="z-index:95"><div class="sheet pop"><div class="pop-ic" aria-hidden="true">🔐</div><h2 id="pin-title">Enter your PIN</h2><p>Money is about to leave your account.</p><input id="pin-in" type="password" inputmode="numeric" maxlength="6" class="pin-in" autocomplete="off">' + (ui.pinWhy ? '<p class="why">' + esc(ui.pinWhy) + '</p>' : '') + '<div class="opts"><button class="btn go" data-pinok="1">Confirm</button><button class="btn ghost" data-pincancel="1">Cancel</button></div></div></div>';
+    if (ui.pinAsk) return '<div class="scrim" role="dialog" aria-modal="true" aria-labelledby="pin-title" style="z-index:95"><div class="sheet pop"><div class="pop-ic" aria-hidden="true">🔐</div><h2 id="pin-title">Enter your PIN</h2><p>Money is about to leave your account.</p><input id="pin-in" type="password" inputmode="numeric" maxlength="6" class="pin-in" autocomplete="off">' + (ui.pinWhy ? '<p class="why">' + esc(ui.pinWhy) + '</p>' : '') + '<div class="opts"><button class="btn go" data-pinok="1">Confirm</button><button data-back="1" class="btn ghost" data-pincancel="1">Cancel</button></div></div></div>';
     if (ui.workCard && !(S.pending && S.pending.length)) { var wc = ui.workCard; return '<div class="scrim" role="dialog" aria-modal="true" aria-labelledby="wc-title"><div class="sheet pop"><div class="pop-ic" aria-hidden="true">💼</div><h2 id="wc-title">Back from work</h2><p>' + esc(wc.title) + ' · ' + esc(wc.org) + '</p>' +
       '<div class="cel-chips"><span class="cel-chip money">+' + N(wc.earned) + '</span><span class="cel-chip xp">Performance ' + wc.perf + '%' + (wc.delta != null ? ' (' + (wc.delta >= 0 ? '+' : '') + wc.delta + ')' : '') + '</span></div>' +
       (wc.promo ? '<div class="cel-level">⬆️ ' + esc(wc.promo) + '</div>' : '') + (wc.tasks != null ? '<p class="note">You handled ' + wc.tasks + ' task' + (wc.tasks === 1 ? '' : 's') + ' (' + wc.good + ' went well).</p>' : '') + (wc.task ? '<p class="note">A workplace moment is waiting for you.</p>' : '') +
-      '<div class="opts"><button class="btn go" id="wc-ok" data-workok="1">Nice one</button></div></div></div>'; }
+      '<div class="opts"><button class="btn go" data-back="1" id="wc-ok" data-workok="1">Nice one</button></div></div></div>'; }
     if (ui.phoneSheet) return '<div class="scrim phone-sheet" role="dialog" aria-modal="true" aria-label="Your phone"><div class="ps-wrap"><button type="button" class="ps-close" data-phoneclose="1">✕ Close</button><div class="ps-phone tab-body">' + phoneView() + '</div></div></div>';
     if (ui.boutique) return boutiqueView();
     if (ui.celebrate) return celebView();
@@ -6898,10 +6906,10 @@
         '<dl class="kv"><dt>Net worth</dt><dd class="num">' + N(r.worth) + '</dd><dt>Change</dt><dd class="num ' + (r.delta >= 0 ? 'gain' : 'cost') + '">' + (r.delta >= 0 ? '+' : '') + N(r.delta) + '</dd><dt>Money in</dt><dd class="num">' + N(made) + '</dd><dt>Money out</dt><dd class="num">' + N(spent) + '</dd></dl>' +
         '<h3>Where it came from</h3>' + catBars(r.inc, 'in') + '<h3>Where it went</h3>' + catBars(r.out, 'out') +
         '<h3>Net worth by week</h3>' + sparkline(S.history, 'rep-spark') + storyCard() + shareBlock() +
-        '<div class="opts"><button class="btn go" id="rep-ok" data-repok="1">On to week ' + (r.w + 1) + '</button></div></div></div>';
+        '<div class="opts"><button class="btn go" data-back="1" id="rep-ok" data-repok="1">On to week ' + (r.w + 1) + '</button></div></div></div>';
     }
     if (S.won && !S.wonSeen) {
-      return '<div class="scrim" role="dialog" aria-modal="true" aria-labelledby="won-title"><div class="sheet"><span class="label">Goal complete</span><h2 id="won-title">' + esc(D.GOALS[S.won.goal].name) + '!</h2><p>' + esc(S.name) + ', you did it in ' + nOf(L.week(S) + 1, 'weeks') + '. Net worth ' + N(L.netWorth(S)) + ', ' + nOf(S.stats.trips, 'trips') + ', ' + nOf(S.stats.shifts, 'shifts') + '.</p><div class="opts"><button class="btn go" id="won-ok" data-wonok="1">Keep playing</button></div></div></div>';
+      return '<div class="scrim" role="dialog" aria-modal="true" aria-labelledby="won-title"><div class="sheet"><span class="label">Goal complete</span><h2 id="won-title">' + esc(D.GOALS[S.won.goal].name) + '!</h2><p>' + esc(S.name) + ', you did it in ' + nOf(L.week(S) + 1, 'weeks') + '. Net worth ' + N(L.netWorth(S)) + ', ' + nOf(S.stats.trips, 'trips') + ', ' + nOf(S.stats.shifts, 'shifts') + '.</p><div class="opts"><button class="btn go" data-back="1" id="won-ok" data-wonok="1">Keep playing</button></div></div></div>';
     }
     return '';
   }
@@ -7842,6 +7850,7 @@
   function atTop() { return (ui.tab === 'home' || ui.tab === 'map') && !ui.app && !ui.place && !ui.sel; }
   function armBack() { if (backGuard || !S || !backOk()) return; if (backTop) { if (atTop()) return; backTop = false; } /* after "press again", the next Back leaves */ try { history.pushState({ lsgBack: 1 }, ''); backGuard = true; } catch (e) {} }
   function backSig() { return [ui.tab, ui.app, ui.place, ui.sel, ui.board, ui.welcome, ui.huntFound, document.body.childElementCount, app.innerHTML.length].join('|'); }
+  function backMover() { var all = document.querySelectorAll('[role="dialog"] [data-back]'); for (var i = all.length - 1; i >= 0; i--) if (!all[i].disabled && all[i].getClientRects().length) return all[i]; return null; }
   function visibleLast(sel) { var all = document.querySelectorAll(sel); for (var i = all.length - 1; i >= 0; i--) if (all[i].offsetParent || getComputedStyle(all[i]).position === 'fixed') return all[i]; return null; }
   function handleBack() {
     var before = backSig(), t = document.activeElement && document.activeElement !== document.body ? document.activeElement : document;
@@ -7872,7 +7881,7 @@
   try { window.addEventListener('offline', function () { if (S) render(); }); window.addEventListener('online', function () { if (S) render(); }); } catch (e) {}
   // Escape closes the welcome card and the letter-found screen.
   document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || mini) return; if (ui.huntFound) { ui.huntFound = null; render(); } else if (ui.welcome) { ui.welcome = false; ui.confirmSignout = false; ui.flash = ''; render(); }
-    else if (!e.defaultPrevented && document.getElementById('rep-ok')) { e.preventDefault(); document.getElementById('rep-ok').click(); } // the weekly report is news, not a choice: Esc and Back move on
+    else if (!e.defaultPrevented && backMover()) { e.preventDefault(); backMover().click(); } // a news-only popup (weekly report, a result, a celebration) sits on top: Esc and Back move on before closing anything under it
     else if (!e.defaultPrevented) { // a full-screen walk-in, room, cruise or airport: Esc leaves it, like its own close button
       var fv = document.querySelectorAll('.cruise-view'), top = fv.length ? fv[fv.length - 1] : null;
       var xb = top && top.getBoundingClientRect().height > 0 && top.querySelector('[data-venueclose],[data-cruiseclose],[data-roomclose],[data-airportclose]');
