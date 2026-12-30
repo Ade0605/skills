@@ -1249,6 +1249,21 @@
   }
 
   var renderTimer = null;
+  // Update a live element to match new HTML in place: text and attributes change, nodes stay. Used by screens that tick
+  // every second (the quiz clock, the Quiz Night lobby), so a button under a thumb is not replaced mid-tap.
+  function morph(a, b) {
+    if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b); return; }
+    if (a.nodeType === 3) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+    if (a.nodeType !== 1) { if (!a.isEqualNode(b)) a.replaceWith(b); return; }
+    var i, at;
+    for (i = a.attributes.length - 1; i >= 0; i--) { at = a.attributes[i].name; if (!b.hasAttribute(at)) a.removeAttribute(at); }
+    for (i = 0; i < b.attributes.length; i++) { at = b.attributes[i]; if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value); }
+    if (a.nodeName === 'BUTTON' || a.nodeName === 'INPUT') a.disabled = b.hasAttribute('disabled');
+    var ac = a.childNodes, bc = Array.prototype.slice.call(b.childNodes);
+    if (ac.length !== bc.length) { while (a.firstChild) a.removeChild(a.firstChild); bc.forEach(function (n) { a.appendChild(n); }); return; }
+    for (i = 0; i < bc.length; i++) morph(ac[i], bc[i]);
+  }
+  function morphHTML(el, html) { var t = document.createElement(el.nodeName === 'OL' || el.nodeName === 'UL' ? 'div' : el.nodeName); t.innerHTML = html; var w = el.cloneNode(false); while (t.firstChild) w.appendChild(t.firstChild); morph(el, w); }
   function scheduleRender() {
     if (renderTimer) return;
     renderTimer = setTimeout(function () { renderTimer = null; render(); }, 400);
@@ -5101,9 +5116,9 @@
       html = '<div class="qz-card"><h3>🎤 That\'s Quiz Night!</h3><p class="qz-big">' + qn.sc + ' / 10</p><p>' + (settle ? 'Counting the scores…' : place + ' of ' + R.players + (R.players < 2 ? '. Only you played tonight: prizes need two players or more.' : '.')) + '</p>' +
         (settle ? '' : '<div class="inline"><button class="btn go" id="qn-record"' + (qn.recorded ? ' disabled' : '') + '>' + (qn.recorded ? 'Recorded ✓' : 'Record my night') + '</button><button class="btn" id="qn-share">📸 Share card</button></div>') + '</div>';
     }
-    if (body.innerHTML !== html) body.innerHTML = html;
+    if (body.innerHTML !== html) { if (body.firstElementChild && body.firstElementChild.className === 'qz-card' && html.indexOf('<div class="qz-card">') === 0) morphHTML(body, html); else body.innerHTML = html; }
     var rows = qnRows().slice(0, 8), bh = '<h4>Live board · ' + qnRows().length + ' playing</h4><ol class="tw-board">' + rows.map(function (r, i) { return '<li' + (r.me ? ' class="me"' : '') + '><span>' + (['🥇', '🥈', '🥉'][i] || (i + 1) + '.') + '</span><b>' + esc(r.me ? 'You' : handleOf(r.by)) + '</b><span>' + r.sc + '</span></li>'; }).join('') + '</ol>';
-    if (board.innerHTML !== bh) board.innerHTML = bh;
+    if (board.innerHTML !== bh) morphHTML(board, bh);
   }
   function qnRecord() {
     if (!qn || qn.recorded) return; var R = qnRank(), sc = qn.sc; qn.recorded = true;
@@ -5118,7 +5133,7 @@
       : T.phase === 'lobby' ? 'The lobby is open: starts in ' + Math.max(1, Math.ceil((T.start - T.now) / 60000)) + ' min. ' + (waiting ? waiting + ' other player' + (waiting > 1 ? 's' : '') + ' waiting.' : 'Be the first in.')
       : T.phase === 'live' ? '🔴 Live now: question ' + Math.min(QN.n, T.q + 1) + ' of 10. Jump in: you can still score.' : 'Tonight\'s show has ended. Results are in.';
     var btn = T.phase === 'soon' ? '' : T.phase === 'lobby' ? (joined ? '<button class="btn" disabled>✓ In the lobby</button>' : '<button class="btn go" id="qn-join" data-qnjoin="1">Join the lobby</button>') : T.phase === 'live' ? '<button class="btn go" id="qn-join" data-qnjoin="1">▶ Play now</button>' : (ui.qnSave && ui.qnSave.id === T.id ? '<button class="btn" id="qn-join" data-qnjoin="1">See the results</button>' : '');
-    return '<section class="twist-card qn-card' + (T.phase === 'live' ? ' live' : '') + '" aria-label="Friday Quiz Night"><div class="tw-h"><span class="tw-ic" aria-hidden="true">🎤</span><div><span class="label">Weekly live night</span><h3>Friday Quiz Night</h3></div></div><p>' + line + ' Ten questions for everyone at once, a live board, and prizes for the top three: ' + L.QN_PRIZES.map(function (v) { return N(L.price(S, v)); }).join(', ') + ' (once a week).</p>' +
+    return '<section class="twist-card qn-card' + (T.phase === 'live' ? ' live' : '') + '" data-ph="' + T.phase + (joined ? 'j' : '') + '" aria-label="Friday Quiz Night"><div class="tw-h"><span class="tw-ic" aria-hidden="true">🎤</span><div><span class="label">Weekly live night</span><h3>Friday Quiz Night</h3></div></div><p>' + line + ' Ten questions for everyone at once, a live board, and prizes for the top three: ' + L.QN_PRIZES.map(function (v) { return N(L.price(S, v)); }).join(', ') + ' (once a week).</p>' +
       (Qn && Qn.played ? '<div class="tw-meta"><span>🎤 Nights ' + Qn.played + '</span><span>🏆 Wins ' + Qn.wins + '</span><span>🥉 Podiums ' + Qn.podiums + '</span><span>⭐ Best ' + Qn.best + '/10</span></div>' : '') + (btn ? '<div class="inline">' + btn + '</div>' : '') + '</section>';
   }
   // The show opens by itself at 8 PM for anyone in the lobby, and a toast tells online players when the lobby opens.
@@ -5126,7 +5141,9 @@
     if (!S || !(S.rules >= 68)) return; var T = qnNow();
     if (T.phase === 'lobby' && ui.qnToast !== T.id && online.room) { ui.qnToast = T.id; ui.toasts.push({ msg: '🎤 Friday Quiz Night starts at 8:00 PM. The lobby is open on the Do tab.', ok: true }); scheduleRender(); }
     if (T.phase === 'live' && ui.qnJoined === T.id && !qn && !ui.qnLeft) qnOpen();
-    if ((T.phase === 'lobby' || T.phase === 'live') && ui.tab === 'do') scheduleRender();
+    // The Do tab's Quiz Night card counts down: update it in place, and redraw the screen only when the phase changes.
+    var qc = ui.tab === 'do' && document.querySelector('.qn-card');
+    if (qc) { var nh = qnCard(), m = nh.match(/data-ph="([^"]*)"/); if (m && m[1] === qc.getAttribute('data-ph')) { var tq = document.createElement('div'); tq.innerHTML = nh; if (tq.firstElementChild) morph(qc, tq.firstElementChild); } else scheduleRender(); }
   }, 1000);
 
   /* ---------- the daily twist (rules 67) ---------- */
