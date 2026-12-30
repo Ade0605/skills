@@ -696,11 +696,11 @@
   // A live shift: your workplace in 3D with a shift panel. Tasks pop up; stay to the end to get paid (or skip ahead).
   var SHIFT_TASKS = {
     charisma: [['😤', 'A customer wants the manager', 'Calm them down yourself', 'Call the manager'], ['📋', 'Morning brief', 'Speak up in the meeting', 'Take notes quietly'], ['📞', 'A client is on hold', 'Close the deal', 'Book a call back']],
-    tech: [['🐞', 'A bug in production', 'Hot-fix it', 'Roll back'], ['🧑🏾‍💻', 'Code review waiting', 'Review it properly', 'Approve quickly'], ['☕', 'Stand-up meeting', 'Share a new idea', 'Give your update']],
+    tech: [['🖥️', 'The system crashed', 'Fix it yourself', 'Call support'], ['📝', 'Work waiting to be checked', 'Check it properly', 'Approve quickly'], ['☕', 'Morning meeting', 'Share a new idea', 'Give your update']],
     music: [['🎤', 'The crowd is restless', 'Freestyle', 'Play the hit'], ['🎛️', 'Sound check', 'Mix it yourself', 'Leave it to the engineer'], ['🎶', 'Fans want selfies', 'Stop and pose', 'Wave and move on']],
-    cooking: [['🍲', 'VIP table order', 'Cook your special', 'Serve the usual'], ['🔥', 'Gas is low', 'Switch to firewood', 'Ask them to wait'], ['🧾', 'Stock count', 'Count it all', 'Estimate it']],
-    fitness: [['🏋🏾', 'Client wants results', 'Push harder', 'Keep it steady'], ['🤕', 'Someone strained', 'Do first aid', 'Send to the clinic'], ['📣', 'Group class', 'Lead with energy', 'Follow the plan']],
-    craft: [['🧵', 'Rush order', 'Work faster', 'Do it properly'], ['🔧', 'Machine jammed', 'Fix it yourself', 'Call the mechanic'], ['📐', 'New design', 'Try something bold', 'Copy the pattern']],
+    cooking: [['⭐', 'VIP guests today', 'Show your best work', 'Do the usual'], ['🔥', 'Gas is low', 'Switch to firewood', 'Ask them to wait'], ['🧾', 'Stock count', 'Count it all', 'Estimate it']],
+    fitness: [['💪🏾', 'A heavy load to move', 'Push harder', 'Keep it steady'], ['🤕', 'Someone strained', 'Do first aid', 'Send to the clinic'], ['📣', 'Team briefing', 'Lead with energy', 'Follow the plan']],
+    craft: [['🧵', 'Rush order', 'Work faster', 'Do it properly'], ['🔧', 'Machine jammed', 'Fix it yourself', 'Call the mechanic'], ['📐', 'A new way to do it', 'Try something bold', 'Stick to the usual']],
     hustle: [['📦', 'Buyer wants credit', 'Give the goods', 'Cash only'], ['🚚', 'Supplier is late', 'Chase them', 'Wait'], ['💬', 'Customer haggling', 'Hold your price', 'Give a discount']]
   };
   function startLiveShift() {
