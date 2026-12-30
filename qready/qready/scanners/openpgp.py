@@ -359,5 +359,9 @@ def scan_file(rel: str, raw: bytes, in_tests: bool, file_sha: str) -> list[Findi
     return out
 
 
+NAMES = {"KEYS"}  # the Apache Software Foundation's name for a project's release-signing keys
+PREFIXES = ("RPM-GPG-KEY",)  # package-signing keys as RPM-based systems keep them (/etc/pki/rpm-gpg)
+
+
 def is_candidate(path: Path) -> bool:
-    return path.suffix.lower() in SUFFIXES
+    return path.suffix.lower() in SUFFIXES or path.name in NAMES or path.name.startswith(PREFIXES)

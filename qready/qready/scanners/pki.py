@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa, x448, x25519
 
 from ..models import Finding
-from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex, der, embedded, jwk, keyid, keystore, openpgp, sshkeys
+from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex, der, embedded, jwk, keyid, keystore, openpgp, pgpsig, sshkeys
 
 CERT_SUFFIXES = {".pem", ".crt", ".cer", ".der", ".cert"}
 FIX_CERT = "Plan a post-quantum certificate hierarchy (ML-DSA, with SLH-DSA for long-lived roots); issue hybrid or dual certificates during transition."
@@ -93,6 +93,32 @@ def _load_certs(raw: bytes) -> list[x509.Certificate]:
         return []
 
 
+_PGP_FP = re.compile(r"; fingerprint ([0-9A-F]{40}|[0-9A-F]{64})$")
+_SIG_ISSUER = re.compile(r"; issuer (fingerprint|key ID) ([0-9A-F]+)")
+
+
+def link_signatures(findings: list[Finding]) -> None:
+    """Give each OpenPGP signature the key that made it, when the scan found that key: by its fingerprint, or by
+    its key ID (a v4 key's ID is the low 64 bits of its fingerprint, a v6 key's the high 64, RFC 9580 5.5.4). The
+    signature then takes the key's key ID, algorithm and size."""
+    by_fp, by_id = {}, {}
+    for f in findings:
+        if f.rule_id in ("qr.pgp.public-key", "qr.pgp.private-key") and f.snippet and f.key_id:
+            m = _PGP_FP.search(f.snippet)
+            if m:
+                fp = m.group(1)
+                by_fp.setdefault(fp, f)
+                by_id.setdefault(fp[-16:] if len(fp) == 40 else fp[:16], f)
+    for f in findings:
+        if f.rule_id not in ("qr.sign.openpgp", "qr.sign.rpm") or not f.snippet:
+            continue
+        m = _SIG_ISSUER.search(f.snippet)
+        key = (by_fp if m.group(1) == "fingerprint" else by_id).get(m.group(2)) if m else None
+        if key is not None:
+            f.key_id, f.algorithm, f.params, f.quantum_status = key.key_id, key.algorithm, key.params, key.quantum_status
+            f.snippet += "; signer key found in this scan" + (f" ({key.path})" if key.path != f.path else "")
+
+
 def scan(root: Path) -> list[Finding]:
     out: list[Finding] = []
     for path in iter_files(root):
@@ -115,11 +141,19 @@ def scan(root: Path) -> list[Finding]:
                 if path.suffix == ".pub":  # an exported OpenPGP key may also be named *.pub
                     out += openpgp.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
             continue
-        if openpgp.is_candidate(path):  # OpenPGP keys and keyrings: .asc, .gpg, .pgp, .key
+        if path.suffix.lower() == ".rpm":  # RPM packages: only the signature header, near the start, is read
+            with path.open("rb") as fh:
+                head = fh.read(MAX_FILE_BYTES)
+            rel = rel_path(root, path)
+            out += pgpsig.scan_file(rel, head, looks_like_test(rel), sha384_hex(path.read_bytes()))
+            continue
+        if openpgp.is_candidate(path) or pgpsig.is_candidate(path):
+            # OpenPGP keys and keyrings (.asc, .gpg, .pgp, .key), and signatures (.sig, .asc, InRelease)
             raw = path.read_bytes()
             if len(raw) <= MAX_FILE_BYTES:
                 rel = rel_path(root, path)
                 out += openpgp.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
+                out += pgpsig.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
             continue
         if path.suffix.lower() in jwk.SUFFIXES:  # JSON Web Keys and key sets
             raw = path.read_bytes()
@@ -150,4 +184,5 @@ def scan(root: Path) -> list[Finding]:
                 snippet=f"certificate #{i + 1}: {subject}; signed with {sig}; expires {expires}",
                 in_tests=looks_like_test(rel), not_after=cert.not_valid_after_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
             ))
+    link_signatures(out)
     return out

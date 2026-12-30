@@ -1,0 +1,121 @@
+{
+ "tools": [
+  "gpg (GnuPG) 2.4.4: gpg --list-packets (v4 signatures)",
+  "Sequoia via pysequoia 0.1.37: PacketPile (v6 signatures; signer key algorithm from the exported certificates)",
+  "rpm 4.18.2: rpm -qp --qf '%{RSAHEADER:pgpsig}|%{DSAHEADER:pgpsig}|%{SIGPGP:pgpsig}|%{SIGGPG:pgpsig}' and rpmkeys -Kv"
+ ],
+ "files": {
+  "InRelease": {
+   "tool": "gpg",
+   "algo": 1,
+   "keyid": "C3D7101920150DA5",
+   "version": 4,
+   "created": 1798652511,
+   "sigclass": 1,
+   "digest_algo": 10,
+   "issuer_fpr": "97D2EC5EC1A78FA9923F0D60C3D7101920150DA5"
+  },
+  "albion-agent-dsa2048.rpm": {
+   "rpm_pgpsig": [
+    "(none)",
+    "DSA/SHA256, Wed Dec 30 17:43:19 2026, Key ID efce031ecdb786d2",
+    "(none)",
+    "(none)"
+   ]
+  },
+  "albion-agent-ed25519.rpm": {
+   "rpm_pgpsig": [
+    "(none)",
+    "EdDSA/SHA512, Wed Dec 30 17:43:19 2026, Key ID 8c6384d64df537f3",
+    "(none)",
+    "(none)"
+   ]
+  },
+  "albion-agent-rsa3072.rpm": {
+   "rpm_pgpsig": [
+    "RSA/SHA512, Wed Dec 30 17:43:19 2026, Key ID c3d7101920150da5",
+    "(none)",
+    "(none)",
+    "(none)"
+   ]
+  },
+  "notes-dsa.txt.asc": {
+   "tool": "gpg",
+   "algo": 17,
+   "keyid": "EFCE031ECDB786D2",
+   "version": 4,
+   "created": 1798652517,
+   "sigclass": 0,
+   "digest_algo": 8,
+   "issuer_fpr": "9F2D4BACA594C2841C9C907BEFCE031ECDB786D2"
+  },
+  "notes-ed25519.txt.asc": {
+   "tool": "gpg",
+   "algo": 22,
+   "keyid": "8C6384D64DF537F3",
+   "version": 4,
+   "created": 1798652511,
+   "sigclass": 0,
+   "digest_algo": 10,
+   "issuer_fpr": "2F41869D434A4E925DE2F9778C6384D64DF537F3"
+  },
+  "notes-p256.txt.sig": {
+   "tool": "gpg",
+   "algo": 19,
+   "keyid": "0F03F0D6F725D410",
+   "version": 4,
+   "created": 1798652511,
+   "sigclass": 0,
+   "digest_algo": 8,
+   "issuer_fpr": "E5ED2F4CC3D5DCFEA4B731800F03F0D6F725D410"
+  },
+  "notes-p384.txt.sig": {
+   "tool": "gpg",
+   "algo": 19,
+   "keyid": "E7ABF0D96BF28897",
+   "version": 4,
+   "created": 1798652511,
+   "sigclass": 0,
+   "digest_algo": 9,
+   "issuer_fpr": "E8E504C3D8B823B5C23CE39DE7ABF0D96BF28897"
+  },
+  "notes-rsa-sha1.txt.sig": {
+   "tool": "gpg",
+   "algo": 1,
+   "keyid": "C3D7101920150DA5",
+   "version": 4,
+   "created": 1798652517,
+   "sigclass": 0,
+   "digest_algo": 2,
+   "issuer_fpr": "97D2EC5EC1A78FA9923F0D60C3D7101920150DA5"
+  },
+  "notes-rsa.txt.sig": {
+   "tool": "gpg",
+   "algo": 1,
+   "keyid": "C3D7101920150DA5",
+   "version": 4,
+   "created": 1798652511,
+   "sigclass": 0,
+   "digest_algo": 10,
+   "issuer_fpr": "97D2EC5EC1A78FA9923F0D60C3D7101920150DA5"
+  },
+  "notes-v6-ed25519.txt.asc": {
+   "tool": "sequoia",
+   "version": 6,
+   "hash": "SHA512",
+   "issuer_fpr": "2A18999B68715208098E78510A91DC9F4AE85CE2BA2BDE5E282D310C88D29197",
+   "created": 1798652546,
+   "type": "Binary",
+   "signer_key_algorithm": "Ed25519"
+  },
+  "notes-v6-mldsa65.txt.asc": {
+   "tool": "sequoia",
+   "version": 6,
+   "hash": "SHA512",
+   "issuer_fpr": "3B02FBD525018CD0EE9DA002B8C0E02E7930262EBE499CD63FE48A719565E811",
+   "created": 1798652546,
+   "type": "Binary",
+   "signer_key_algorithm": "MLDSA65_Ed25519"
+  }
+ }
+}
