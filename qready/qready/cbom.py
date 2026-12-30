@@ -74,6 +74,46 @@ def _certificate(f: Finding, n: int) -> dict:
             "properties": _properties([f]) + [{"name": "qready:subjectPublicKeyAlgorithm", "value": f.label}]}
 
 
+# the key formats each key rule finds, for relatedCryptoMaterialProperties.format
+KEY_FORMATS = {
+    "qr.pki.certificate": "X.509 certificate", "qr.bin.certificate": "X.509 certificate",
+    "qr.bin.public-key": "SubjectPublicKeyInfo (PEM or DER)", "qr.bin.private-key": "PEM private key",
+    "qr.ssh.public-key": "OpenSSH", "qr.ssh.cert-authority": "OpenSSH",
+    "qr.jwk.public-key": "JWK", "qr.jwk.private-key": "JWK",
+    "qr.pgp.public-key": "OpenPGP", "qr.pgp.private-key": "OpenPGP",
+}
+PRIVATE_KEY_RULES = ("qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key")
+
+
+def _keys(findings: list[Finding]) -> list[dict]:
+    """Each key the scan identified (by key_id, scanners/keyid.py) as a CycloneDX 1.6 related-crypto-material
+    asset: its public half, and its private half too where that was found in a file. Only what the scan
+    knows is set: the size only for RSA, DSA and ElGamal, whose modulus size is unambiguous; the expiry only
+    for OpenPGP keys, whose expiry is the key's own (a certificate's validity is the certificate's)."""
+    groups: "OrderedDict[tuple[str, str], list[Finding]]" = OrderedDict()
+    for f in sorted(findings, key=lambda f: (f.key_id or "", f.path, f.line or 0)):
+        if f.dismissed or not f.key_id or f.rule_id not in KEY_FORMATS:
+            continue
+        kind = "private-key" if f.rule_id in PRIVATE_KEY_RULES else "public-key"
+        groups.setdefault((f.key_id, kind), []).append(f)
+    out = []
+    for (key_id, kind), items in groups.items():
+        first = items[0]
+        props: dict = {"type": kind, "id": key_id, "algorithmRef": _ref(first.label),
+                       "format": " / ".join(sorted({KEY_FORMATS[i.rule_id] for i in items}))}
+        if first.algorithm in ("RSA", "DSA", "ElGamal") and (first.params or "").isdigit():
+            props["size"] = int(first.params)
+        expiries = sorted(i.not_after for i in items if i.rule_id.startswith("qr.pgp.") and i.not_after
+                          and len(i.not_after) == 20)
+        if expiries:
+            props["expirationDate"] = expiries[-1]
+        out.append({"type": "cryptographic-asset", "bom-ref": f"key/{kind}/{key_id.split(':', 1)[1]}",
+                    "name": f"{first.label} {kind.replace('-', ' ')}",
+                    "cryptoProperties": {"assetType": "related-crypto-material", "relatedCryptoMaterialProperties": props},
+                    "evidence": _occurrences(items), "properties": _properties(items)})
+    return out
+
+
 def build(findings: list[Finding], asset: str, as_of: datetime | None = None) -> dict:
     """One component per distinct algorithm and parameter set, with every occurrence. Findings an
     assessor dismissed as false positives are left out of the inventory."""
@@ -114,6 +154,7 @@ def build(findings: list[Finding], asset: str, as_of: datetime | None = None) ->
     # each certificate as well, with its validity (the algorithm components above already count its key)
     certs = [f for f in findings if not f.dismissed and f.rule_id in CERT_RULES]
     components += [_certificate(f, n) for n, f in enumerate(sorted(certs, key=lambda f: (f.path, f.id)), 1)]
+    components += _keys(findings)  # and each identified key, once however many times it appears
 
     stamp = (as_of or datetime.now(timezone.utc)).isoformat(timespec="seconds")
     return {

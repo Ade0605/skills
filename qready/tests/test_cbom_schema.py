@@ -107,3 +107,51 @@ def test_certificates_are_cyclonedx_certificate_assets(validator):
     # no reference fields: they must point at a key or the issuer's signature algorithm, which the CBOM does not list
     assert not any("subjectPublicKeyRef" in v or "signatureAlgorithmRef" in v for v in p.values())
     assert {x["value"] for c in got.values() for x in c["properties"] if x["name"] == "qready:subjectPublicKeyAlgorithm"} == {"RSA-2048"}
+
+
+def test_keys_are_cyclonedx_related_crypto_material(validator, tmp_path):
+    """One RSA key as a certificate and an SSH key (one component), an OpenPGP key with an expiry, and a
+    JWK with its private part (a public-key and a private-key component for the same key)."""
+    import base64
+    import shutil
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from qready.scanners import keyid, pki
+    from tests.test_server import _cert
+    shared = rsa.generate_private_key(public_exponent=65537, key_size=3072)
+    _cert(tmp_path / "tls.pem", shared, (2032, 1, 1), "api.example")
+    ssh = shared.public_key().public_bytes(serialization.Encoding.OpenSSH, serialization.PublicFormat.OpenSSH)
+    (tmp_path / "authorized_keys").write_bytes(ssh + b" deploy\n")
+    shutil.copy(Path(__file__).parent.parent / "examples" / "pgp" / "repo" / "etc" / "apt" / "keyrings" / "albion.asc",
+                tmp_path / "repo.asc")
+    leak = rsa.generate_private_key(public_exponent=65537, key_size=2048).private_numbers()
+    b64 = lambda i: base64.urlsafe_b64encode(i.to_bytes((i.bit_length() + 7) // 8, "big")).decode().rstrip("=")  # noqa: E731
+    jw = {"kty": "RSA", "n": b64(leak.public_numbers.n), "e": b64(leak.public_numbers.e), "d": b64(leak.d)}
+    (tmp_path / "leaked.jwk").write_text(json.dumps(jw))  # in one file a repeat is one (private) key, so two files
+    (tmp_path / "jwks.json").write_text(json.dumps({"keys": [{k: jw[k] for k in ("kty", "n", "e")}]}))
+    bom = cbom.build(pki.scan(tmp_path), "Asset")
+    assert [f"{list(e.path)}: {e.message}" for e in validator.iter_errors(bom)] == []
+    try:  # date-time formats too, where the checker for them is installed
+        import jsonschema
+        import rfc3339_validator  # noqa: F401
+        strict = jsonschema.Draft7Validator(validator.schema, registry=validator._registry,
+                                            format_checker=jsonschema.FormatChecker())
+        assert [e.message for e in strict.iter_errors(bom)] == []
+    except ImportError:
+        pass
+    refs = {c["bom-ref"] for c in bom["components"]}
+    keys = [c for c in bom["components"] if c.get("cryptoProperties", {}).get("assetType") == "related-crypto-material"]
+    for k in keys:
+        assert k["cryptoProperties"]["relatedCryptoMaterialProperties"]["algorithmRef"] in refs
+    by = {(k["cryptoProperties"]["relatedCryptoMaterialProperties"]["id"],
+           k["cryptoProperties"]["relatedCryptoMaterialProperties"]["type"]): k for k in keys}
+    s = by[(keyid.of(shared.public_key()), "public-key")]["cryptoProperties"]["relatedCryptoMaterialProperties"]
+    assert s["format"] == "OpenSSH / X.509 certificate" and s["size"] == 3072 and "expirationDate" not in s
+    assert len(by[(keyid.of(shared.public_key()), "public-key")]["evidence"]["occurrences"]) == 2
+    lid = keyid.of(rsa.RSAPublicNumbers(leak.public_numbers.e, leak.public_numbers.n).public_key())
+    assert (lid, "private-key") in by and (lid, "public-key") in by
+    pgp = [k["cryptoProperties"]["relatedCryptoMaterialProperties"] for k in keys
+           if k["cryptoProperties"]["relatedCryptoMaterialProperties"]["format"] == "OpenPGP"]
+    assert sorted(p["size"] for p in pgp) == [3072, 4096] and all(p["expirationDate"] == "2029-12-31T00:00:00Z" or
+                                                                   p["expirationDate"].startswith("2029-12-31") for p in pgp)
+    assert len(keys) == 5 and "deploy" not in json.dumps(bom)
