@@ -4255,3 +4255,11 @@ test('the evening "head home to rest" tip offers a ride, not a long walk, when t
   }
   assert.ok(checked, 'saw the tip');
 });
+
+test('a second call to your partner on the same day explains what it did (not a bare refusal)', () => {
+  const s = L.newGame({ seed: 9, origin: 'mid', goal: 'freestyle', name: 'A' }); while (s.pending.length) L.resolveChoice(s, 0);
+  s.partner = { name: 'Kemi', aff: 50, stage: 'dating', called: -1, contact: -1 }; while (L.hour(s) < 10) L.wait(s, 60);
+  L.doAction(s, 'love_call'); const soc = s.needs.social, aff = s.partner.aff;
+  const r = L.doAction(s, 'love_call');
+  assert.ok(r.ok); assert.match(r.msg, /second call today/); assert.ok(s.needs.social > soc); assert.equal(s.partner.aff, aff);
+});
