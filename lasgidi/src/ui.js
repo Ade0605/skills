@@ -7872,6 +7872,7 @@
   try { window.addEventListener('offline', function () { if (S) render(); }); window.addEventListener('online', function () { if (S) render(); }); } catch (e) {}
   // Escape closes the welcome card and the letter-found screen.
   document.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || mini) return; if (ui.huntFound) { ui.huntFound = null; render(); } else if (ui.welcome) { ui.welcome = false; ui.confirmSignout = false; ui.flash = ''; render(); }
+    else if (!e.defaultPrevented && document.getElementById('rep-ok')) { e.preventDefault(); document.getElementById('rep-ok').click(); } // the weekly report is news, not a choice: Esc and Back move on
     else if (!e.defaultPrevented) { // a full-screen walk-in, room, cruise or airport: Esc leaves it, like its own close button
       var fv = document.querySelectorAll('.cruise-view'), top = fv.length ? fv[fv.length - 1] : null;
       var xb = top && top.getBoundingClientRect().height > 0 && top.querySelector('[data-venueclose],[data-cruiseclose],[data-roomclose],[data-airportclose]');
