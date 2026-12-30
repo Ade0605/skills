@@ -4464,12 +4464,21 @@
       .sort(function (a, b) { return a.cost - b.cost || a.mins - b.mins; });
     var r = opts.filter(function (o) { return m + o.mins <= st + 15 && !(o.mode === 'trek' && o.km > 3); })[0] || route(s, c.district, 'fast');
     if (!r) return { kind: 'warn', text: 'You cannot afford any ride to work in ' + D.DISTRICTS[c.district].name + '.' };
+    // The leave-by time must use the traffic at that time, not now: before 06:00 the roads are clear, then the rush starts.
+    var by = st - r.mins, byMins = r.mins;
+    for (var it = 0; it < 3; it++) { var rm = rideAt(s, c.district, r.mode, by); if (rm == null) break; byMins = rm; by = st - rm; }
+    by = Math.max(m, by);
     // Leaving later only helps if the cheap ride still makes it then.
-    if (m + r.mins <= st + 15 && st - (m + r.mins) > 60) return { kind: 'info', text: 'Shift at ' + hhmm(st) + ' in ' + D.DISTRICTS[c.district].name + '. Leave by ' + hhmm(Math.max(0, st - r.mins)) + ' (' + D.MODES[r.mode].name + ', ' + fmtMins(r.mins) + (r.cost ? ', ' + naira(r.cost) : '') + ').' };
+    if (m + r.mins <= st + 15 && by - m > 60) return { kind: 'info', text: 'Shift at ' + hhmm(st) + ' in ' + D.DISTRICTS[c.district].name + '. Leave by ' + hhmm(by) + ' (' + D.MODES[r.mode].name + ', ' + fmtMins(byMins) + (r.cost ? ', ' + naira(r.cost) : '') + ').' };
     var arrive = m + r.mins;
     if (arrive > st + 60) return { kind: 'warn', text: 'You will miss today\'s ' + title + ' shift. That ' + strikeNote(s, 'is') + '.' };
     if (st - arrive <= 90) return { kind: 'go', text: 'Leave now for work in ' + D.DISTRICTS[c.district].name + ': ' + D.MODES[r.mode].name + ', ' + fmtMins(r.mins) + (r.cost ? ', ' + naira(r.cost) : '') + (arrive > st + 15 ? '. You will be late.' : '.'), act: { type: 'travel', dest: c.district, mode: r.mode } };
-    return { kind: 'info', text: 'Shift at ' + hhmm(st) + ' in ' + D.DISTRICTS[c.district].name + '. Leave by ' + hhmm(Math.max(0, st - r.mins)) + ' (' + D.MODES[r.mode].name + ', ' + fmtMins(r.mins) + ').' };
+    return { kind: 'info', text: 'Shift at ' + hhmm(st) + ' in ' + D.DISTRICTS[c.district].name + '. Leave by ' + hhmm(by) + ' (' + D.MODES[r.mode].name + ', ' + fmtMins(byMins) + ').' };
+  }
+  // How long a ride would take if you set off at minute-of-day `at` today (traffic and weather then). Restores the clock.
+  function rideAt(s, dest, mode, at) {
+    var t0 = s.t; s.t = t0 - minuteOfDay(s) + Math.max(0, at);
+    try { var o = travelOptions(s, dest).filter(function (x) { return x.mode === mode; })[0]; return o && !o.disabled ? o.mins : null; } finally { s.t = t0; }
   }
 
   function jobHint(s, nearHome) {
