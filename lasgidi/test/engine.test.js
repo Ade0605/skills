@@ -4239,3 +4239,19 @@ test('an exhausted player at home in the afternoon is told to nap, not to sleep 
   const pm = at(15); assert.ok(pm, 'a sleep tip at 15:00'); assert.equal(pm.act.id, 'home_nap');
   const night = at(22); assert.ok(night, 'a sleep tip at 22:00'); assert.equal(night.act.id, 'home_sleep');
 });
+
+test('the evening "head home to rest" tip offers a ride, not a long walk, when the player can pay', () => {
+  let checked = 0;
+  for (let i = 0; i < 30 && !checked; i++) {
+    const s = L.newGame({ seed: 2000 + i * 53, origin: 'mid', goal: 'freestyle', name: 'A' }); while (s.pending.length) L.resolveChoice(s, 0);
+    for (let k = 0; k < 6000 && !checked; k++) {
+      if (s.pending.length) { L.resolveChoice(s, s.pending[0].id === 'scam' || s.pending[0].id === 'ponzi' ? 1 : 0); continue; }
+      const tips = L.advise(s); const h = tips.find(x => /^Head home to rest/.test(x.text));
+      if (h) { assert.notEqual(h.act.mode, 'trek', h.text); checked++; break; }
+      const t = tips.find(x => x.act && x.act.type !== 'tab'); let r;
+      if (t && t.act.type === 'act') r = L.doAction(s, t.act.id); else if (t && t.act.type === 'apply') r = L.applyJob(s, t.act.id); else if (t && t.act.type === 'travel') r = L.travel(s, t.act.dest, t.act.mode);
+      if (!r || r.ok === false) L.wait(s, 60);
+    }
+  }
+  assert.ok(checked, 'saw the tip');
+});
