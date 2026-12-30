@@ -1535,8 +1535,8 @@ button.need:focus-visible { outline: 2px solid #2f6fd0; }
 /* ---------- drop-downs on phones and iPads ---------- */
 html.touch .fold-grp { border-bottom: 1px solid var(--line); }
 html.touch .fold-h { cursor: pointer; display: flex; align-items: center; gap: 6px; -webkit-user-select: none; user-select: none; padding: 8px 0; margin: 0; }
-html.touch .fold-h::after { content: '▾'; margin-left: auto; font-size: 14px; color: var(--muted); transition: transform .2s; }
-html.touch .fold-grp.closed > .fold-h::after { transform: rotate(-90deg); }
+html.touch .fold-tg { margin-left: auto; min-width: 44px; min-height: 32px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; color: var(--muted); transition: transform .2s; cursor: pointer; }
+html.touch .fold-grp.closed > .fold-h > .fold-tg { transform: rotate(-90deg); }
 html.touch .fold-grp.closed > .fold-body { display: none; }
 html.touch .fold-body { display: grid; gap: 10px; padding-bottom: 10px; }
 .chips-dd { position: relative; display: flex; align-items: center; }

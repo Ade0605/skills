@@ -500,9 +500,10 @@
       while (n && n.tagName !== 'H3') { var nx = n.nextElementSibling; body.appendChild(n); n = nx; }
       var key = where + ':' + h.textContent.replace(/\s+/g, ' ').trim().slice(0, 40), open = key in folds ? folds[key] : i === 0;
       grp.classList.toggle('closed', !open); h.classList.add('fold-h');
-      h.setAttribute('role', 'button'); h.setAttribute('tabindex', '0'); h.setAttribute('aria-expanded', String(open));
-      h.onclick = function (e) { if (e.target.closest('button,a,select,input')) return; var c = grp.classList.toggle('closed'); folds[key] = !c; h.setAttribute('aria-expanded', String(!c)); writeJSON(FOLD_KEY, folds); };
-      h.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.onclick(e); } };
+      // The heading stays a heading (screen readers can jump between them); a real button inside it does the folding.
+      var tg = document.createElement('button'); tg.type = 'button'; tg.className = 'fold-tg'; tg.textContent = '▾';
+      tg.setAttribute('aria-expanded', String(open)); tg.setAttribute('aria-label', h.textContent.replace(/\s+/g, ' ').trim().slice(0, 60)); h.appendChild(tg);
+      h.onclick = function (e) { var b = e.target.closest('button,a,select,input'); if (b && b !== tg) return; var c = grp.classList.toggle('closed'); folds[key] = !c; tg.setAttribute('aria-expanded', String(!c)); writeJSON(FOLD_KEY, folds); };
     });
   }
   function applyPrefs() {
@@ -724,7 +725,7 @@
   function shiftHud() {
     var L0 = ui.shiftLive; if (!L0) return '';
     var el = Date.now() - L0.start, pct = Math.min(100, Math.round(el / L0.dur * 100)), left = Math.max(0, Math.ceil((L0.dur - el) / 1000));
-    return '<div class="shift-hud" id="shift-hud"><div class="sh-h"><b>' + esc(L0.title) + '</b><small>' + esc(L0.org) + '</small></div><span class="sh-bar"><i style="width:' + pct + '%"></i></span>' +
+    return '<div class="shift-hud" id="shift-hud" role="region" aria-label="Live shift"><div class="sh-h"><b>' + esc(L0.title) + '</b><small>' + esc(L0.org) + '</small></div><span class="sh-bar"><i style="width:' + pct + '%"></i></span>' +
       '<div class="sh-row"><b>' + (left ? 'No pay yet · stay ' + left + 's' : 'Shift done!') + '</b></div><div class="sh-row"><span>⚡ ' + L0.perf + '%</span><span>⭐ ' + (L0.done ? L0.good + '/' + L0.done + ' went well' : 'First task soon') + '</span></div>' +
       (L0.task ? '<div class="sh-task"><b>' + L0.task[0] + ' ' + esc(L0.task[1]) + '</b><button type="button" data-shtask="0">' + esc(L0.task[2]) + '<small>RISKY · ' + esc((D.SKILLS[L0.skill] || '').toUpperCase()) + '</small></button><button type="button" data-shtask="1">' + esc(L0.task[3]) + '<small>SAFE BET</small></button></div>' : '') +
       '<div class="sh-acts"><button type="button" data-shskip="1">⏩ Skip to the end</button><button type="button" data-shleave="1">Leave now · no pay</button></div></div>';
