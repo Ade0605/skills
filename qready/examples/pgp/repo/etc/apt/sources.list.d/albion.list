@@ -1,0 +1,1 @@
+deb [signed-by=/etc/apt/keyrings/albion.asc] https://packages.albion.example/apt stable main

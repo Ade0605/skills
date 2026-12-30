@@ -8,7 +8,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa, x448, x25519
 
 from ..models import Finding
-from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex, jwk, sshkeys
+from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex, jwk, openpgp, sshkeys
 
 CERT_SUFFIXES = {".pem", ".crt", ".cer", ".der", ".cert"}
 FIX_CERT = "Plan a post-quantum certificate hierarchy (ML-DSA, with SLH-DSA for long-lived roots); issue hybrid or dual certificates during transition."
@@ -59,6 +59,14 @@ def scan(root: Path) -> list[Finding]:
             if len(raw) <= MAX_FILE_BYTES:
                 rel = rel_path(root, path)
                 out += sshkeys.scan_file(path, rel, raw, looks_like_test(rel), sha384_hex(raw))
+                if path.suffix == ".pub":  # an exported OpenPGP key may also be named *.pub
+                    out += openpgp.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
+            continue
+        if openpgp.is_candidate(path):  # OpenPGP keys and keyrings: .asc, .gpg, .pgp, .key
+            raw = path.read_bytes()
+            if len(raw) <= MAX_FILE_BYTES:
+                rel = rel_path(root, path)
+                out += openpgp.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
             continue
         if path.suffix.lower() in jwk.SUFFIXES:  # JSON Web Keys and key sets
             raw = path.read_bytes()

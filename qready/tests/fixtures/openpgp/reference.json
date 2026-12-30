@@ -1,0 +1,184 @@
+{
+ "gnupg-brainpool.asc": {
+  "tool": "GnuPG 2.4.4 gpg --show-keys --with-colons",
+  "keys": [
+   {
+    "algo": 19,
+    "bits": 256,
+    "caps": "scSC",
+    "fingerprint": "63E027DD169073ACE987C09FE9EA1F25C0853F43"
+   }
+  ]
+ },
+ "gnupg-dsa-elgamal.asc": {
+  "tool": "GnuPG 2.4.4 gpg --show-keys --with-colons",
+  "keys": [
+   {
+    "algo": 17,
+    "bits": 2048,
+    "caps": "scESC",
+    "fingerprint": "D3C8970DA7DF1204F5E92AEDC65593970397015F"
+   },
+   {
+    "algo": 16,
+    "bits": 2048,
+    "caps": "e",
+    "fingerprint": "A44EBC4B71ECFDE731B9058296D594653453BD6D"
+   }
+  ]
+ },
+ "gnupg-ed25519.asc": {
+  "tool": "GnuPG 2.4.4 gpg --show-keys --with-colons",
+  "keys": [
+   {
+    "algo": 22,
+    "bits": 255,
+    "caps": "scESC",
+    "fingerprint": "9A0614286C2B139FDA18062FC61AA03CDDE0746A"
+   },
+   {
+    "algo": 18,
+    "bits": 255,
+    "caps": "e",
+    "fingerprint": "6698F59F0ED65BE49CD6E42CD959860AACE3005E"
+   }
+  ]
+ },
+ "gnupg-ed448-v5.asc": {
+  "tool": "GnuPG 2.4.4 gpg --show-keys --with-colons",
+  "keys": [
+   {
+    "algo": 22,
+    "bits": 448,
+    "caps": "scESC",
+    "fingerprint": "1DE24E19A201B0B4826471978393CD0B2C9980645F443DF3EB5EFC0C97216408"
+   },
+   {
+    "algo": 18,
+    "bits": 448,
+    "caps": "e",
+    "fingerprint": "C4373DD51CF7483117846BD9B348A75B4E26ACD87D50AB9170016C1E7B118123"
+   }
+  ]
+ },
+ "gnupg-keyring.gpg": {
+  "tool": "GnuPG 2.4.4 gpg --show-keys --with-colons",
+  "keys": [
+   {
+    "algo": 1,
+    "bits": 2048,
+    "caps": "scESC",
+    "fingerprint": "9C10411A18EDDAC7DD18C15C8F771D781907547D"
+   },
+   {
+    "algo": 1,
+    "bits": 3072,
+    "caps": "e",
+    "fingerprint": "4520A6DE8AF658EDE60B072E4A24B2B4E0EB58EA"
+   },
+   {
+    "algo": 19,
+    "bits": 256,
+    "caps": "scSC",
+    "fingerprint": "0885DC632028A7461DADC5175098FD5315523697"
+   }
+  ]
+ },
+ "gnupg-p521.asc": {
+  "tool": "GnuPG 2.4.4 gpg --show-keys --with-colons",
+  "keys": [
+   {
+    "algo": 19,
+    "bits": 521,
+    "caps": "scESC",
+    "fingerprint": "27A129EDD7A3DF31AE8B5B1093D0EA9125CFCB51"
+   },
+   {
+    "algo": 18,
+    "bits": 521,
+    "caps": "e",
+    "fingerprint": "96DC98CFDD653CD223D3C295626F75ACF341A0AC"
+   }
+  ]
+ },
+ "sequoia-v6-mldsa65-mlkem768.asc": {
+  "tool": "Sequoia (pysequoia) PacketPile",
+  "keys": [
+   {
+    "algo": "MLDSA65_Ed25519",
+    "fingerprint": "CEF13B74F08D8A94969CFA2C57E1BDF241E49A9B27E76ED630F38B5711808047"
+   },
+   {
+    "algo": "MLDSA65_Ed25519",
+    "fingerprint": "C9E7A2C6B24370D4204B523AF9D2F7EFEC47069A6B48AC79BED8DD4266FBCFA7"
+   },
+   {
+    "algo": "MLKEM768_X25519",
+    "fingerprint": "A5D92E475317447A215AB60092DCA0FFDD10FFFF7B90870B69C9152D1B356730"
+   }
+  ]
+ },
+ "sequoia-v6-mldsa87.asc": {
+  "tool": "Sequoia (pysequoia) PacketPile",
+  "keys": [
+   {
+    "algo": "MLDSA87_Ed448",
+    "fingerprint": "09C499BFECA40ED58A96C8BABC41566DB39FA72948B9E08BF766BD4E75016704"
+   },
+   {
+    "algo": "MLDSA87_Ed448",
+    "fingerprint": "8E188421B1703EAB7234C0E02857809FDE3F90C58D9990E6298254DC1A702B45"
+   },
+   {
+    "algo": "MLKEM1024_X448",
+    "fingerprint": "EFFC41E98BCE689095585AC67773D624FB86C33330A43389BAA6E4B7FDAA8579"
+   }
+  ]
+ },
+ "sequoia-v6-rsa.asc": {
+  "tool": "Sequoia (pysequoia) PacketPile",
+  "keys": [
+   {
+    "algo": "RSAEncryptSign",
+    "fingerprint": "112FDF1F532EFACE0F4C828D175C66C9CC75F8862C6973BF8E2F4CF45D9E1C87"
+   },
+   {
+    "algo": "RSAEncryptSign",
+    "fingerprint": "4E6635732D520D85369F9588DC61888401EED580B73B63E3B0D803B5A60BE39A"
+   },
+   {
+    "algo": "RSAEncryptSign",
+    "fingerprint": "8CB17B0D67A16D9FC70544F0D9978A5CC2A85828886EB80D68C9456B70BBDFAE"
+   }
+  ]
+ },
+ "sequoia-v6-slhdsa128s.asc": {
+  "tool": "Sequoia (pysequoia) PacketPile",
+  "keys": [
+   {
+    "algo": "SLHDSA128s",
+    "fingerprint": "F7E0536D8DEA9954B243A02354B63892A671DFA7C44A44C312D606ED1E766B03"
+   },
+   {
+    "algo": "SLHDSA128s",
+    "fingerprint": "2804BA306CD783151E9648528B1190BD63BE7ACBCBED4289BE09407F431F05BA"
+   },
+   {
+    "algo": "MLKEM768_X25519",
+    "fingerprint": "20A10A7F84ED74B15D49788AE7A5ABD3E4F4E2C954B45EEBF29913CB4DB33C9B"
+   }
+  ]
+ },
+ "gnupg-expiry-changed.gpg": {
+  "tool": "GnuPG 2.4.4 gpg --show-keys --with-colons",
+  "keys": [
+   {
+    "algo": 22,
+    "bits": 255,
+    "caps": "scSC",
+    "expires": "1931342400",
+    "fingerprint": "8D53C452293CC868700BA6F89CB564AE956650F1"
+   }
+  ]
+ }
+}

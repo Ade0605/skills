@@ -51,7 +51,7 @@ PUBLIC_KEY = ("pke", "signature", "key-agree", "kem")
 def workstream(f: Finding) -> str:
     if f.rule_id == "qr.bin.unopened":
         return "investigate"
-    if f.rule_id.startswith("qr.any.") or f.rule_id in ("qr.bin.private-key", "qr.jwk.private-key"):
+    if f.rule_id.startswith("qr.any.") or f.rule_id in ("qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key"):
         return "rotate-key"
     if f.module == "deps" or f.rule_id.startswith("qr.bin.lib-"):
         return "library"

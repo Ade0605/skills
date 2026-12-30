@@ -49,7 +49,7 @@ def family(label: str) -> str | None:
         return "rsa"
     if low.startswith(("ec", "x25519", "x448", "ed25519", "ed448", "curve25519", "secp", "p-", "brainpool")):
         return "ecc"
-    if low.startswith(("dh", "ffdh", "diffie", "modp")):
+    if low.startswith(("dh", "ffdh", "diffie", "modp", "dsa", "elgamal")):  # finite-field discrete logs
         return "ffc"
     return None
 
@@ -84,6 +84,10 @@ def transition(label: str, params) -> dict | None:
     if fam is None:
         return None
     s = strength(label, params)
+    low = label.lower()
+    if low.startswith(("dsa", "elgamal")):  # outside IR 8547's tables: no longer, or never, NIST-approved
+        return {"family": fam, "strength": s, "deprecated_after": None, "disallowed_after": None, "certain": True,
+                "not_approved": True, "text": DSA_TEXT if low.startswith("dsa") else ELGAMAL_TEXT}
     dates = f"deprecated after {DEPRECATED_AFTER}, disallowed after {DISALLOWED_AFTER}"
     if s is None:
         return {"family": fam, "strength": None, "deprecated_after": DEPRECATED_AFTER, "disallowed_after": DISALLOWED_AFTER,
@@ -93,6 +97,11 @@ def transition(label: str, params) -> dict | None:
                 "text": "below 112 bits: already disallowed (SP 800-131A)"}
     return {"family": fam, "strength": s, "deprecated_after": DEPRECATED_AFTER, "disallowed_after": DISALLOWED_AFTER,
             "certain": True, "text": dates}
+
+
+DSA_TEXT = ("no longer approved for creating signatures (FIPS 186-5, 2023-02-03); it may only verify "
+            "signatures made before then")
+ELGAMAL_TEXT = "not a NIST-approved algorithm (not in SP 800-131A), so IR 8547's dates do not apply"
 
 
 def impact(scans: list[tuple[str, str, list]]) -> dict:
@@ -112,9 +121,11 @@ def impact(scans: list[tuple[str, str, list]]) -> dict:
     return {
         "source": SOURCE, "uses": rows,
         "totals": {
-            "already_disallowed": count(lambda r: r["strength"] is not None and r["strength"] < 112),
-            "deprecated_after_2030": count(lambda r: r["strength"] is not None and r["strength"] >= 112),
-            "size_not_recorded": count(lambda r: r["strength"] is None),
+            "already_disallowed": count(lambda r: r.get("not_approved") or
+                                        r["strength"] is not None and r["strength"] < 112),
+            "deprecated_after_2030": count(lambda r: not r.get("not_approved") and
+                                           r["strength"] is not None and r["strength"] >= 112),
+            "size_not_recorded": count(lambda r: not r.get("not_approved") and r["strength"] is None),
             "all": len(rows)},
         "assets": len(scans),
     }
