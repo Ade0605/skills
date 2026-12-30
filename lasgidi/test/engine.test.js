@@ -4309,3 +4309,15 @@ test('arriving at work hungry with little time: the advisor suggests a quick sna
   const sn = tips.find(x => /starving before this/.test(x.text)); assert.ok(sn && sn.act, 'snack tip');
   assert.ok(L.doAction(s, sn.act.id).ok); assert.ok(L.hour(s) * 60 + s.t % 60 <= c.start * 60 + 15, 'still on time');
 });
+
+test('free time with nothing pressing: the advisor suggests something to tap instead of an empty box', () => {
+  const s = L.newGame({ seed: 5000, origin: 'mid', goal: 'freestyle', name: 'A' }); while (s.pending.length) L.resolveChoice(s, 0);
+  for (let k = 0; k < 400 && !s.job; k++) { const t = L.advise(s).find(x => x.act && x.act.type === 'apply'); if (t) L.applyJob(s, t.act.id); else L.wait(s, 60); while (s.pending.length) L.resolveChoice(s, 0); }
+  const c = L.DATA.CAREERS[s.job.id]; s.skills = Object.assign(s.skills || {}, { [c.skill]: 999 }); // no promotion skill gap, so growHint stays quiet
+  let tries = 0; do { L._advance(s, 60); while (s.pending.length) L.resolveChoice(s, 0); } while (++tries < 200 && !(L.hour(s) === 16 && (L.nextShiftStart(s) == null || L.nextShiftStart(s) >= 300)));
+  s.loc = L.DATA.HOMES[s.home].district; s.sick = null;
+  Object.assign(s.needs, { hunger: 80, energy: 70, fun: 30, social: 60, hygiene: 80, stress: 20 });
+  const fun = L.advise(s).find(x => /^Free time\. /.test(x.text)); assert.ok(fun && fun.act, 'fun tip: ' + L.advise(s).map(x => x.text).join(' | ')); assert.match(fun.text, /enjoyment/);
+  s.needs.hunger = 36; const eat = L.advise(s).find(x => /eat now, before hunger/.test(x.text)); assert.ok(eat && eat.act, 'eat-early tip');
+  Object.assign(s.needs, { hunger: 80, fun: 95, social: 95 }); assert.ok(!L.advise(s).some(x => /^Free time\. /.test(x.text)), 'quiet when content');
+});
