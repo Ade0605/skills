@@ -4231,3 +4231,11 @@ test('the shift that brings a promotion reports a real performance figure (not N
   assert.ok(Number.isFinite(found.perf) && found.perf > 0 && found.perf <= 115, 'perf ' + found.perf);
   assert.equal(found.delta, null);
 });
+
+test('an exhausted player at home in the afternoon is told to nap, not to sleep eight hours into the night', () => {
+  const s = L.newGame({ seed: 4242, origin: 'mid', goal: 'freestyle', name: 'Ada' }); while (s.pending.length) L.resolveChoice(s, 0);
+  const home = s.loc; delete s.job;
+  const at = (h) => { while (L.hour(s) !== h) L.wait(s, 60); s.loc = home; s.needs.energy = 15; s.needs.hunger = 80; return L.advise(s).find(x => x.act && x.act.type === 'act' && /^home_/.test(x.act.id)); };
+  const pm = at(15); assert.ok(pm, 'a sleep tip at 15:00'); assert.equal(pm.act.id, 'home_nap');
+  const night = at(22); assert.ok(night, 'a sleep tip at 22:00'); assert.equal(night.act.id, 'home_sleep');
+});

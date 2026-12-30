@@ -4541,8 +4541,12 @@
     if (s.needs.energy < 25) {
       if (homeDistrict(s) === s.loc) {
         var am3 = alarmMins(s);
+        var hr0 = hour(s);
         out.push(am3 != null && am3 < 480
           ? { kind: 'warn', text: 'You are exhausted. Sleep with your alarm set so you do not miss work.', act: { type: 'act', id: 'home_alarm' } }
+          // Afternoon: eight hours now ends near midnight and leaves you awake all night. Nap, then sleep properly tonight.
+          : hr0 >= 11 && hr0 < 19 && s.needs.energy >= 5
+          ? { kind: 'warn', text: 'You are exhausted. Nap now and go to bed properly tonight, so you are not awake all night.', act: { type: 'act', id: 'home_nap' } }
           : { kind: 'warn', text: 'You are exhausted. Sleep before you collapse.', act: { type: 'act', id: 'home_sleep' } });
       }
       else if (s.rules >= 52 && breakActions(s).length) { // rules 52: at work, recover here instead of going home
