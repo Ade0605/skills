@@ -20,6 +20,7 @@ COPY tests/fixtures/code /srv/estate/payments-gateway
 COPY examples/tls/edge /srv/estate/web-edge
 COPY examples/tls/edge-fixed /srv/estate/web-edge-fixed
 COPY examples/tls/edge-rollback /srv/estate/web-edge-rollback
+COPY examples/ssh/bastion /srv/estate/albion-bastion
 # Q-Device: the fictional RC-7 firmware update package, built here because it holds a freshly made
 # (fictional) device private key, which is never committed. Visitors see findings, not files.
 COPY examples/firmware/build_image.py /tmp/build_image.py
