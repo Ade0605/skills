@@ -4539,6 +4539,23 @@
     return calm ? { kind: 'info', text: (lowNeed === 'stress' ? (s.job ? 'Stress is high and your work suffers. ' : 'Stress is high. ') : (early ? 'Your ' : 'Stress is high because your ') + ({ social: 'social life', fun: 'enjoyment', hygiene: 'hygiene' })[lowNeed] + ' is low. ') + calm.label + (calm.price ? ' (' + naira(calm.price) + ')' : ' (free)') + '.', act: { type: 'act', id: calm.id } }
       : { kind: 'info', text: (s.job ? 'Stress is high and your work suffers. ' : 'Stress is high. ') + 'Worship on Lagos Island, a beach day or Nollywood at home will calm you down.' };
   }
+  function freeTimeHint(s) {
+    var h = hour(s), gap = nextShiftStart(s);
+    if (h < 8 || h >= 21 || (gap != null && gap < 180) || s.needs.energy < 30) return null;
+    if (s.needs.hunger < 40) { var fh = foodHint(s); return fh && fh.act ? { kind: 'info', text: 'Free time: eat now, before hunger catches you. ' + fh.text.replace(/^[^.]+\.\s*/, ''), act: fh.act } : null; }
+    var fits = function (x) { return !x.disabled && !x.collapseRisk && (gap == null || x.mins + 90 <= gap) && !(x.fx && x.fx.energy < -15); };
+    var acts = availableActions(s);
+    if (s.cash + s.bank < (s.rentRate || 0) * 6) {
+      var g = acts.filter(function (x) { return fits(x) && x.gig && x.earn; }).sort(function (x, y) { return (y.earnEst || 0) / y.mins - (x.earnEst || 0) / x.mins; })[0];
+      if (g) return { kind: 'info', text: 'Free time? ' + g.label + ' pays about ' + naira(g.earnEst) + ' (' + fmtMins(g.mins) + ').', act: { type: 'act', id: g.id } };
+    }
+    var k = s.needs.fun <= s.needs.social ? 'fun' : 'social'; if (s.needs[k] >= 85) return null;
+    var cap = Math.min(price(s, 1000), (s.cash + s.bank) / 20);
+    var a = acts.filter(function (x) { return fits(x) && !x.gig && !x.isWork && x.fx && (x.fx[k] || 0) > 0 && x.price <= cap && !((x.fx.stress || 0) > 0); })
+      .sort(function (x, y) { return (y.fx[k] / Math.max(15, y.mins)) - (x.fx[k] / Math.max(15, x.mins)) || x.price - y.price; })[0];
+    if (!a) return null;
+    return { kind: 'info', text: 'Free time. ' + a.label + (a.price ? ' (' + naira(a.price) + ')' : ' (free)') + ' for your ' + (k === 'fun' ? 'enjoyment' : 'social life') + '.', act: { type: 'act', id: a.id } };
+  }
   function growHint(s) {
     var need = promotionNeeds(s); if (!need) return null;
     var k = D.CAREERS[s.job.id].skill, have = skillLevel(s, k); if (have >= need.skill) return null;
@@ -4647,6 +4664,8 @@
     if (s.goal === 'landlord' && s.bank < 100000 && !s.ajo && s.job) out.push({ kind: 'info', text: 'Landlord plan: an ajo forces you to save. Join one in the Money tab.', act: { type: 'tab', id: 'money' } });
     // Nothing pressing: suggest building the skill the next promotion needs, if it fits before the next shift.
     if (s.job && !out.some(function (t) { return t.act; })) { var gh = growHint(s); if (gh) out.push(gh); }
+    // Still nothing to tap in your free time? Suggest something worth doing rather than an empty box.
+    if (s.job && !out.some(function (t) { return t.act; })) { var ft = freeTimeHint(s); if (ft) out.push(ft); }
     var seenAct = {};
     return out.filter(function (t) {
       if (!t) return false;
