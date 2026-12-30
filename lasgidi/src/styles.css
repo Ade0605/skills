@@ -2017,4 +2017,14 @@ html.strip-compact .strip .clock b { white-space: nowrap; font-size: 16px; }
   .onb-body .note, .onb-quick { font-size: 13px; line-height: 1.35; }
   .onb-check { font-size: 14px; }
 }
+/* Phones held sideways: the logo and blurb would fill the screen, so keep them small and get to the name box. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .intro { padding-block: 10px 48px; gap: 10px; }
+  .intro .slogan, .intro .lede { display: none; }
+  .intro h1 { font-size: 40px; }
+  .intro h1 span { font-size: 14px; margin-top: 4px; }
+  .onb { gap: 8px; padding: 12px; }
+  .onb h2 { font-size: 20px; margin: 0; }
+  .onb-body .note, .onb-quick { font-size: 13px; line-height: 1.35; }
+}
 @media (max-height: 700px) and (max-width: 340px) { .intro .lede { font-size: 14px; } .intro h1 span { font-size: 14px; } }
