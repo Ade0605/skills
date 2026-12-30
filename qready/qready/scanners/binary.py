@@ -58,7 +58,8 @@ from ..rules import (
     _pem,
 )
 from . import iter_files, keyid, looks_like_test, rel_path, sha384_hex
-from .pki import FIX_CERT, _describe_key, _status
+from .pki import FIX_CERT, _describe_key, _status, describe_certificate
+from . import keystore
 
 MAX_BINARY_BYTES = 128 * 1024 * 1024
 MAX_EXPANDED_BYTES = 512 * 1024 * 1024  # everything unpacked from one file, in total
@@ -256,6 +257,12 @@ def is_candidate(path: Path) -> bool:
     ext = path.suffix.lower()
     if ext in SKIP_EXTS:
         return False
+    if keystore.is_candidate(path):  # a keystore the keystore scanner reads is not firmware
+        try:
+            if path.stat().st_size <= 8 * 1024 * 1024 and keystore.recognised(path.read_bytes()):
+                return False
+        except OSError:
+            return False
     if ext in FIRMWARE_EXTS:
         return True
     try:
@@ -573,23 +580,25 @@ def _keys_and_certs(blob: Blob, digest: str, snippets: bool,
     """Findings for embedded certificates and keys, and the byte spans they occupy."""
     d, out, seen, spans = blob.data, [], set(), []
 
-    def add(rule_id, algorithm, primitive, status, params, fix, snippet, not_after=None, key=None):
+    def add(rule_id, algorithm, primitive, status, params, fix, snippet, not_after=None, key=None, kid=None):
         out.append(Finding(rule_id=rule_id, module="binary", algorithm=algorithm, primitive=primitive,
                            quantum_status=status, params=params, path=blob.path, line=None, confidence="high",
                            fix_hint=fix, file_sha384=digest, snippet=snippet if snippets else None,
-                           in_tests=in_tests, not_after=not_after, key_id=keyid.of(key)))
+                           in_tests=in_tests, not_after=not_after, key_id=kid or keyid.of(key)))
 
     def cert(c: x509.Certificate, at: int, size: int):
         spans.append((at, at + size))
         fp = hashlib.sha256(c.public_bytes(serialization.Encoding.DER)).hexdigest()
         if fp in seen:
             return
-        seen.update((fp, _spki_fp(c.public_key())))  # its key is not reported again on its own
-        algorithm, primitive, params = _describe_key(c.public_key())
+        algorithm, primitive, params, kid = describe_certificate(c)  # also keys the library cannot load
+        seen.add(fp)
+        if kid:
+            seen.add(kid.split(":", 1)[1])  # its key is not reported again on its own (same digest as _spki_fp)
         subject = c.subject.rfc4514_string() or "(empty subject)"
         add("qr.bin.certificate", algorithm, primitive, _status(algorithm), params, FIX_CERT,
             f"certificate at offset 0x{at:x}: {subject}; expires {c.not_valid_after_utc.date().isoformat()}",
-            c.not_valid_after_utc.strftime("%Y-%m-%dT%H:%M:%SZ"), c.public_key())
+            c.not_valid_after_utc.strftime("%Y-%m-%dT%H:%M:%SZ"), kid=kid)
 
     for m in _PEM_CERT.finditer(d):
         try:

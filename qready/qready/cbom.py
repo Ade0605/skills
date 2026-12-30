@@ -83,9 +83,11 @@ KEY_FORMATS = {
     "qr.ssh.public-key": "OpenSSH", "qr.ssh.cert-authority": "OpenSSH",
     "qr.jwk.public-key": "JWK", "qr.jwk.private-key": "JWK",
     "qr.pgp.public-key": "OpenPGP", "qr.pgp.private-key": "OpenPGP",
-    "qr.pki.public-key": "PEM public key", "qr.pki.private-key": "PEM private key",
+    "qr.pki.public-key": "PEM public key", "qr.pki.private-key": "PEM or PKCS#8 private key",
+    "qr.pki.keystore-key": "Java keystore or PKCS#12",
 }
-PRIVATE_KEY_RULES = ("qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key", "qr.pki.private-key")
+PRIVATE_KEY_RULES = ("qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key", "qr.pki.private-key",
+                     "qr.pki.keystore-key")
 
 
 def _keys(findings: list[Finding]) -> list[dict]:
@@ -134,7 +136,7 @@ def build(findings: list[Finding], asset: str, as_of: datetime | None = None) ->
                 lib["version"] = first.params
             components.append({**lib, "evidence": _occurrences(items), "properties": _properties(items)})
             continue
-        if first.rule_id == "qr.bin.unopened":
+        if first.rule_id in ("qr.bin.unopened", "qr.pki.keystore-locked"):
             # Content the scan could not read: a file whose cryptography is unknown, not an algorithm.
             components.append({"type": "file", "bom-ref": "file/" + _ref(label).split("/", 1)[1], "name": label,
                                "evidence": _occurrences(items), "properties": _properties(items)})

@@ -49,7 +49,7 @@ PUBLIC_KEY = ("pke", "signature", "key-agree", "kem")
 
 
 def workstream(f: Finding) -> str:
-    if f.rule_id == "qr.bin.unopened":
+    if f.rule_id in ("qr.bin.unopened", "qr.pki.keystore-locked"):
         return "investigate"
     if f.rule_id.startswith("qr.any.") or f.rule_id in ("qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key", "qr.pki.private-key"):
         return "rotate-key"

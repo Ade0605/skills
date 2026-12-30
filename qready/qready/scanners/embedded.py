@@ -88,8 +88,8 @@ def _describe(key):
 
 
 def _cert_finding(cert: x509.Certificate, where: str, base: dict) -> Finding:
-    from .pki import FIX_CERT, _status
-    algorithm, primitive, params = _describe(cert.public_key())
+    from .pki import FIX_CERT, _status, describe_certificate
+    algorithm, primitive, params, kid = describe_certificate(cert)
     subject = cert.subject.rfc4514_string() or "(empty subject)"
     sig = cert.signature_algorithm_oid._name
     return Finding(rule_id="qr.pki.certificate", algorithm=algorithm, primitive=primitive,
@@ -97,7 +97,7 @@ def _cert_finding(cert: x509.Certificate, where: str, base: dict) -> Finding:
                    snippet=f"certificate {where}: {subject}; signed with {sig}; "
                            f"expires {cert.not_valid_after_utc.date().isoformat()}",
                    not_after=cert.not_valid_after_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                   key_id=keyid.of(cert.public_key()), **base)
+                   key_id=kid, **base)
 
 
 def _pem_blocks(data: str, where: str, base: dict, skip_any_rule_keys: bool) -> list[Finding]:

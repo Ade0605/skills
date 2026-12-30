@@ -15,7 +15,8 @@ KINDS = {
     "qr.ssh.public-key": "SSH key", "qr.ssh.cert-authority": "SSH certificate authority",
     "qr.jwk.public-key": "JSON Web Key", "qr.jwk.private-key": "JSON Web Key with private part",
     "qr.pgp.public-key": "OpenPGP key", "qr.pgp.private-key": "OpenPGP secret key",
-    "qr.pki.public-key": "public key in configuration", "qr.pki.private-key": "private key in configuration",
+    "qr.pki.public-key": "public key in configuration", "qr.pki.private-key": "private key in a file",
+    "qr.pki.keystore-key": "private key in a keystore",
 }
 PRIVATE = {"qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key", "qr.pki.private-key"}
 LIMITS = [

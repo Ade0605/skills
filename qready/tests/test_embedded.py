@@ -138,7 +138,7 @@ def test_cbom_and_inventory(tmp_path):
     keys = {c["cryptoProperties"]["relatedCryptoMaterialProperties"]["type"]: c for c in bom["components"]
             if c.get("cryptoProperties", {}).get("assetType") == "related-crypto-material"}
     assert set(keys) == {"public-key", "private-key"}
-    assert keys["private-key"]["cryptoProperties"]["relatedCryptoMaterialProperties"]["format"] == "PEM private key"
+    assert keys["private-key"]["cryptoProperties"]["relatedCryptoMaterialProperties"]["format"] == "PEM or PKCS#8 private key"
     inv = key_inventory.build([({"id": "a", "asset": "A"}, findings)])
     assert inv["totals"]["keys"] == 1 and inv["totals"]["private_exposed"] == 1
 
