@@ -4452,6 +4452,13 @@
     if (p.energy <= 5 || p.hunger <= 5) {
       var slack = st + 15 - m;
       if (p.hunger <= 5 && p.energy > 5 && slack >= 45) { var fh = foodHint(s); if (fh && fh.act && fh.act.type === 'act') return { kind: 'warn', text: 'Eat before your ' + title + ' shift or you will collapse on the job. ' + fh.text.replace(/^[^.]+\.\s*/, ''), act: fh.act }; }
+      // Too little time for a meal? A quick snack here that covers the gap and still lets you clock in on time.
+      if (p.hunger <= 5 && p.energy > 5 && slack >= 15) {
+        var needH = 6 - p.hunger, snack = availableActions(s).filter(function (x) {
+          return !x.disabled && !x.collapseRisk && x.fx && (x.fx.hunger || 0) - DECAY.hunger * x.mins / 60 >= needH && x.mins <= slack && !x.gig && !x.isWork;
+        }).sort(function (x, y) { return (x.mins - y.mins) || (x.price - y.price); })[0];
+        if (snack) return { kind: 'warn', text: 'You will be starving before this ' + title + ' shift ends. ' + snack.label + ' first (' + fmtMins(snack.mins) + (snack.price ? ', ' + naira(snack.price) : ', free') + '), then clock in.', act: { type: 'act', id: snack.id } };
+      }
       if (p.energy <= 5 && homeDistrict(s) === s.loc && slack >= 120) return { kind: 'warn', text: 'You are too tired for a ' + fmtMins(shiftMins) + ' shift. Nap first; there is time.', act: { type: 'act', id: 'home_nap' } };
       return { kind: 'warn', text: 'You are not fit for today\'s ' + fmtMins(shiftMins) + ' ' + title + ' shift. Working it means collapsing; skipping it ' + strikeNote(s, 'is') + '.' };
     }

@@ -4297,3 +4297,15 @@ test('"Leave by HH:MM" is timed with the traffic at that hour, so leaving then a
   }
   assert.ok(checked >= 3, 'saw leave-by tips: ' + checked);
 });
+
+test('arriving at work hungry with little time: the advisor suggests a quick snack, not a bare "not fit" warning', () => {
+  const s = L.newGame({ seed: 5142, origin: 'nepo', goal: 'freestyle', name: 'A' }); while (s.pending.length) L.resolveChoice(s, 0);
+  for (let k = 0; k < 400 && !s.job; k++) { const t = L.advise(s).find(x => x.act && x.act.type === 'apply'); if (t) L.applyJob(s, t.act.id); else L.wait(s, 60); while (s.pending.length) L.resolveChoice(s, 0); }
+  assert.ok(s.job, 'has a job'); const c = L.DATA.CAREERS[s.job.id];
+  do { L._advance(s, 60); } while (!(c.days.indexOf(L.dow(s)) >= 0 && L.hour(s) === c.start - 1) || s.job.lastShift === Math.floor(s.t / 1440));
+  L._advance(s, 45); while (s.pending.length) L.resolveChoice(s, 0); s.loc = c.district; s.sick = null; Object.assign(s.needs, { hunger: 46, energy: 90, stress: 40 });
+  const tips = L.advise(s);
+  assert.ok(!tips.some(x => /not fit for today/.test(x.text)), tips.map(x => x.text).join(' | '));
+  const sn = tips.find(x => /starving before this/.test(x.text)); assert.ok(sn && sn.act, 'snack tip');
+  assert.ok(L.doAction(s, sn.act.id).ok); assert.ok(L.hour(s) * 60 + s.t % 60 <= c.start * 60 + 15, 'still on time');
+});
