@@ -228,9 +228,166 @@ def jar(members: dict[str, bytes]) -> list[tuple[str, list[dict]]]:
     return out
 
 
+# APK Signature Schemes v2, v3 and v3.1, as AOSP's apksig 35.0.2 reads them (ApkUtilsLite.findApkSigningBlock,
+# ApkSigningBlockUtilsLite.findApkSignatureSchemeBlock, V2SchemeVerifier, V3SchemeVerifier): an "APK Sig Block 42"
+# block just before the ZIP central directory, holding (uint64 length, uint32 ID, value) pairs.
+APK_MAGIC = b"APK Sig Block 42"
+APK_SCHEMES = {0x7109871A: "APK Signature Scheme v2", 0xF05368C0: "APK Signature Scheme v3",
+               0x1B93AD61: "APK Signature Scheme v3.1"}
+PROOF_OF_ROTATION = 0x3BA06F8C
+# SignatureAlgorithm.java: (signature, digest of the content); 0x0301 is DSA or deterministic DSA, both SHA-256
+APK_ALGORITHMS = {0x0101: ("RSASSA-PSS", "SHA-256"), 0x0102: ("RSASSA-PSS", "SHA-512"),
+                  0x0103: ("RSASSA-PKCS1-v1_5", "SHA-256"), 0x0104: ("RSASSA-PKCS1-v1_5", "SHA-512"),
+                  0x0201: ("ECDSA", "SHA-256"), 0x0202: ("ECDSA", "SHA-512"), 0x0301: ("DSA", "SHA-256"),
+                  0x0421: ("RSASSA-PKCS1-v1_5", "SHA-256 verity"), 0x0423: ("ECDSA", "SHA-256 verity"),
+                  0x0425: ("DSA", "SHA-256 verity")}
+
+
+def _prefixed(buf: bytes, pos: int) -> tuple[bytes, int]:
+    """A uint32-length-prefixed field at pos, and the position after it."""
+    if pos + 4 > len(buf):
+        raise ValueError("truncated length")
+    n = struct.unpack_from("<I", buf, pos)[0]
+    if pos + 4 + n > len(buf):
+        raise ValueError("field longer than its buffer")
+    return buf[pos + 4:pos + 4 + n], pos + 4 + n
+
+
+def _items(buf: bytes) -> list[bytes]:
+    out, pos = [], 0
+    while pos < len(buf):
+        item, pos = _prefixed(buf, pos)
+        out.append(item)
+    return out
+
+
+def apk_signing_block(data: bytes) -> dict[int, bytes] | None:
+    """The APK Signing Block's (ID, value) pairs, or None when the ZIP file has none."""
+    eocd = data.rfind(b"PK\x05\x06", max(0, len(data) - 22 - 65535))
+    if eocd < 0 or eocd + 22 > len(data):
+        return None
+    cd_size, cd_offset = struct.unpack_from("<II", data, eocd + 12)
+    if cd_offset + cd_size != eocd or cd_offset < 32 or data[cd_offset - 16:cd_offset] != APK_MAGIC:
+        return None
+    size = struct.unpack_from("<Q", data, cd_offset - 24)[0]
+    start = cd_offset - (size + 8)
+    if size < 24 or start < 0 or struct.unpack_from("<Q", data, start)[0] != size:
+        return None
+    pairs, pos, end, out = data[start + 8:cd_offset - 24], 0, cd_offset - 24 - (start + 8), {}
+    while pos < end:
+        if pos + 12 > end:
+            return None
+        length = struct.unpack_from("<Q", pairs, pos)[0]
+        if length < 4 or pos + 8 + length > end:
+            return None
+        out.setdefault(struct.unpack_from("<I", pairs, pos + 8)[0], pairs[pos + 12:pos + 8 + length])
+        pos += 8 + length
+    return out
+
+
+def apk(data: bytes) -> list[tuple[str, list[dict]]]:
+    """(scheme, its signers) for each APK Signature Scheme block in the file. A signer's certificate is the first
+    in its signed data, as apksig takes it."""
+    block = apk_signing_block(data)
+    out = []
+    for scheme_id, name in APK_SCHEMES.items():
+        if not block or scheme_id not in block:
+            continue
+        sigs = []
+        try:
+            for signer in _items(_prefixed(block[scheme_id], 0)[0]):
+                signed, pos = _prefixed(signer, 0)
+                sdk = struct.unpack_from("<ii", signer, pos) if scheme_id != 0x7109871A else None
+                pos += 8 if sdk else 0
+                algorithms = [struct.unpack_from("<I", a, 0)[0] for a in _items(_prefixed(signer, pos)[0])]
+                _digests, p = _prefixed(signed, 0)
+                certs, p = _prefixed(signed, p)
+                if sdk:
+                    p += 8
+                attrs = _items(_prefixed(signed, p)[0]) if p < len(signed) else []
+                cert_list = _items(certs)
+                try:
+                    cert = x509.load_der_x509_certificate(cert_list[0]) if cert_list else None
+                except ValueError:
+                    cert = None
+                names = [APK_ALGORITHMS.get(a, (f"algorithm 0x{a:04x}", None)) for a in algorithms]
+                sigs.append({"signer": cert, "digest": ", ".join(sorted({d for _, d in names if d})) or "unknown",
+                             "algorithms": [f"{sig} with {d}" if d else sig for sig, d in names],
+                             "sdk": tuple(sdk) if sdk else None, "timestamp": None, "nested": False,
+                             "rotation": any(len(a) >= 4 and struct.unpack_from("<I", a, 0)[0] == PROOF_OF_ROTATION
+                                             for a in attrs)})
+        except (ValueError, struct.error):
+            pass
+        if sigs:
+            out.append((name, sigs))
+    return out
+
+
+FIX_APK = ("Android associates an app with its signing certificate, and allows an update signed with a new certificate "
+           "only when the APK's v3 signing-certificate lineage (proof of rotation) links the two (apksig's "
+           "SigningCertificateLineage). The key is RSA, ECDSA or DSA, the only algorithms AOSP's apksig 35.0.2 knows, "
+           "and can be forged once a large quantum computer exists. Keep it in a hardware-backed store, sign with "
+           "v3 so the app can rotate to a new key, and plan to rotate to a post-quantum algorithm when Android "
+           "supports one.")
+
+
+def apk_v4(data: bytes) -> list[dict]:
+    """The signers of an APK Signature Scheme v4 file (NAME.apk.idsig), as apksig's V4Signature reads it: int32
+    version 2, the hashing info and the signing info, each length-prefixed. The signing info is one SigningInfo
+    (APK digest, certificate, additional data, public key, int32 algorithm ID, signature), then optional
+    SigningInfoBlocks (int32 block ID, a length-prefixed SigningInfo)."""
+    def info(buf: bytes) -> dict:
+        _digest, pos = _prefixed(buf, 0)
+        cert_der, pos = _prefixed(buf, pos)
+        _extra, pos = _prefixed(buf, pos)
+        _key, pos = _prefixed(buf, pos)
+        algorithm = struct.unpack_from("<I", buf, pos)[0]
+        sig, d = APK_ALGORITHMS.get(algorithm, (f"algorithm 0x{algorithm:04x}", None))
+        try:
+            cert = x509.load_der_x509_certificate(cert_der)
+        except ValueError:
+            cert = None
+        return {"signer": cert, "digest": d or "unknown", "algorithms": [f"{sig} with {d}" if d else sig],
+                "sdk": None, "timestamp": None, "nested": False, "rotation": False}
+    try:
+        if len(data) < 12 or struct.unpack_from("<i", data, 0)[0] != 2:
+            return []
+        _hashing, pos = _prefixed(data, 4)
+        signing, _ = _prefixed(data, pos)
+        out = [info(signing)]
+        pos = 0  # the end of the first SigningInfo
+        for _ in range(4):
+            _, pos = _prefixed(signing, pos)
+        pos += 4
+        _, pos = _prefixed(signing, pos)
+        while pos + 8 <= len(signing):
+            block, pos = _prefixed(signing, pos + 4)
+            out.append(info(block))
+        return out
+    except (ValueError, struct.error):
+        return []
+
+
+# AOSP's test signing keys, whose private keys are published with the Android source
+# (build/target/product/security/NAME.pk8): key IDs of NAME.x509.pem, the same in the aosp-mirror/platform_build
+# repository (master) and in Ubuntu's android-platform-build 10.0.0+r36 source.
+AOSP_TEST_KEYS = {
+    "sha256:ef57b690165cb561b5026922c00d2d6574e8b184fa7d161e076f06e06e6d35db": "testkey",
+    "sha256:3d3df7dc9bf26e02d4cd76256d41d45e41a4dedebe7feb95c40e3697681be8a7": "platform",
+    "sha256:2b59625f19b7d0d143a69fb7a02d42b151480ddfe60b0572070ac24afca212a0": "shared",
+    "sha256:091377d6fd00e4e217b750571d45cbe1a32c7fa74075138fc529fdf162b5416f": "media",
+    "sha256:7bfcc5541e9f18e3738b1d5fa0b8524d44bac99424cfdcc6594d9386d4daaf15": "networkstack",
+}
+FIX_TEST_KEY = ("This APK is signed with one of AOSP's test keys, whose private key is published with the Android source "
+                "(build/target/product/security). Anyone can sign an app with it, so a signature by it proves nothing "
+                "about who made the app. That is expected of test builds; a build that is shipped or installed outside "
+                "testing must be signed with a key of your own.")
+
+
 def findings(where: str, kind: str, sigs: list[dict], digest: str, snippets: bool, in_tests: bool) -> list[Finding]:
     from .pki import _status, describe_certificate
-    rule = "qr.sign.jar" if kind.startswith("JAR") else "qr.sign.authenticode"
+    is_apk = kind.startswith("APK")
+    rule = "qr.sign.apk" if is_apk else "qr.sign.jar" if kind.startswith("JAR") else "qr.sign.authenticode"
     out = []
     for n, s in enumerate(sigs, 1):
         cert = s["signer"]
@@ -240,7 +397,9 @@ def findings(where: str, kind: str, sigs: list[dict], digest: str, snippets: boo
             expires = cert.not_valid_after_utc
         else:
             algorithm, primitive, params, kid, who, expires = "unknown signer key", "signature", None, None, "an unlisted signer", None
-        if s["timestamp"]:
+        if is_apk:
+            stamp = None  # APK signatures carry no timestamp, and apksigner does not check certificate dates
+        elif s["timestamp"]:
             how, tsa = s["timestamp"]
             if tsa is not None:
                 a, _, p, _ = describe_certificate(tsa)
@@ -249,17 +408,34 @@ def findings(where: str, kind: str, sigs: list[dict], digest: str, snippets: boo
                 stamp = f"timestamped ({how})"
         else:
             stamp = "not timestamped: the signature stops being valid when the signer's certificate expires"
-        what = "manifest" if kind.startswith("JAR") else "file"
-        digests = (f"{s['content_digest']} {what} digest, {s['digest']} signature digest"
-                   if s.get("content_digest") else f"{s['digest']} digest")
-        text = (f"{kind} signature {n}{' (nested)' if s['nested'] else ''} by {who}; {digests}; {stamp}"
+        what = "manifest" if "JAR" in kind else "file"
+        if s.get("algorithms"):
+            digests = "signed with " + ", ".join(s["algorithms"])
+        elif s.get("content_digest"):
+            digests = f"{s['content_digest']} {what} digest, {s['digest']} signature digest"
+        else:
+            digests = f"{s['digest']} digest"
+        extra = ""
+        if s.get("sdk"):
+            lo, hi = s["sdk"]
+            extra += (f"; declared for Android API levels {lo} to {hi}" if hi != 0x7FFFFFFF
+                      else f"; declared for Android API level {lo} and later")
+        if s.get("rotation"):
+            extra += "; carries a proof of key rotation"
+        text = (f"{kind} signature {n}{' (nested)' if s['nested'] else ''} by {who}; {digests}"
+                + (f"; {stamp}" if stamp else "") + extra
                 + (f"; signer certificate expires {expires.date().isoformat()}" if expires else ""))
         base = {"module": "binary", "path": where, "line": None, "confidence": "high", "file_sha384": digest,
                 "in_tests": in_tests}
         out.append(Finding(rule_id=rule, algorithm=algorithm, primitive=primitive,
                            quantum_status=_status(algorithm) if cert is not None else "unknown", params=params,
-                           fix_hint=FIX_SIGN, snippet=text if snippets else None, key_id=kid,
+                           fix_hint=FIX_APK if is_apk else FIX_SIGN, snippet=text if snippets else None, key_id=kid,
                            not_after=expires.strftime("%Y-%m-%dT%H:%M:%SZ") if expires else None, **base))
+        if is_apk and kid in AOSP_TEST_KEYS:
+            out.append(Finding(rule_id="qr.sign.apk-test-key", algorithm=algorithm, primitive=primitive,
+                               quantum_status=_status(algorithm), params=params, fix_hint=FIX_TEST_KEY, key_id=kid,
+                               snippet=(f"{kind} signature {n} uses the AOSP {AOSP_TEST_KEYS[kid]} key"
+                                        if snippets else None), **base))
         for weak in sorted({d for d in (s["digest"], s.get("content_digest")) if d in WEAK_DIGESTS}):
             out.append(Finding(rule_id="qr.sign.weak-digest", algorithm=weak, primitive="hash",
                                quantum_status="broken", params=None, fix_hint=FIX_SIGN_DIGEST,

@@ -18,6 +18,7 @@ KINDS = {
     "qr.pki.public-key": "public key in configuration", "qr.pki.private-key": "private key in a file",
     "qr.pki.keystore-key": "private key in a keystore",
     "qr.sign.authenticode": "Authenticode signature", "qr.sign.jar": "JAR signature",
+    "qr.sign.apk": "APK signature",
 }
 PRIVATE = {"qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key", "qr.pki.private-key"}
 LIMITS = [

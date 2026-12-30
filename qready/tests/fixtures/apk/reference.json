@@ -1,0 +1,281 @@
+{
+ "tool": "apksigner (Ubuntu apksigner 31.0.2-1ubuntu1)",
+ "how": "apksigner verify --min-sdk-version LO [--max-sdk-version HI] [--v4-signature-file NAME.idsig] --verbose --print-certs NAME",
+ "files": {
+  "dsa.apk": {
+   "api_21_23": {
+    "verifies": true,
+    "schemes": [
+     1
+    ],
+    "signer_key_sha256": [
+     "4ca8493827f70991a3bf75e1eb3bc1f2a4ef6af8031c5abbf053eddd8a23d788"
+    ],
+    "signer_dn": [
+     "CN=Albion Android dsa (fictional)"
+    ],
+    "key": [
+     "DSA"
+    ],
+    "bits": [
+     "2048"
+    ]
+   },
+   "api_24_27": {
+    "verifies": true,
+    "schemes": [
+     2
+    ],
+    "signer_key_sha256": [
+     "4ca8493827f70991a3bf75e1eb3bc1f2a4ef6af8031c5abbf053eddd8a23d788"
+    ],
+    "signer_dn": [
+     "CN=Albion Android dsa (fictional)"
+    ],
+    "key": [
+     "DSA"
+    ],
+    "bits": [
+     "2048"
+    ]
+   },
+   "api_28_on": {
+    "verifies": true,
+    "schemes": [
+     3,
+     4
+    ],
+    "signer_key_sha256": [
+     "4ca8493827f70991a3bf75e1eb3bc1f2a4ef6af8031c5abbf053eddd8a23d788"
+    ],
+    "signer_dn": [
+     "CN=Albion Android dsa (fictional)"
+    ],
+    "key": [
+     "DSA"
+    ],
+    "bits": [
+     "2048"
+    ]
+   }
+  },
+  "ec-v2only.apk": {
+   "api_21_23": {
+    "verifies": false,
+    "schemes": [],
+    "signer_key_sha256": [],
+    "signer_dn": [],
+    "key": [],
+    "bits": []
+   },
+   "api_24_27": {
+    "verifies": true,
+    "schemes": [
+     2
+    ],
+    "signer_key_sha256": [
+     "5168ee6f69b2694cc441b3a248d02ae4722be4377b646b60c9e8112812efa0e4"
+    ],
+    "signer_dn": [
+     "CN=Albion Android ec (fictional)"
+    ],
+    "key": [
+     "EC"
+    ],
+    "bits": [
+     "256"
+    ]
+   },
+   "api_28_on": {
+    "verifies": true,
+    "schemes": [
+     2,
+     4
+    ],
+    "signer_key_sha256": [
+     "5168ee6f69b2694cc441b3a248d02ae4722be4377b646b60c9e8112812efa0e4"
+    ],
+    "signer_dn": [
+     "CN=Albion Android ec (fictional)"
+    ],
+    "key": [
+     "EC"
+    ],
+    "bits": [
+     "256"
+    ]
+   }
+  },
+  "expired.apk": {
+   "api_21_23": {
+    "verifies": true,
+    "schemes": [
+     1
+    ],
+    "signer_key_sha256": [
+     "1b124db49a4f8c6b8abc8dea4fa00906a5e2849a2d3987a34c38aaa38fed0998"
+    ],
+    "signer_dn": [
+     "CN=Albion Android expired (fictional)"
+    ],
+    "key": [
+     "RSA"
+    ],
+    "bits": [
+     "2048"
+    ]
+   },
+   "api_24_27": {
+    "verifies": true,
+    "schemes": [
+     2
+    ],
+    "signer_key_sha256": [
+     "1b124db49a4f8c6b8abc8dea4fa00906a5e2849a2d3987a34c38aaa38fed0998"
+    ],
+    "signer_dn": [
+     "CN=Albion Android expired (fictional)"
+    ],
+    "key": [
+     "RSA"
+    ],
+    "bits": [
+     "2048"
+    ]
+   },
+   "api_28_on": {
+    "verifies": true,
+    "schemes": [
+     3,
+     4
+    ],
+    "signer_key_sha256": [
+     "1b124db49a4f8c6b8abc8dea4fa00906a5e2849a2d3987a34c38aaa38fed0998"
+    ],
+    "signer_dn": [
+     "CN=Albion Android expired (fictional)"
+    ],
+    "key": [
+     "RSA"
+    ],
+    "bits": [
+     "2048"
+    ]
+   }
+  },
+  "rotated.apk": {
+   "api_21_23": {
+    "verifies": true,
+    "schemes": [
+     1
+    ],
+    "signer_key_sha256": [
+     "a47e52358f9e7c88a794e70dd1ada25eedc00950c067dc74491336b74943c67b"
+    ],
+    "signer_dn": [
+     "CN=Albion Android rsa (fictional)"
+    ],
+    "key": [
+     "RSA"
+    ],
+    "bits": [
+     "3072"
+    ]
+   },
+   "api_24_27": {
+    "verifies": true,
+    "schemes": [
+     2
+    ],
+    "signer_key_sha256": [
+     "a47e52358f9e7c88a794e70dd1ada25eedc00950c067dc74491336b74943c67b"
+    ],
+    "signer_dn": [
+     "CN=Albion Android rsa (fictional)"
+    ],
+    "key": [
+     "RSA"
+    ],
+    "bits": [
+     "3072"
+    ]
+   },
+   "api_28_on": {
+    "verifies": true,
+    "schemes": [
+     3,
+     4
+    ],
+    "signer_key_sha256": [
+     "7ba13a68fd87dd508caadf6f9ed250bca4d680e230326fc712d5e4dfd8221a15"
+    ],
+    "signer_dn": [
+     "CN=Albion Android rsa2 (fictional)"
+    ],
+    "key": [
+     "RSA"
+    ],
+    "bits": [
+     "4096"
+    ]
+   }
+  },
+  "rsa-v1v2v3.apk": {
+   "api_21_23": {
+    "verifies": true,
+    "schemes": [
+     1
+    ],
+    "signer_key_sha256": [
+     "a47e52358f9e7c88a794e70dd1ada25eedc00950c067dc74491336b74943c67b"
+    ],
+    "signer_dn": [
+     "CN=Albion Android rsa (fictional)"
+    ],
+    "key": [
+     "RSA"
+    ],
+    "bits": [
+     "3072"
+    ]
+   },
+   "api_24_27": {
+    "verifies": true,
+    "schemes": [
+     2
+    ],
+    "signer_key_sha256": [
+     "a47e52358f9e7c88a794e70dd1ada25eedc00950c067dc74491336b74943c67b"
+    ],
+    "signer_dn": [
+     "CN=Albion Android rsa (fictional)"
+    ],
+    "key": [
+     "RSA"
+    ],
+    "bits": [
+     "3072"
+    ]
+   },
+   "api_28_on": {
+    "verifies": true,
+    "schemes": [
+     3,
+     4
+    ],
+    "signer_key_sha256": [
+     "a47e52358f9e7c88a794e70dd1ada25eedc00950c067dc74491336b74943c67b"
+    ],
+    "signer_dn": [
+     "CN=Albion Android rsa (fictional)"
+    ],
+    "key": [
+     "RSA"
+    ],
+    "bits": [
+     "3072"
+    ]
+   }
+  }
+ }
+}

@@ -716,10 +716,20 @@ def _scan_tree(root_blob: Blob, digest: str, snippets: bool, tests: bool) -> tup
             prefix = blob.path + "!/"
             named = {m.path[len(prefix):]: m.data for m in members}
             blocks = codesign.jar(named)
+            schemes = codesign.apk(blob.data)
+            android = bool(schemes) or blob.path.lower().endswith(".apk") or "AndroidManifest.xml" in named
             for name, sigs in blocks:
-                out += codesign.findings(blob.path, f"JAR ({name})", sigs, digest, snippets, tests)
+                kind = f"APK v1 JAR ({name})" if android else f"JAR ({name})"
+                out += codesign.findings(blob.path, kind, sigs, digest, snippets, tests)
+            for scheme, sigs in schemes:
+                out += codesign.findings(blob.path, scheme, sigs, digest, snippets, tests)
             read = {prefix + name for name, _ in blocks}
             members = [m for m in members if m.path not in read]
+        if not members and blob.path.lower().endswith(".idsig"):  # an APK Signature Scheme v4 file
+            sigs = codesign.apk_v4(blob.data)
+            if sigs:
+                out += codesign.findings(blob.path, "APK Signature Scheme v4", sigs, digest, snippets, tests)
+                continue
         if not members and blob.path.lower().endswith(".cat"):  # a Windows catalog: one signed CMS object
             sigs = codesign.catalog(blob.data)
             if sigs:
