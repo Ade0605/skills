@@ -8,7 +8,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa, x448, x25519
 
 from ..models import Finding
-from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex, jwk, keyid, openpgp, sshkeys
+from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex, embedded, jwk, keyid, openpgp, sshkeys
 
 CERT_SUFFIXES = {".pem", ".crt", ".cer", ".der", ".cert"}
 FIX_CERT = "Plan a post-quantum certificate hierarchy (ML-DSA, with SLH-DSA for long-lived roots); issue hybrid or dual certificates during transition."
@@ -54,6 +54,11 @@ def _load_certs(raw: bytes) -> list[x509.Certificate]:
 def scan(root: Path) -> list[Finding]:
     out: list[Finding] = []
     for path in iter_files(root):
+        if embedded.is_candidate(path):  # certificates and keys written into configuration
+            raw = path.read_bytes()
+            if len(raw) <= MAX_FILE_BYTES:
+                rel = rel_path(root, path)
+                out += embedded.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
         if sshkeys.is_key_file(path):  # SSH public keys: authorized_keys, known_hosts, *.pub
             raw = path.read_bytes()
             if len(raw) <= MAX_FILE_BYTES:

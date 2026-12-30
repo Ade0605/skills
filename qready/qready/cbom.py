@@ -64,6 +64,8 @@ def _certificate(f: Finding, n: int) -> dict:
     the subject key's algorithm is a property instead."""
     props = {"certificateFormat": "X.509"}
     ext = f.path.rsplit(".", 1)[-1].lower() if f.module == "pki" and "." in f.path.rsplit("/", 1)[-1] else None
+    if ext not in ("pem", "crt", "cer", "der", "cert"):  # a certificate inside a configuration file has none
+        ext = None
     if ext:
         props["certificateExtension"] = ext
     if f.not_after and len(f.not_after) == 20:
@@ -81,8 +83,9 @@ KEY_FORMATS = {
     "qr.ssh.public-key": "OpenSSH", "qr.ssh.cert-authority": "OpenSSH",
     "qr.jwk.public-key": "JWK", "qr.jwk.private-key": "JWK",
     "qr.pgp.public-key": "OpenPGP", "qr.pgp.private-key": "OpenPGP",
+    "qr.pki.public-key": "PEM public key", "qr.pki.private-key": "PEM private key",
 }
-PRIVATE_KEY_RULES = ("qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key")
+PRIVATE_KEY_RULES = ("qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key", "qr.pki.private-key")
 
 
 def _keys(findings: list[Finding]) -> list[dict]:

@@ -15,8 +15,9 @@ KINDS = {
     "qr.ssh.public-key": "SSH key", "qr.ssh.cert-authority": "SSH certificate authority",
     "qr.jwk.public-key": "JSON Web Key", "qr.jwk.private-key": "JSON Web Key with private part",
     "qr.pgp.public-key": "OpenPGP key", "qr.pgp.private-key": "OpenPGP secret key",
+    "qr.pki.public-key": "public key in configuration", "qr.pki.private-key": "private key in configuration",
 }
-PRIVATE = {"qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key"}
+PRIVATE = {"qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key", "qr.pki.private-key"}
 LIMITS = [
     "Keys are matched by their public key (SubjectPublicKeyInfo SHA-256), so a renewed certificate with the "
     "same key is the same key, and the same key in two formats is one key.",
