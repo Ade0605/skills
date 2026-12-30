@@ -99,5 +99,6 @@ def test_anything_else_is_ignored(tmp_path):
     (tmp_path / "pem.pub").write_bytes(ED.public_key().public_bytes(serialization.Encoding.PEM,
                                                                     serialization.PublicFormat.SubjectPublicKeyInfo))
     (tmp_path / "notes.txt").write_text(line(ED) + "\n")  # not an SSH key file
-    assert pki.scan(tmp_path) == []
+    # the PEM key is not an SSH key; it is read as a PEM key file (cosign writes cosign.pub like this)
+    assert [(f.path, f.rule_id, f.label) for f in pki.scan(tmp_path)] == [("pem.pub", "qr.pki.public-key", "Ed25519")]
     assert sshkeys.describe("ssh-ed25519", blob) == ("Ed25519", None, "broken")

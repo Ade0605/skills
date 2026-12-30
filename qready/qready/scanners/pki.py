@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa, x448, x25519
 
 from ..models import Finding
-from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex, der, embedded, jwk, keyid, keystore, openpgp, pgpsig, sshkeys
+from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex, der, embedded, jwk, keyid, keystore, openpgp, pgpsig, sigstore, sshkeys
 
 CERT_SUFFIXES = {".pem", ".crt", ".cer", ".der", ".cert"}
 FIX_CERT = "Plan a post-quantum certificate hierarchy (ML-DSA, with SLH-DSA for long-lived roots); issue hybrid or dual certificates during transition."
@@ -117,6 +117,16 @@ def link_signatures(findings: list[Finding]) -> None:
         if key is not None:
             f.key_id, f.algorithm, f.params, f.quantum_status = key.key_id, key.algorithm, key.params, key.quantum_status
             f.snippet += "; signer key found in this scan" + (f" ({key.path})" if key.path != f.path else "")
+    by_key = {}  # a Sigstore bundle signed with one's own key names it by its key_id (cosign's hint)
+    for f in findings:
+        if f.key_id and not f.rule_id.startswith("qr.sign."):
+            by_key.setdefault(f.key_id, f)
+    for f in findings:
+        if f.rule_id == "qr.sign.sigstore" and f.algorithm == "unknown signer key" and f.key_id in by_key:
+            key = by_key[f.key_id]
+            f.algorithm, f.primitive, f.params, f.quantum_status = key.algorithm, key.primitive, key.params, key.quantum_status
+            if f.snippet:
+                f.snippet += "; signer key found in this scan" + (f" ({key.path})" if key.path != f.path else "")
 
 
 def scan(root: Path) -> list[Finding]:
@@ -128,6 +138,14 @@ def scan(root: Path) -> list[Finding]:
                 rel = rel_path(root, path)
                 out += keystore.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
                 continue
+        if sigstore.is_candidate(path):  # Sigstore bundles, npm attestations, PEP 740 provenance
+            raw = path.read_bytes()
+            if len(raw) <= sigstore.MAX_JSON_BYTES:
+                rel = rel_path(root, path)
+                found = sigstore.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
+                if found:  # the bundle's base64 certificates are its own, not configuration
+                    out += found
+                    continue
         if embedded.is_candidate(path):  # certificates and keys written into configuration
             raw = path.read_bytes()
             if len(raw) <= MAX_FILE_BYTES:
@@ -138,8 +156,9 @@ def scan(root: Path) -> list[Finding]:
             if len(raw) <= MAX_FILE_BYTES:
                 rel = rel_path(root, path)
                 out += sshkeys.scan_file(path, rel, raw, looks_like_test(rel), sha384_hex(raw))
-                if path.suffix == ".pub":  # an exported OpenPGP key may also be named *.pub
+                if path.suffix == ".pub":  # an exported OpenPGP key, or a PEM key (cosign.pub), may be named *.pub
                     out += openpgp.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
+                    out += embedded.key_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
             continue
         if path.suffix.lower() == ".rpm":  # RPM packages: only the signature header, near the start, is read
             with path.open("rb") as fh:
@@ -171,6 +190,7 @@ def scan(root: Path) -> list[Finding]:
         except ValueError:
             continue
         rel = rel_path(root, path)
+        out += embedded.key_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
         for i, cert in enumerate(certs):
             algorithm, primitive, params, kid = describe_certificate(cert)
             sig = cert.signature_algorithm_oid._name

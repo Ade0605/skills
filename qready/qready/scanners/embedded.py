@@ -121,14 +121,14 @@ def _pem_blocks(data: str, where: str, base: dict, skip_any_rule_keys: bool) -> 
                 if skip_any_rule_keys and kind in _LEFT_TO_ANY_RULES:
                     continue
                 algorithm, primitive, params, kid = "unknown", "other", None, None
-                if kind != "ENCRYPTED PRIVATE KEY" and b"Proc-Type: 4,ENCRYPTED" not in pem:
+                encrypted = kind.startswith("ENCRYPTED ") or b"Proc-Type: 4,ENCRYPTED" in pem
+                if not encrypted:
                     try:  # parsed in memory only, to name the algorithm; the key itself is never kept
                         public = serialization.load_pem_private_key(pem, password=None).public_key()
                         algorithm, primitive, params = _describe(public)
                         kid = keyid.of(public)
                     except (ValueError, TypeError, UnsupportedAlgorithm):
                         pass
-                encrypted = kind == "ENCRYPTED PRIVATE KEY" or b"Proc-Type: 4,ENCRYPTED" in pem
                 state = "encrypted, " if encrypted else ""
                 out.append(Finding(rule_id="qr.pki.private-key", algorithm=algorithm, primitive=primitive,
                                    quantum_status=_status(algorithm) if algorithm != "unknown" else "unknown",
@@ -142,6 +142,23 @@ def _pem_blocks(data: str, where: str, base: dict, skip_any_rule_keys: bool) -> 
 def _fix_public() -> str:
     from .binary import FIX_VERIFY_KEY
     return FIX_VERIFY_KEY
+
+
+def key_file(rel: str, raw: bytes, in_tests: bool, file_sha: str) -> list[Finding]:
+    """PEM public and private keys in a key file of their own (cosign.pub, a .pem holding a key rather than a
+    certificate). Certificates are left to the certificate reader, and the private keys the any-file rules
+    report to them."""
+    if b"-----BEGIN " not in raw:
+        return []
+    text = raw.decode("utf-8", "replace")
+    out = []
+    for m in _PEM.finditer(text):
+        if "CERTIFICATE" in m.group(1):
+            continue
+        base = {"module": "pki", "path": rel, "line": text.count("\n", 0, m.start()) + 1, "confidence": "high",
+                "file_sha384": file_sha, "in_tests": in_tests}
+        out += _pem_blocks(m.group(0), "in a key file", base, skip_any_rule_keys=True)
+    return out
 
 
 def scan_file(rel: str, raw: bytes, in_tests: bool, file_sha: str) -> list[Finding]:

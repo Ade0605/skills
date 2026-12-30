@@ -87,6 +87,7 @@ KEY_FORMATS = {
     "qr.pki.keystore-key": "Java keystore or PKCS#12",
     "qr.sign.authenticode": "Authenticode signature", "qr.sign.jar": "JAR signature",
     "qr.sign.apk": "APK signature", "qr.sign.openpgp": "OpenPGP signature", "qr.sign.rpm": "RPM signature",
+    "qr.sign.sigstore": "Sigstore signature",
 }
 PRIVATE_KEY_RULES = ("qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key", "qr.pki.private-key",
                      "qr.pki.keystore-key")

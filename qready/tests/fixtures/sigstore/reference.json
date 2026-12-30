@@ -1,0 +1,109 @@
+{
+ "tools": [
+  "sigstore-python 4.6.0 (sigstore_models 0.0.6) and pypi-attestations 0.0.32: certificate, Rekor log index and integrated time, key hint",
+  "OpenSSL 3.0.13: subjectAltName and Fulcio extensions 1.3.6.1.4.1.57264.1.8 and .1.12; SHA-256 of each .pub key's SubjectPublicKeyInfo",
+  "cosign v3.1.7: verify-blob / verify-blob-attestation --key (Ed25519: openssl pkeyutl -verify -rawin instead, see SOURCE.md)"
+ ],
+ "files": {
+  "npm-sigstore-3.0.0.json": [
+   {
+    "mediaType": "application/vnd.dev.sigstore.bundle+json;version=0.2",
+    "hint": "SHA256:jl3bwswu80PjjokCgh0o2w5c2U4LhQAE57gj9cz1kzA",
+    "tlog": [
+     [
+      139985246,
+      1728922429
+     ]
+    ]
+   },
+   {
+    "mediaType": "application/vnd.dev.sigstore.bundle+json;version=0.2",
+    "certificate_key_id": "sha256:d4aad6c4c983d46cd5f5e373fcba0ace3aefff00398792597541e279711c8d88",
+    "tlog": [
+     [
+      139985224,
+      1728922425
+     ]
+    ],
+    "not_before": "2024-10-14T16:13:45+00:00",
+    "not_after": "2024-10-14T16:23:45+00:00",
+    "san": "https://github.com/sigstore/sigstore-js/.github/workflows/release.yml@refs/heads/main",
+    "issuer": "https://token.actions.githubusercontent.com",
+    "repository": "https://github.com/sigstore/sigstore-js"
+   }
+  ],
+  "npm-semver-7.7.3.json": [
+   {
+    "mediaType": "application/vnd.dev.sigstore.bundle+json;version=0.2",
+    "hint": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+    "tlog": [
+     [
+      589862037,
+      1759860052
+     ]
+    ]
+   },
+   {
+    "mediaType": "application/vnd.dev.sigstore.bundle.v0.3+json",
+    "certificate_key_id": "sha256:1ce0599c6a78fe66fd8c0f61a3dbb31b9187c35f96845c04f9d46bb0aeb3fa8e",
+    "tlog": [
+     [
+      589861675,
+      1759860050
+     ]
+    ],
+    "not_before": "2025-10-07T18:00:50+00:00",
+    "not_after": "2025-10-07T18:10:50+00:00",
+    "san": "https://github.com/npm/node-semver/.github/workflows/release-integration.yml@refs/heads/main",
+    "issuer": "https://token.actions.githubusercontent.com",
+    "repository": "https://github.com/npm/node-semver"
+   }
+  ],
+  "sigstore-4.6.0-py3-none-any.whl.provenance": [
+   {
+    "certificate_key_id": "sha256:e113caac1cf28f1426a9c8ce13a453e19e662e1a7308c6700a7efaa7a65e8bec",
+    "tlog": [
+     [
+      4048148799,
+      1795378772
+     ]
+    ],
+    "not_before": "2026-11-22T20:19:31+00:00",
+    "not_after": "2026-11-22T20:29:31+00:00",
+    "san": "https://github.com/sigstore/sigstore-python/.github/workflows/release.yml@refs/tags/v4.6.0",
+    "issuer": "https://token.actions.githubusercontent.com",
+    "repository": "https://github.com/sigstore/sigstore-python"
+   }
+  ],
+  "release-notes.txt.ed25519.sigstore.json": [
+   {
+    "hint": "cIHxJXt1lIoauzdz0Zm9+BsrfcUHYSiQktjLuF32rmE=",
+    "signer_key_file": "imp-ed25519.pub"
+   }
+  ],
+  "release-notes.txt.p384.sigstore.json": [
+   {
+    "hint": "XXh0ESmtlQP0Dtqr6EqmfRbCF08wIeAMlWzXd6if42I=",
+    "signer_key_file": "imp-p384.pub"
+   }
+  ],
+  "release-notes.txt.provenance.sigstore.json": [
+   {
+    "hint": "kRHUp+uWwQ2HfIPSwkFW/tITzu/v9cJEEse6jlUFcTU=",
+    "signer_key_file": "cosign.pub"
+   }
+  ],
+  "release-notes.txt.rsa3072.sigstore.json": [
+   {
+    "hint": "/cC7PWEsmTGQgyNz2zSjqrRuk9aH3YtyIrz8gf0AFF4=",
+    "signer_key_file": "imp-rsa3072.pub"
+   }
+  ],
+  "release-notes.txt.sigstore.json": [
+   {
+    "hint": "kRHUp+uWwQ2HfIPSwkFW/tITzu/v9cJEEse6jlUFcTU=",
+    "signer_key_file": "cosign.pub"
+   }
+  ]
+ }
+}
