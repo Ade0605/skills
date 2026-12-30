@@ -55,7 +55,7 @@ def workstream(f: Finding) -> str:
         return "rotate-key"
     if f.module == "deps" or f.rule_id.startswith("qr.bin.lib-"):
         return "library"
-    if f.module == "pki" or f.rule_id in ("qr.bin.certificate", "qr.bin.public-key"):
+    if f.module == "pki" or f.rule_id in ("qr.bin.certificate", "qr.bin.public-key") or f.rule_id.startswith("qr.sign."):
         return "trust-anchor"
     if f.module in ("config", "endpoint"):
         return "protocol"

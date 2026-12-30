@@ -59,7 +59,7 @@ from ..rules import (
 )
 from . import iter_files, keyid, looks_like_test, rel_path, sha384_hex
 from .pki import FIX_CERT, _describe_key, _status, describe_certificate
-from . import keystore
+from . import codesign, keystore
 
 MAX_BINARY_BYTES = 128 * 1024 * 1024
 MAX_EXPANDED_BYTES = 512 * 1024 * 1024  # everything unpacked from one file, in total
@@ -712,7 +712,26 @@ def _scan_tree(root_blob: Blob, digest: str, snippets: bool, tests: bool) -> tup
         blob = queue.pop(0)
         members = unpack(blob, budget, notes)
         unpacked += len(members)
+        if members and blob.data[:4] == b"PK\x03\x04":  # a signed JAR: its signatures, not its block files' bytes
+            prefix = blob.path + "!/"
+            named = {m.path[len(prefix):]: m.data for m in members}
+            blocks = codesign.jar(named)
+            for name, sigs in blocks:
+                out += codesign.findings(blob.path, f"JAR ({name})", sigs, digest, snippets, tests)
+            read = {prefix + name for name, _ in blocks}
+            members = [m for m in members if m.path not in read]
+        if not members and blob.path.lower().endswith(".cat"):  # a Windows catalog: one signed CMS object
+            sigs = codesign.catalog(blob.data)
+            if sigs:
+                out += codesign.findings(blob.path, "Authenticode catalog", sigs, digest, snippets, tests)
+                continue
         if not members:  # not a container: read it, and anything compressed inside it
+            span = codesign.pe_signature_span(blob.data)
+            if span:  # Authenticode: report the signatures; the other detectors see the file without them
+                out += codesign.findings(blob.path, "Authenticode", codesign.authenticode(blob.data), digest,
+                                         snippets, tests)
+                masked = blob.data[:span[0]] + bytes(span[1]) + blob.data[span[0] + span[1]:]
+                blob = Blob(blob.path, masked, blob.depth)
             found = detect(blob, digest, snippets, tests)
             out += found
             if blob.depth < MAX_DEPTH and len(blob.data) >= 4096:

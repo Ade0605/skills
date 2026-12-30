@@ -1,0 +1,97 @@
+{
+ "tools": [
+  "osslsigncode 2.8, using:",
+  "openjdk version \"25.0.5.1\" 2026-11-17"
+ ],
+ "how": "osslsigncode verify -in FILE; jarsigner -verify -verbose -certs FILE",
+ "files": {
+  "dual-sha1-nested.exe": [
+   {
+    "file_digest": "SHA1",
+    "signature_digest": "SHA1",
+    "signer_subject": "/CN=Albion Code Signing RSA (fictional)",
+    "signer_serial": "7A08395540EE3A2E08E541CA4A03E99A9375E364",
+    "signer_not_after": "2029-12-29T17:19:43Z",
+    "timestamped": false
+   },
+   {
+    "file_digest": "SHA256",
+    "signature_digest": "SHA256",
+    "signer_subject": "/CN=Albion Code Signing EC (fictional)",
+    "signer_serial": "43B0BE18409F8CE3494D3A1EB4CBC71036A3EC1D",
+    "signer_not_after": "2029-12-29T17:19:43Z",
+    "timestamped": false
+   }
+  ],
+  "ec-sha384-timestamped.exe": [
+   {
+    "file_digest": "SHA384",
+    "signature_digest": "SHA384",
+    "signer_subject": "/CN=Albion Code Signing EC (fictional)",
+    "signer_serial": "43B0BE18409F8CE3494D3A1EB4CBC71036A3EC1D",
+    "signer_not_after": "2029-12-29T17:19:43Z",
+    "timestamped": true
+   }
+  ],
+  "ed25519.jar": {
+   "signed_by": [
+    "CN=Albion JAR Signing ed (fictional)"
+   ],
+   "manifest_digest": [
+    "SHA-384"
+   ],
+   "signature_algorithms": [
+    "Ed25519, Ed25519 key"
+   ],
+   "timestamped": false
+  },
+  "rsa-sha256.exe": [
+   {
+    "file_digest": "SHA256",
+    "signature_digest": "SHA256",
+    "signer_subject": "/CN=Albion Code Signing RSA (fictional)",
+    "signer_serial": "7A08395540EE3A2E08E541CA4A03E99A9375E364",
+    "signer_not_after": "2029-12-29T17:19:43Z",
+    "timestamped": false
+   }
+  ],
+  "rsa.jar": {
+   "signed_by": [
+    "CN=Albion JAR Signing rsa (fictional)"
+   ],
+   "manifest_digest": [
+    "SHA-384"
+   ],
+   "signature_algorithms": [
+    "SHA384withRSA, 3072-bit RSA key"
+   ],
+   "timestamped": false
+  },
+  "sha1-manifest.jar": {
+   "signed_by": [
+    "CN=Albion JAR Signing rsa (fictional)"
+   ],
+   "manifest_digest": [
+    "SHA-1"
+   ],
+   "signature_algorithms": [
+    "SHA384withRSA, 3072-bit RSA key"
+   ],
+   "timestamped": false
+  },
+  "two-signers.jar": {
+   "signed_by": [
+    "CN=Albion JAR Signing ec (fictional)",
+    "CN=Albion JAR Signing rsa (fictional)"
+   ],
+   "manifest_digest": [
+    "SHA-384"
+   ],
+   "signature_algorithms": [
+    "SHA384withECDSA, 384-bit EC (secp384r1) key",
+    "SHA384withRSA, 3072-bit RSA key"
+   ],
+   "timestamped": false
+  }
+ }
+}

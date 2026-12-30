@@ -23,8 +23,9 @@ from datetime import date
 
 from . import deadlines
 
-CERT_RULES = ("qr.pki.certificate", "qr.bin.certificate")
+CERT_RULES = ("qr.pki.certificate", "qr.bin.certificate", "qr.sign.authenticode", "qr.sign.jar")  # a signature: its signer's certificate
 _EXPIRES = re.compile(r"; expires (\d{4}-\d{2}-\d{2})")
+_SIGNER = re.compile(r" signature \d+(?: \(nested\))? by (.*?); ")
 
 
 def not_after(f) -> tuple[str | None, str]:
@@ -32,6 +33,17 @@ def not_after(f) -> tuple[str | None, str]:
         return f.not_after[:10], "certificate"  # notAfter is inclusive (RFC 5280): its day is the last valid day
     m = _EXPIRES.search(f.snippet or "")
     return (m.group(1), "evidence text") if m else (None, "not recorded")
+
+
+def _subject(f) -> str | None:
+    """The certificate's subject, from the evidence text: "... certificate at offset 0x..: SUBJECT; expires ..."
+    for certificates, "... signature N by SUBJECT; ..." for code signatures."""
+    if not f.snippet:
+        return None
+    if f.rule_id.startswith("qr.sign."):
+        m = _SIGNER.search(f.snippet)
+        return m.group(1) if m else None
+    return f.snippet.split(": ", 1)[-1].split("; ")[0]
 
 
 def build(source_id: str, scans: list[tuple[dict, list]], on: date) -> dict:
@@ -51,7 +63,7 @@ def build(source_id: str, scans: list[tuple[dict, list]], on: date) -> dict:
             certs.append({"asset": scan["asset"], "scan": scan["id"], "id": f.id, "algorithm": f.label,
                           "quantum_vulnerable": vulnerable, "path": f.path, "not_after": day, "date_from": how,
                           "expired": bool(day and day < on.isoformat()),
-                          "subject": (f.snippet or "").split(": ", 1)[-1].split("; ")[0] if f.snippet else None,
+                          "subject": _subject(f),
                           "valid_past": past})
     certs.sort(key=lambda c: (not c["valid_past"], -(len(c["valid_past"])), c["not_after"] or "9999", c["asset"], c["path"]))
     vul = [c for c in certs if c["quantum_vulnerable"]]

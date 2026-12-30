@@ -26,6 +26,7 @@ COPY examples/pgp/repo /srv/estate/albion-packages
 COPY examples/tls/albion-api /srv/estate/albion-api
 COPY examples/k8s/cluster /srv/estate/albion-cluster
 COPY examples/java/payments /srv/estate/albion-payments
+COPY examples/windows/albion-agent /srv/estate/albion-agent
 # Q-Device: the fictional RC-7 firmware update package, built here because it holds a freshly made
 # (fictional) device private key, which is never committed. Visitors see findings, not files.
 COPY examples/firmware/build_image.py /tmp/build_image.py

@@ -85,6 +85,7 @@ KEY_FORMATS = {
     "qr.pgp.public-key": "OpenPGP", "qr.pgp.private-key": "OpenPGP",
     "qr.pki.public-key": "PEM public key", "qr.pki.private-key": "PEM or PKCS#8 private key",
     "qr.pki.keystore-key": "Java keystore or PKCS#12",
+    "qr.sign.authenticode": "Authenticode signature", "qr.sign.jar": "JAR signature",
 }
 PRIVATE_KEY_RULES = ("qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key", "qr.pki.private-key",
                      "qr.pki.keystore-key")
