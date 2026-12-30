@@ -3213,7 +3213,7 @@
 
   specials.love_call = function (s) {
     var p = s.partner;
-    if (p.called === day(s)) return 'You already talked today.';
+    if (p.called === day(s)) return 'A second call today: a short catch-up with ' + p.name + '. Good for your social life, but it will not bring you closer than the first call did.';
     p.called = day(s); p.contact = day(s);
     p.aff = Math.min(100, p.aff + 4);
     return p.name + ' was happy to hear from you (' + p.aff + '/100).';
