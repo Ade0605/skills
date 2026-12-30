@@ -293,7 +293,7 @@ test('a player who follows the advisor survives and gets promoted', () => {
     let r = null;
     if (tip) {
       const a = tip.act;
-      r = a.type === 'act' ? L.doAction(s, a.id) : a.type === 'travel' ? L.travel(s, a.dest, a.mode) : a.type === 'treat' ? L.treatMalaria(s) : a.type === 'lodge' ? L.sleepAway(s, a.id) : L.applyJob(s, a.id);
+      r = a.type === 'act' ? L.doAction(s, a.id) : a.type === 'travel' ? L.travel(s, a.dest, a.mode) : a.type === 'treat' ? L.treatMalaria(s) : a.type === 'lodge' ? L.sleepAway(s, a.id) : a.type === 'buyitem' ? L.buyItem(s, a.id) : L.applyJob(s, a.id);
     }
     if (!r || !r.ok) {
       const acts = L.availableActions(s).filter(a => !a.disabled);
@@ -4262,4 +4262,13 @@ test('a second call to your partner on the same day explains what it did (not a 
   L.doAction(s, 'love_call'); const soc = s.needs.social, aff = s.partner.aff;
   const r = L.doAction(s, 'love_call');
   assert.ok(r.ok); assert.match(r.msg, /second call today/); assert.ok(s.needs.social > soc); assert.equal(s.partner.aff, aff);
+});
+
+test('the advisor offers a mosquito net once, in the evening at home, and buying it ends the tip', () => {
+  const s = L.newGame({ seed: 31, origin: 'mid', goal: 'freestyle', name: 'A' }); while (s.pending.length) L.resolveChoice(s, 0);
+  const home = s.loc; while (L.hour(s) !== 19) L.wait(s, 60); s.loc = home; s.cash += 50000;
+  const t = L.advise(s).find(x => x.act && x.act.type === 'buyitem');
+  assert.ok(t, 'net tip shown'); assert.equal(t.act.id, 'net'); assert.match(t.text, /mosquito net/i);
+  assert.ok(L.buyItem(s, 'net').ok);
+  assert.ok(!L.advise(s).some(x => x.act && x.act.type === 'buyitem'), 'no tip once owned');
 });
