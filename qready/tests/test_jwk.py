@@ -135,3 +135,25 @@ def test_jwe_ephemeral_keys_duplicates_and_email_kids(tmp_path):
     assert [(f.rule_id, f.label, f.primitive) for f in got] == [
         ("qr.jwk.public-key", "ECDSA-secp384r1", "signature"), ("qr.jwk.private-key", "ECDH-secp384r1", "key-agree")]
     assert all("@" not in f.snippet and "peregrin" not in f.snippet and epk_priv["d"] not in f.snippet for f in got)
+
+
+def test_key_ids_are_the_spki_of_the_same_key():
+    from cryptography.hazmat.primitives.asymmetric import ed448, x448
+    from qready.scanners import keyid
+    cases = []
+    for curve, crv, size in ((ec.SECP256R1(), "P-256", 32), (ec.SECP384R1(), "P-384", 48),
+                             (ec.SECP521R1(), "P-521", 66), (ec.SECP256K1(), "secp256k1", 32)):
+        k = ec.generate_private_key(curve).public_key()
+        p = k.public_numbers()
+        cases.append((k, {"kty": "EC", "crv": crv, "x": b64(p.x.to_bytes(size, "big")), "y": b64(p.y.to_bytes(size, "big"))}))
+    r = rsa.generate_private_key(public_exponent=65537, key_size=2048).public_key()
+    cases.append((r, {"kty": "RSA", "n": num(r.public_numbers().n), "e": num(r.public_numbers().e)}))
+    for gen, crv in ((ed25519.Ed25519PrivateKey, "Ed25519"), (ed448.Ed448PrivateKey, "Ed448"),
+                     (x25519.X25519PrivateKey, "X25519"), (x448.X448PrivateKey, "X448")):
+        k = gen.generate().public_key()
+        cases.append((k, {"kty": "OKP", "crv": crv, "x": b64(k.public_bytes_raw())}))
+    m = mldsa.MLDSA65PrivateKey.generate().public_key()
+    cases.append((m, {"kty": "AKP", "alg": "ML-DSA-65", "pub": b64(m.public_bytes_raw())}))
+    for key, j in cases:
+        assert jwk.key_id(j) == keyid.of(key) is not None, j["kty"] + j.get("crv", "")
+    assert jwk.key_id({"kty": "oct", "k": b64(b"\x01" * 32)}) is None

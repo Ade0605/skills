@@ -8,7 +8,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa, x448, x25519
 
 from ..models import Finding
-from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex, jwk, openpgp, sshkeys
+from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex, jwk, keyid, openpgp, sshkeys
 
 CERT_SUFFIXES = {".pem", ".crt", ".cer", ".der", ".cert"}
 FIX_CERT = "Plan a post-quantum certificate hierarchy (ML-DSA, with SLH-DSA for long-lived roots); issue hybrid or dual certificates during transition."
@@ -91,6 +91,7 @@ def scan(root: Path) -> list[Finding]:
             subject = cert.subject.rfc4514_string() or "(empty subject)"
             out.append(Finding(
                 rule_id="qr.pki.certificate", module="pki", algorithm=algorithm, primitive=primitive,
+                key_id=keyid.of(cert.public_key()),
                 quantum_status=_status(algorithm), params=params, path=rel, line=None,
                 confidence="high", fix_hint=FIX_CERT, file_sha384=sha384_hex(raw),
                 snippet=f"certificate #{i + 1}: {subject}; signed with {sig}; expires {expires}",

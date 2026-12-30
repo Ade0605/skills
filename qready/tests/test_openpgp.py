@@ -156,3 +156,17 @@ def test_expiry_comes_from_the_newest_self_signature(tmp_path):
         assert openpgp.keys(data)[0]["expires"] == "2031-03-15"
     data = _packet(6, key) + _packet(13, uid) + _packet(2, newer) + _packet(2, sig)
     assert openpgp.keys(data)[0]["expires"] is None
+
+
+def test_same_key_same_id_as_gnupgs_own_ssh_export():
+    """gpg --export-ssh-key wrote these SSH forms of the fixture keys (RSA, DSA, P-521, Ed25519, and its
+    own Ed448): the OpenPGP and SSH scanners must give each key one key_id."""
+    from qready.scanners import sshkeys
+    checked = 0
+    for name, r in REF.items():
+        for ref, k in zip(r["keys"], keys_of(name)):
+            if "ssh_export" in ref:
+                s = sshkeys.parse_line(ref["ssh_export"], "keys")
+                assert k["key_id"] and k["key_id"] == sshkeys.key_id(s["keytype"], s["blob"]), (name, ref["fingerprint"])
+                checked += 1
+    assert checked >= 6

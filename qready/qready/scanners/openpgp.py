@@ -31,6 +31,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ..models import Finding
+from . import keyid
 
 SUFFIXES = {".asc", ".gpg", ".pgp", ".key", ".pub"}
 FIX_PGP = ("OpenPGP keys sign software, repositories and commits with RSA, DSA or elliptic curves, all broken "
@@ -148,12 +149,17 @@ def parse_key(body: bytes) -> dict | None:
         i = start
         if algo in _MPI_ALGS:
             name, count, prim = _MPI_ALGS[algo]
-            first, i = _mpi(body, i)
-            for _ in range(count - 1):
-                _, i = _mpi(body, i)
-            if not first:
+            mpis = []
+            for _ in range(count):
+                v, i = _mpi(body, i)
+                mpis.append(v)
+            if not mpis[0]:
                 return None
-            out.update(algorithm=name, params=str(first.bit_length()), primitive=prim, status="broken")
+            out.update(algorithm=name, params=str(mpis[0].bit_length()), primitive=prim, status="broken")
+            if name == "RSA":  # n, e
+                out["key_id"] = keyid.of(keyid.rsa_key(mpis[0], mpis[1]))
+            elif name == "DSA":  # p, q, g, y
+                out["key_id"] = keyid.of(keyid.dsa_key(*mpis))
         elif algo in (18, 19, 22):
             n = body[i]
             if n in (0, 0xFF):
@@ -161,7 +167,9 @@ def parse_key(body: bytes) -> dict | None:
             oid = body[i + 1:i + 1 + n]
             if len(oid) != n:
                 return None
-            _, i = _mpi(body, i + 1 + n)
+            point_at = i + 1 + n
+            _, i = _mpi(body, point_at)
+            point = body[point_at + 2:i]
             if algo == 18:  # ECDH adds its KDF parameters (RFC 9580 5.5.5.6)
                 k = body[i]
                 if i + 1 + k > len(body):
@@ -174,6 +182,17 @@ def parse_key(body: bytes) -> dict | None:
             else:
                 out.update(algorithm=c[1] if algo == 18 else c[0], params=c[2], status="broken",
                            primitive="key-agree" if algo == 18 else "signature")
+                if c[2]:  # a Weierstrass curve: the point in SEC 1 encoding (RFC 9580 11.2)
+                    out["key_id"] = keyid.of(keyid.ec_point(c[2], point))
+                elif out["algorithm"] in ("Ed25519", "X25519") and len(point) == 33 and point[0] == 0x40:
+                    # the legacy 25519 keys: 0x40, then the native point (RFC 9580 5.5.5.5, 5.5.5.6)
+                    out["key_id"] = keyid.of(keyid.raw(out["algorithm"], point[1:]))
+                elif out["algorithm"] in ("Ed448", "X448") and len(point) <= {"Ed448": 57, "X448": 56}[out["algorithm"]]:
+                    # GnuPG's own Ed448 and X448 keys under these algorithms: the native point with no prefix,
+                    # in an MPI, which drops leading zero octets; they are put back. Checked against the same
+                    # key exported by gpg --export-ssh-key as ssh-ed448.
+                    size = {"Ed448": 57, "X448": 56}[out["algorithm"]]
+                    out["key_id"] = keyid.of(keyid.raw(out["algorithm"], point.rjust(size, b"\0")))
         elif algo in _FIXED:
             name, params, prim, status, size = _FIXED[algo]
             if mat_len is None:  # v4: only the fixed-size keys can be measured without a length field
@@ -181,6 +200,9 @@ def parse_key(body: bytes) -> dict | None:
                     return None
                 i += size
             out.update(algorithm=name, params=params, primitive=prim, status=status)
+            if algo in (25, 26, 27, 28):  # the native public key, nothing else (RFC 9580 5.5.5.7-10)
+                size = {25: 32, 26: 56, 27: 32, 28: 57}[algo]
+                out["key_id"] = keyid.of(keyid.raw(name, body[start:start + size]))
         else:
             out.update(algorithm=f"OpenPGP algorithm {algo}", params=None, primitive="other", status="unknown")
             if mat_len is None:
@@ -265,8 +287,9 @@ def keys(data: bytes) -> list[dict]:
                 if made >= current.get("_sig_time", -1):  # the newest self-signature decides the expiry
                     current["_sig_time"] = made
                     life = struct.unpack(">I", sub[9])[0] if len(sub.get(9, b"")) == 4 else 0
-                    current["expires"] = (datetime.fromtimestamp(current["_created_ts"] + life, timezone.utc)
-                                          .date().isoformat() if life else None)
+                    end = datetime.fromtimestamp(current["_created_ts"] + life, timezone.utc) if life else None
+                    current["expires"] = end.date().isoformat() if end else None
+                    current["not_after"] = end.strftime("%Y-%m-%dT%H:%M:%SZ") if end else None
     return out
 
 
@@ -330,7 +353,7 @@ def scan_file(rel: str, raw: bytes, in_tests: bool, file_sha: str) -> list[Findi
                 rule_id="qr.pgp.private-key" if k["secret"] else "qr.pgp.public-key", module="pki",
                 algorithm=k["algorithm"], primitive=prim, quantum_status=k["status"], params=k["params"],
                 path=rel, line=line, confidence="high", fix_hint=FIX_SECRET if k["secret"] else FIX_PGP,
-                file_sha384=file_sha, in_tests=in_tests,
+                file_sha384=file_sha, in_tests=in_tests, key_id=k.get("key_id"), not_after=k.get("not_after"),
                 snippet=f"OpenPGP {role}{prot}: v{k['version']} {k['algorithm']}{size}; created {k['created']}"
                         + (f"; expires {k['expires']}" if k.get("expires") else "") + fp))
     return out

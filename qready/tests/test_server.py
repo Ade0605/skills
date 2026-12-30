@@ -1077,3 +1077,46 @@ def test_certificates_past_milestones(srv):
     assert cert_horizon.not_after(old) == ("2037-02-03", "evidence text")
     old.snippet = None
     assert cert_horizon.not_after(old) == (None, "not recorded")
+
+
+def test_key_inventory_matches_keys_across_assets_and_formats(srv):
+    """One RSA key as a TLS certificate on one asset and an SSH key on another; an Ed25519 key also as a
+    JWK on the second; and a leaked JWK private key."""
+    import base64
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ed25519, rsa
+    s, tmp = srv
+    shared = rsa.generate_private_key(public_exponent=65537, key_size=3072)
+    ed = ed25519.Ed25519PrivateKey.generate()
+    web = tmp / "estate" / "web"
+    web.mkdir()
+    _cert(web / "tls.pem", shared, (2032, 1, 1), "web.example")
+    ops = tmp / "estate" / "ops" / ".ssh"
+    ops.mkdir(parents=True)
+    ssh = lambda k: k.public_key().public_bytes(serialization.Encoding.OpenSSH, serialization.PublicFormat.OpenSSH).decode()  # noqa: E731
+    (ops / "authorized_keys").write_text(ssh(shared) + " deploy\n" + ssh(ed) + " oncall\n")
+    b64 = lambda b: base64.urlsafe_b64encode(b).decode().rstrip("=")  # noqa: E731
+    raw = ed.public_key().public_bytes_raw()
+    leak = rsa.generate_private_key(public_exponent=65537, key_size=2048).private_numbers()
+    num = lambda i: b64(i.to_bytes((i.bit_length() + 7) // 8, "big"))  # noqa: E731
+    (tmp / "estate" / "ops" / "jwks.json").write_text(json.dumps({"keys": [
+        {"kty": "OKP", "crv": "Ed25519", "x": b64(raw)},
+        {"kty": "RSA", "n": num(leak.public_numbers.n), "e": num(leak.public_numbers.e), "d": num(leak.d)}]}))
+    call(s, "POST", "/api/scans", {"path": "web", "asset": "Web"})
+    call(s, "POST", "/api/scans", {"path": "ops", "asset": "Ops"})
+    st, d, _ = call(s, "GET", "/api/keys")
+    assert st == 200
+    from qready.scanners import keyid
+    by = {k["key_id"]: k for k in d["keys"]}
+    sk, ek = by[keyid.of(shared.public_key())], by[keyid.of(ed.public_key())]
+    assert sk["assets"] == ["Ops", "Web"] and sk["shared"] and sk["formats"] == ["SSH key", "X.509 certificate"]
+    assert sk["algorithm"] == "RSA-3072" and sk["latest_expiry"] == "2032-01-01"
+    assert ek["assets"] == ["Ops"] and not ek["shared"] and ek["formats"] == ["JSON Web Key", "SSH key"]
+    (lk,) = [k for k in d["keys"] if k["private_exposed"]]
+    assert lk["formats"] == ["JSON Web Key with private part"] and d["keys"][0] is not None
+    assert d["keys"][0]["key_id"] == lk["key_id"]  # exposed keys first, then shared ones
+    assert d["keys"][1]["key_id"] == sk["key_id"]
+    t = d["totals"]
+    assert (t["keys"], t["shared_between_assets"], t["in_more_than_one_format"], t["private_exposed"]) == (3, 1, 2, 1)
+    assert t["quantum_vulnerable"] == 3 and t["uses"] == 5
+    assert all("deploy" not in json.dumps(k) and "oncall" not in json.dumps(k) for k in d["keys"])

@@ -31,6 +31,7 @@ import json
 from pathlib import Path
 
 from ..models import Finding
+from . import keyid
 
 SUFFIXES = {".json", ".jwk", ".jwks"}
 FIX_JWK = ("Token signing and encryption keys published as JWKs use RSA or elliptic curves, broken by a large "
@@ -71,6 +72,21 @@ def thumbprint(k: dict) -> str | None:
     if canon is None:
         return None
     return base64.urlsafe_b64encode(hashlib.sha256(canon.encode()).digest()).decode().rstrip("=")
+
+
+def key_id(k: dict) -> str | None:
+    """The key's SPKI identity (scanners/keyid.py), from its JWK members."""
+    num = lambda v: int.from_bytes(b64url(v), "big")  # noqa: E731  (describe() has checked the members)
+    kty = k.get("kty")
+    if kty == "RSA":
+        return keyid.of(keyid.rsa_key(num(k["n"]), num(k["e"])))
+    if kty == "EC":
+        return keyid.of(keyid.ec_xy(_EC[k["crv"]][0], num(k["x"]), num(k["y"])))
+    if kty == "OKP":
+        return keyid.of(keyid.raw(k["crv"], b64url(k["x"])))
+    if kty == "AKP":
+        return keyid.of(keyid.raw(k["alg"], b64url(k["pub"])))
+    return None  # oct: a shared secret, not a public key
 
 
 def _primitive(k: dict, default: str, member: str | None = None) -> str:
@@ -189,7 +205,7 @@ def scan_file(rel: str, raw: bytes, in_tests: bool, file_sha: str) -> list[Findi
         out.append(Finding(
             rule_id="qr.jwk.private-key" if d["private"] else "qr.jwk.public-key", module="pki",
             algorithm=d["algorithm"], primitive=d["primitive"], quantum_status=d["status"], params=d["params"],
-            path=rel, line=_line(text, k), confidence="high",
+            path=rel, line=_line(text, k), confidence="high", key_id=key_id(k),
             fix_hint=FIX_SECRET if d["private"] else FIX_JWK, file_sha384=file_sha,
             snippet=f"{what}: {k['kty']}{size}" + (f"; {extra}" if extra else "") + (f"; thumbprint {tp}" if tp else ""),
             in_tests=in_tests))

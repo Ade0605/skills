@@ -46,7 +46,7 @@ def _properties(items: list[Finding]) -> list[dict]:
     return [
         {"name": "qready:quantumStatus", "value": items[0].quantum_status},
         {"name": "qready:maxPriorityCentral", "value": f"{max(i.scores.get('central', 0) for i in items):.2f}"},
-    ]
+    ] + [{"name": "qready:keyId", "value": k} for k in sorted({i.key_id for i in items if i.key_id})]
 
 
 def _ref(label: str) -> str:

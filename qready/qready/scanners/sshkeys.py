@@ -31,6 +31,7 @@ import struct
 from pathlib import Path
 
 from ..models import Finding
+from . import keyid
 
 FILE_NAMES = {"authorized_keys", "authorized_keys2", "known_hosts", "known_hosts2", "ssh_known_hosts"}
 FIX_SSH = ("SSH keys sign with RSA, ECDSA, Ed25519 or DSA, all broken by a large quantum computer. Make the "
@@ -161,6 +162,28 @@ def key_blob(keytype: str, blob: bytes) -> bytes:
     return _wire(plain.encode(), *_strings(blob, 2 + n)[2:])
 
 
+def key_id(keytype: str, blob: bytes) -> str | None:
+    """The key's SPKI identity (scanners/keyid.py), from the plain key's own fields."""
+    m = _TYPE.match(keytype)
+    if not m:
+        return None
+    base = m.group(1)
+    try:
+        f = _strings(key_blob(keytype, blob), 1 + _KEY_FIELDS.get(base, 2))[1:]
+    except ValueError:
+        return None
+    num = lambda b: int.from_bytes(b, "big")  # noqa: E731  (mpints here are positive)
+    if base == "ssh-rsa":
+        return keyid.of(keyid.rsa_key(num(f[1]), num(f[0])))
+    if base == "ssh-dss":
+        return keyid.of(keyid.dsa_key(*(num(x) for x in f)))
+    if base.startswith("ecdsa-sha2-"):
+        return keyid.of(keyid.ec_point(_CURVES[base.rsplit("-", 1)[1]], f[1]))
+    if base in ("ssh-ed25519", "ssh-ed448"):
+        return keyid.of(keyid.raw("Ed25519" if base == "ssh-ed25519" else "Ed448", f[0]))
+    return None
+
+
 def fingerprint(keytype: str, blob: bytes) -> str:
     return "SHA256:" + base64.b64encode(hashlib.sha256(key_blob(keytype, blob)).digest()).decode().rstrip("=")
 
@@ -183,5 +206,6 @@ def scan_file(path: Path, rel: str, raw: bytes, in_tests: bool, file_sha: str) -
             rule_id="qr.ssh.public-key" if k["role"] != "cert-authority" else "qr.ssh.cert-authority",
             module="pki", algorithm=algorithm, primitive="signature", quantum_status=status, params=params,
             path=rel, line=no, confidence="high", fix_hint=FIX_SSH, file_sha384=file_sha,
+            key_id=key_id(k["keytype"], k["blob"]),
             snippet=f"{what}: {k['keytype']}{size}; {fingerprint(k['keytype'], k['blob'])}", in_tests=in_tests))
     return out

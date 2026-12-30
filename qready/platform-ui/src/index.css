@@ -572,5 +572,8 @@ button.dep-node:hover { border-color: var(--acid); transform: translateY(-2px); 
 .cert-table .live-row { grid-template-columns: minmax(0, 1.8fr) minmax(0, .8fr) minmax(0, 1fr); }
 .cert-table .live-row > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
 .cert-table .live-row > div:last-child { flex-direction: row; flex-wrap: wrap; gap: 4px; align-items: flex-start; }
+.keys-table .live-row { grid-template-columns: minmax(0, .9fr) minmax(0, 1.9fr) minmax(0, 1fr); }
+.keys-table .live-row > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.keys-table .live-row > div:last-child { flex-direction: row; flex-wrap: wrap; gap: 4px; align-items: flex-start; }
 .cert-table small { color: var(--muted, #8da399); }
 @media (max-width: 900px) { .cert-table .live-row { grid-template-columns: 1fr; } }

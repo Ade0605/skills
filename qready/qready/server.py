@@ -1355,6 +1355,10 @@ def make_handler(ws: Workspace, port_ref: list[int], public_hosts: frozenset[str
                             src, [(x, ws.findings(ws.bundle_dir(x["id"]))) for x in ws.estate()], date.today()))
                     except ValueError as e:
                         raise ApiError(HTTPStatus.BAD_REQUEST, str(e)) from None
+                if method == "GET" and p == ["keys"]:
+                    from . import key_inventory
+                    return self._json(HTTPStatus.OK, key_inventory.build(
+                        [(x, ws.findings(ws.bundle_dir(x["id"]))) for x in ws.estate()]))
                 if method == "GET" and p == ["plan"]:
                     return self._json(HTTPStatus.OK, ws.estate_plan(parse_qs(url.query), ws.supply.view({}) if ws.supply else None))
                 if method == "GET" and p == ["deadlines"]:

@@ -57,7 +57,7 @@ from ..rules import (
     FIX_WEAK_HASH,
     _pem,
 )
-from . import iter_files, looks_like_test, rel_path, sha384_hex
+from . import iter_files, keyid, looks_like_test, rel_path, sha384_hex
 from .pki import FIX_CERT, _describe_key, _status
 
 MAX_BINARY_BYTES = 128 * 1024 * 1024
@@ -573,11 +573,11 @@ def _keys_and_certs(blob: Blob, digest: str, snippets: bool,
     """Findings for embedded certificates and keys, and the byte spans they occupy."""
     d, out, seen, spans = blob.data, [], set(), []
 
-    def add(rule_id, algorithm, primitive, status, params, fix, snippet, not_after=None):
+    def add(rule_id, algorithm, primitive, status, params, fix, snippet, not_after=None, key=None):
         out.append(Finding(rule_id=rule_id, module="binary", algorithm=algorithm, primitive=primitive,
                            quantum_status=status, params=params, path=blob.path, line=None, confidence="high",
                            fix_hint=fix, file_sha384=digest, snippet=snippet if snippets else None,
-                           in_tests=in_tests, not_after=not_after))
+                           in_tests=in_tests, not_after=not_after, key_id=keyid.of(key)))
 
     def cert(c: x509.Certificate, at: int, size: int):
         spans.append((at, at + size))
@@ -589,7 +589,7 @@ def _keys_and_certs(blob: Blob, digest: str, snippets: bool,
         subject = c.subject.rfc4514_string() or "(empty subject)"
         add("qr.bin.certificate", algorithm, primitive, _status(algorithm), params, FIX_CERT,
             f"certificate at offset 0x{at:x}: {subject}; expires {c.not_valid_after_utc.date().isoformat()}",
-            c.not_valid_after_utc.strftime("%Y-%m-%dT%H:%M:%SZ"))
+            c.not_valid_after_utc.strftime("%Y-%m-%dT%H:%M:%SZ"), c.public_key())
 
     for m in _PEM_CERT.finditer(d):
         try:
@@ -616,7 +616,7 @@ def _keys_and_certs(blob: Blob, digest: str, snippets: bool,
         seen.add(fp)
         algorithm, primitive, params = _describe_key(key)
         add("qr.bin.public-key", algorithm, "signature" if algorithm == "RSA" else primitive, _status(algorithm),
-            params, FIX_VERIFY_KEY, f"{how} public key at offset 0x{at:x} (sha256 {fp[:16]})")
+            params, FIX_VERIFY_KEY, f"{how} public key at offset 0x{at:x} (sha256 {fp[:16]})", key=key)
 
     for m in _PEM_PUB.finditer(d):
         try:
@@ -642,14 +642,15 @@ def _keys_and_certs(blob: Blob, digest: str, snippets: bool,
         kind = m.group(1).decode().strip()
         algorithm, primitive, params = {"RSA": ("RSA", "pke", None), "EC": ("ECC", "signature", None),
                                         "DSA": ("DSA", "signature", None)}.get(kind, ("unknown", "other", None))
+        public = None
         if kind in ("", "RSA", "EC", "DSA"):
             try:  # parsed in memory only to name the algorithm and size; the key itself is never kept
-                algorithm, primitive, params = _describe_key(
-                    serialization.load_pem_private_key(m.group(0), password=None).public_key())
+                public = serialization.load_pem_private_key(m.group(0), password=None).public_key()
+                algorithm, primitive, params = _describe_key(public)
             except (ValueError, TypeError, NotImplementedError, UnsupportedAlgorithm):
                 pass
         add("qr.bin.private-key", algorithm, primitive, _status(algorithm), params, FIX_FW_KEY,
-            f"{_pem(m.group(1).decode())} at offset 0x{m.start():x} (only the header is kept)")
+            f"{_pem(m.group(1).decode())} at offset 0x{m.start():x} (only the header is kept)", key=public)
         spans.append(m.span())
     return out, spans
 
