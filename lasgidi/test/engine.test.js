@@ -4272,3 +4272,28 @@ test('the advisor offers a mosquito net once, in the evening at home, and buying
   assert.ok(L.buyItem(s, 'net').ok);
   assert.ok(!L.advise(s).some(x => x.act && x.act.type === 'buyitem'), 'no tip once owned');
 });
+
+test('"Leave by HH:MM" is timed with the traffic at that hour, so leaving then arrives on time', () => {
+  let checked = 0;
+  for (let i = 0; i < 30 && checked < 5; i++) {
+    const s = L.newGame({ seed: 5000 + i * 71, origin: ['lapo', 'mid', 'nepo'][i % 3], goal: 'freestyle', name: 'A' }); while (s.pending.length) L.resolveChoice(s, 0);
+    for (let k = 0; k < 4000 && checked < 5; k++) {
+      if (s.pending.length) { L.resolveChoice(s, s.pending[0].id === 'scam' || s.pending[0].id === 'ponzi' ? 1 : 0); continue; }
+      const tips = L.advise(s), lb = tips.find(x => /Leave by (\d\d):(\d\d) \((\w[\w ]*),/.test(x.text));
+      if (lb) {
+        const [, hh, mm, modeName] = lb.text.match(/Leave by (\d\d):(\d\d) \(([^,]+),/), st = lb.text.match(/Shift at (\d\d):(\d\d)/);
+        const mode = Object.keys(L.DATA.MODES).find(m => L.DATA.MODES[m].name === modeName), job = L.DATA.CAREERS[s.job.id];
+        const t = L.deserialize(L.serialize(s)).state; // a copy we can move forward
+        while (L.hour(t) * 60 + (t.t % 60) < +hh * 60 + +mm) L._advance(t, 15);
+        const o = L.travelOptions(t, job.district).find(x => x.mode === mode);
+        assert.ok(o && !o.disabled, 'ride available at leave time');
+        assert.ok(+hh * 60 + +mm + o.mins <= +st[1] * 60 + +st[2] + 15, lb.text + ' but the ride then takes ' + o.mins + ' min');
+        checked++; L.wait(s, 120); continue;
+      }
+      const t = tips.find(x => x.act && x.act.type !== 'tab'); let r;
+      if (t && t.act.type === 'act') r = L.doAction(s, t.act.id); else if (t && t.act.type === 'apply') r = L.applyJob(s, t.act.id); else if (t && t.act.type === 'travel') r = L.travel(s, t.act.dest, t.act.mode); else if (t && t.act.type === 'buyitem') r = L.buyItem(s, t.act.id);
+      if (!r || r.ok === false) L.wait(s, 60);
+    }
+  }
+  assert.ok(checked >= 3, 'saw leave-by tips: ' + checked);
+});
