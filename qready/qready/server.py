@@ -268,7 +268,8 @@ class Workspace:
                 "key_id": m.get("collector", {}).get("key_id"), "findings": len(live), "bands": bands,
                 "vulnerable": sum(1 for f in live if f.quantum_status in ("broken", "unknown")),
                 "asset_profile": opts.get("asset_profile"), "verified": not evidence.verify_bundle(d),
-                "parent": m.get("parent"), "review": opts.get("review")}
+                "parent": m.get("parent"), "review": opts.get("review"),
+                "skipped": opts.get("skipped") or []}  # folders left out, and files and folders it could not read
 
     def list(self) -> list[dict]:
         gate = self.gate_scans()

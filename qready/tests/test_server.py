@@ -72,6 +72,8 @@ def test_console_and_health(srv):
 
 def test_scan_list_detail_files_and_verify(srv):
     s, tmp = srv
+    (tmp / "estate" / "app" / "vendor").mkdir()  # third-party code: left out, and listed as not scanned
+    (tmp / "estate" / "app" / "vendor" / "lib.py").write_text("import hashlib\nhashlib.md5(b'x')\n")
     st, made, _ = call(s, "POST", "/api/scans", {"path": "app", "asset": "Payments gateway", "impact": 5,
                                                  "secrecy_years": 25, "exposure": "external", "as_of": "2026-12-27"})
     assert st == 201, made
@@ -90,6 +92,9 @@ def test_scan_list_detail_files_and_verify(srv):
     assert sum(det["bands"].values()) == made["findings"]
     assert det["items"][0]["band"] == "Critical"  # sorted worst first
     assert all(i.get("snippet") is None for i in det["items"])  # the API keeps no code snippets
+    assert made["skipped"] == det["skipped"] == [
+        {"path": "vendor", "reason": "third-party code, covered by the dependency findings"}]
+    assert not any((i["path"] or "").startswith("vendor/") for i in det["items"])
     st, cb, _ = call(s, "GET", "/api/scans/payments-gateway-1/cbom")
     assert st == 200 and cb["bomFormat"] == "CycloneDX"
     st, pdf, r = call(s, "GET", "/api/scans/payments-gateway-1/report")
