@@ -1368,6 +1368,13 @@
   }
   // A round-ready head crop of an avatar, cached by look and outfit.
   var faceCache = {};
+  // You, walking (a trek's ride view). Drawing the 3D avatar and reading it back stalls the GPU, so do it once per look.
+  var walkerCache = { key: null, url: '' };
+  function walkerPic() {
+    var look = S.look || { skin: 2, hair: 0, shape: 1 }, outfit = S.outfit || {}, key = JSON.stringify([look, outfit, !!window.THREE]);
+    if (walkerCache.key !== key) { var wc = document.createElement('canvas'); window.LasgidiAvatar.draw(wc, look, outfit); walkerCache = { key: key, url: wc.toDataURL('image/png') }; }
+    return walkerCache.url;
+  }
   function faceCanvas(look, outfit) {
     if (!window.LasgidiAvatar) return null;
     var key = JSON.stringify([look, outfit || {}]);
@@ -4172,7 +4179,7 @@
     var h = L.hour(S), night = h < 6 || h >= 19, dusk = h >= 17 && h < 19;
     var ic = icon3d(MODE_ICONS[mode] || (air ? 't_heli' : 'car'), name).replace('width="32" height="32"', 'width="64" height="64"');
     var veh = ic || '<span class="rv-emoji">' + (MODE_EMOJI[mode] || (mode === 'flight' || mode === 'jet' ? '✈️' : '🚗')) + '</span>';
-    if (mode === 'trek' && window.LasgidiAvatar && S) { try { var wc = document.createElement('canvas'); window.LasgidiAvatar.draw(wc, S.look || { skin: 2, hair: 0, shape: 1 }, S.outfit || {}); veh = '<img class="rv-walker" alt="" src="' + wc.toDataURL('image/png') + '">'; } catch (e) {} } // on foot: you, walking
+    if (mode === 'trek' && window.LasgidiAvatar && S) { try { veh = '<img class="rv-walker" alt="" src="' + walkerPic() + '">'; } catch (e) {} } // on foot: you, walking
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, secs = reduce ? 2.5 : air ? 8 : 12; // every road and water journey plays out in full, about 12 seconds
     var fromName = cf !== ctt && D.CITIES[cf] ? D.CITIES[cf].name : D.DISTRICTS[from].name, toName = cf !== ctt && D.CITIES[ctt] ? D.CITIES[ctt].name : D.DISTRICTS[to].name;
     var el = document.createElement('div');
