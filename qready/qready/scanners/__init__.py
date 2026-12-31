@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 
 # Never product code: version control, caches, virtual environments.
@@ -37,14 +38,24 @@ def _skip_reason(folder: Path) -> str | None:
     return None
 
 
+UNREADABLE_FILE = "not readable by the scanning user"
+UNREADABLE_FOLDER = "folder not readable by the scanning user"
+
+
+def _readable(path: Path) -> bool:
+    return os.access(path, os.R_OK)
+
+
 def _walk(root: Path):
-    """Yield (path, None) for each file to scan and (folder, reason) for each folder skipped."""
+    """Yield (path, None) for each file to scan and (path, reason) for each folder skipped and each file or
+    folder the scanning user may not read: those are left out of the scan and listed, not a failed scan."""
     stack = [root]
     while stack:
         folder = stack.pop()
         try:
             entries = sorted(folder.iterdir())
         except OSError:
+            yield folder, UNREADABLE_FOLDER
             continue
         subdirs = []
         for entry in entries:
@@ -57,24 +68,26 @@ def _walk(root: Path):
                 else:
                     subdirs.append(entry)
             elif entry.is_file():
-                yield entry, None
+                yield entry, None if _readable(entry) else UNREADABLE_FILE
         stack.extend(reversed(subdirs))
 
 
 def iter_files(root: Path):
     """Yield files under root in a stable order, skipping tool, third-party and build folders."""
     if root.is_file():
-        yield root
+        if _readable(root):
+            yield root
         return
     files = [p for p, reason in _walk(root) if reason is None]
     yield from sorted(files)
 
 
 def skipped_folders(root: Path) -> list[dict]:
-    """The folders a scan of root leaves out, other than tool folders, with the reason for each."""
+    """The folders a scan of root leaves out, other than tool folders, and the files and folders it could not
+    read, with the reason for each."""
     if root.is_file():
-        return []
-    return [{"path": p.relative_to(root).as_posix(), "reason": reason}
+        return [] if _readable(root) else [{"path": root.name, "reason": UNREADABLE_FILE}]
+    return [{"path": p.relative_to(root).as_posix() if p != root else ".", "reason": reason}
             for p, reason in _walk(root) if reason and reason != "tool"]
 
 
