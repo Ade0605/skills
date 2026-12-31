@@ -9,10 +9,11 @@ signer name, signature), in the field order RFC 4034 sections 2.2, 3.2 and 5.3 g
 
 A DNSKEY's public key is decoded by its algorithm, as dnspython's dnssecalgs decode it: RSA (1, 5, 7, 8, 10) as an
 exponent length (one octet, or a zero then two octets), the exponent and the modulus; DSA (3, 6) as T, Q, P, G and
-Y; ECDSA (13, 14) as the point's x and y; Ed25519 (15) and Ed448 (16) as the raw key. Its key tag is RFC 4034
+Y; ECDSA (13, 14) as the point's x and y; Ed25519 (15), Ed448 (16) and ML-DSA-44 (18) as the raw key. Its key tag is RFC 4034
 appendix B's sum, which BIND writes in each key file's name. A DS or RRSIG names its key by owner, algorithm and key
 tag, and is linked to the DNSKEY the same scan finds. A BIND .private file is reported by its Algorithm line only:
-the key material is never read into a finding.
+the key material is never read into a finding. Algorithm and DS digest numbers, names and usage recommendations
+are IANA's registries (dated below); names in $ORIGIN, "@" and relative form are made absolute (RFC 1035 5.1).
 """
 
 from __future__ import annotations
@@ -28,18 +29,29 @@ from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, m
 from ..models import Finding
 from . import keyid
 
-# The DNSSEC signing algorithm numbers and names, as dnspython 2.9.2's dns.dnssectypes.Algorithm lists them.
-# Algorithm 18 is ML-DSA-44 as dnspython 2.9.2 implements it, following the Internet-Draft
-# draft-westerbaan-dnssec-mldsa (dns/dnssecalgs/mldsa.py): the DNSKEY holds the raw public key.
-ALGORITHMS = {1: "RSAMD5", 3: "DSA", 5: "RSASHA1", 6: "DSA-NSEC3-SHA1", 7: "RSASHA1-NSEC3-SHA1", 8: "RSASHA256",
-              10: "RSASHA512", 12: "ECC-GOST", 13: "ECDSAP256SHA256", 14: "ECDSAP384SHA384", 15: "ED25519",
-              16: "ED448", 18: "MLDSA44"}
-POST_QUANTUM = {18}
-DRAFT = {18: "draft-westerbaan-dnssec-mldsa"}
+# IANA's "DNS Security Algorithm Numbers" registry (www.iana.org/assignments/dns-sec-alg-numbers, updated
+# 2026-12-03): each algorithm's mnemonic and its "Use for DNSSEC Signing" recommendation.
+REGISTRY_DATE = "2026-12-03"
+ALGORITHMS = {1: "RSAMD5", 2: "DH", 3: "DSA", 5: "RSASHA1", 6: "DSA-NSEC3-SHA1", 7: "RSASHA1-NSEC3-SHA1",
+              8: "RSASHA256", 10: "RSASHA512", 12: "ECC-GOST", 13: "ECDSAP256SHA256", 14: "ECDSAP384SHA384",
+              15: "ED25519", 16: "ED448", 17: "SM2SM3", 18: "MLDSA44", 19: "MTLMLDSA44", 23: "ECC-GOST12"}
+SIGNING_USE = {1: "MUST NOT", 3: "MUST NOT", 5: "MUST NOT", 6: "MUST NOT", 7: "MUST NOT", 8: "RECOMMENDED",
+               10: "NOT RECOMMENDED", 12: "MUST NOT", 13: "RECOMMENDED", 14: "MAY", 15: "RECOMMENDED", 16: "MAY",
+               17: "MAY", 18: "MAY", 19: "MAY", 23: "MAY"}
+# 18 and 19 are registered from Internet-Drafts. Algorithm 18's key is the raw ML-DSA-44 public key, as dnspython
+# 2.9.2 reads it (dns/dnssecalgs/mldsa.py); 19's (ML-DSA-44 with Merkle Tree Ladder mode) is not decoded here.
+POST_QUANTUM = {18, 19}
+# What a key of each algorithm is, for those not decoded here.
+UNDECODED = {2: "Diffie-Hellman", 12: "GOST R 34.10-2001", 17: "SM2", 19: "MTL-ML-DSA-44", 23: "GOST R 34.10-2012"}
+DRAFT = {18: "draft-westerbaan-dnssec-mldsa-03", 19: "draft-kaizer-dnsop-ml-dsa-mtl-dnssec-05"}
+# Every other registered algorithm is RSA, DSA, Diffie-Hellman or elliptic-curve (ECDSA, EdDSA, GOST R 34.10, SM2).
 # The hash each algorithm signs with, from its name; the DS digest types as dns.dnssectypes.DSDigest lists them.
 SIG_HASH = {1: "MD5", 3: "SHA-1", 5: "SHA-1", 6: "SHA-1", 7: "SHA-1", 8: "SHA-256", 10: "SHA-512", 13: "SHA-256",
             14: "SHA-384"}
-DS_DIGESTS = {1: ("SHA-1", 20), 2: ("SHA-256", 32), 3: ("GOST R 34.11-94", 32), 4: ("SHA-384", 48)}
+# IANA's DS "Digest Algorithms" registry (www.iana.org/assignments/ds-rr-types, updated 2026-01-13): name, digest
+# length in bytes where it is checked, and "Use for DNSSEC Delegation".
+DS_DIGESTS = {1: ("SHA-1", 20, "MUST NOT"), 2: ("SHA-256", 32, "RECOMMENDED"), 3: ("GOST R 34.11-94", 32, "MUST NOT"),
+              4: ("SHA-384", 48, "MAY"), 5: ("GOST R 34.11-2012", None, "MAY"), 6: ("SM3", None, "MAY")}
 WEAK = {"MD5", "SHA-1"}
 RSA_ALGS = {1, 5, 7, 8, 10}
 KEY_TYPES = {"DNSKEY", "CDNSKEY"}
@@ -52,19 +64,19 @@ _BIND_KEY = re.compile(r"^K(.+)\+(\d{3})\+(\d{5})\.(key|private)$")
 _TTL = re.compile(r"^\d+[smhdwSMHDW]?(\d+[smhdwSMHDW])*$")
 _STAMP = re.compile(r"^\d{14}$")
 
-FIX = ("This DNSSEC key signs with RSA, DSA, ECDSA, EdDSA or GOST, which a quantum computer could forge. Plan the zone's "
+FIX = ("This DNSSEC key signs with RSA, DSA, ECDSA, EdDSA, GOST or SM2, which a quantum computer could forge. Plan the zone's "
        "algorithm rollover: keep the key inventory and the parent's DS records current so a later rollover to a "
        "post-quantum algorithm, once one is assigned and supported by resolvers, is a routine change.")
-FIX_PQ = ("This DNSSEC key uses ML-DSA-44 as algorithm 18, which follows an Internet-Draft "
-          "(draft-westerbaan-dnssec-mldsa) as dnspython 2.9.2 implements it. Check that the resolvers that must "
-          "validate the zone support it, and keep a classical key or a fallback until they do.")
-FIX_UNKNOWN = ("This DNSSEC record names an algorithm number dnspython 2.9.2 does not list. Find out what the zone "
-               "signs with before planning its migration.")
+FIX_PQ = ("This DNSSEC key uses a post-quantum algorithm that IANA registered from an Internet-Draft (ML-DSA-44, "
+          "algorithm 18, or MTL-ML-DSA-44, algorithm 19). Check that the resolvers that must validate the zone support "
+          "it, and keep a classical key or a fallback until they do.")
+FIX_UNKNOWN = ("This DNSSEC record names an algorithm number IANA's registry does not assign. Find out what the "
+               "zone signs with before planning its migration.")
 FIX_PRIVATE = ("A DNSSEC private key is stored in this tree. Keep signing keys in a key store or HSM, out of the "
                "source tree; if this one was shared, roll the zone's key over and remove it.")
-FIX_DIGEST = ("This DNSSEC record uses a SHA-1 or MD5 based algorithm or DS digest. BIND 9.18's dnssec-keygen warns "
-              "that RSASHA1 and NSEC3RSASHA1 are deprecated, and dnspython 2.9.2's default policy will not sign with "
-              "RSAMD5, DSA or DSA-NSEC3-SHA1 nor create a SHA-1 DS; move to a SHA-256 based algorithm and DS digest.")
+FIX_DIGEST = ("This DNSSEC record uses a SHA-1 or MD5 based algorithm or DS digest. IANA's registries say signing with "
+              "RSAMD5, DSA, RSASHA1 and their NSEC3 variants, and SHA-1 DS records for delegation, MUST NOT be used "
+              "(RFC 9905 deprecated RSASHA1 and RSASHA1-NSEC3-SHA1); move to a SHA-256 based algorithm and DS digest.")
 
 
 def is_candidate(path: Path) -> bool:
@@ -217,7 +229,7 @@ def read(text: str, origin: str | None = None) -> dict:
             digest = "".join(f[3:])
             dtype = int(f[2])
             ok = re.fullmatch(r"[0-9A-Fa-f]+", digest) is not None and \
-                (dtype not in DS_DIGESTS or len(digest) == 2 * DS_DIGESTS[dtype][1])
+                (DS_DIGESTS.get(dtype, (0, None))[1] is None or len(digest) == 2 * DS_DIGESTS[dtype][1])
             if ok:
                 ds.append({"line": line, "owner": owner, "type": rtype, "tag": int(f[0]), "alg": int(f[1]),
                            "digest": dtype})
@@ -235,8 +247,11 @@ def read(text: str, origin: str | None = None) -> dict:
 
 def _alg_text(alg: int) -> str:
     if alg not in ALGORITHMS:
-        return f"algorithm {alg} (not one dnspython 2.9.2 lists)"
-    return f"algorithm {alg} {ALGORITHMS[alg]}" + (f" ({DRAFT[alg]}, an Internet-Draft)" if alg in DRAFT else "")
+        return f"algorithm {alg} (not assigned in IANA's registry)"
+    text = f"algorithm {alg} {ALGORITHMS[alg]}" + (f" ({DRAFT[alg]}, an Internet-Draft)" if alg in DRAFT else "")
+    if SIGNING_USE.get(alg) in ("MUST NOT", "NOT RECOMMENDED"):
+        text += f" (IANA: signing {SIGNING_USE[alg]})"
+    return text
 
 
 def _fix(alg: int) -> str:
@@ -244,8 +259,8 @@ def _fix(alg: int) -> str:
 
 
 def _alg_status(alg: int) -> str:
-    """Every listed algorithm but ML-DSA is RSA, DSA or elliptic-curve (GOST R 34.10-2001 included), which Shor's
-    algorithm breaks; an algorithm not listed is unknown."""
+    """Every registered algorithm but the two ML-DSA ones is RSA, DSA, Diffie-Hellman or elliptic-curve, which Shor's
+    algorithm breaks; an algorithm not registered is unknown."""
     return "resistant" if alg in POST_QUANTUM else "broken" if alg in ALGORITHMS else "unknown"
 
 
@@ -300,7 +315,7 @@ def scan_file(path: Path, rel: str, raw: bytes, in_tests: bool, digest: str, as_
             algorithm, primitive, params = _describe(key)
             status, kid = _status(algorithm), keyid.of(key)
         else:
-            algorithm = "GOST R 34.10-2001" if k["alg"] == 12 else ALGORITHMS.get(k["alg"], f"DNSSEC algorithm {k['alg']}")
+            algorithm = UNDECODED.get(k["alg"]) or ALGORITHMS.get(k["alg"], f"DNSSEC algorithm {k['alg']}")
             primitive, params, kid = "signature", None, None
             status = _alg_status(k["alg"])
         text_ = (f"{k['type']} for {k['owner']}: {_role(k['flags'])} (flags {k['flags']}), {_alg_text(k['alg'])}, "
@@ -313,11 +328,12 @@ def scan_file(path: Path, rel: str, raw: bytes, in_tests: bool, digest: str, as_
             out.append(_weak(SIG_HASH[k["alg"]], k["line"], f"{k['type']} for {k['owner']} key tag {k['tag']} uses "
                              f"{ALGORITHMS[k['alg']]}", base))
     for d in found["ds"]:
-        dname, _ = DS_DIGESTS.get(d["digest"], (f"digest type {d['digest']}", 0))
+        dname, _, use = DS_DIGESTS.get(d["digest"], (f"digest type {d['digest']}", None, None))
         out.append(Finding(rule_id="qr.dnssec.ds", algorithm=ALGORITHMS.get(d["alg"], f"DNSSEC algorithm {d['alg']}"),
                            primitive="signature", quantum_status=_alg_status(d["alg"]), params=None, line=d["line"], fix_hint=_fix(d["alg"]),
                            snippet=f"{d['type']} for {d['owner']}: key tag {d['tag']}, {_alg_text(d['alg'])}, "
-                                   f"{dname} digest", **base))
+                                   f"{dname} digest" + (f" (IANA: delegation use {use})" if use == "MUST NOT" else ""),
+                           **base))
         if dname in WEAK:
             out.append(_weak(dname, d["line"], f"{d['type']} for {d['owner']} key tag {d['tag']} uses a {dname} digest",
                              base))

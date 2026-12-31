@@ -101,7 +101,7 @@ def test_private_key_file_reads_only_the_algorithm_line(tmp_path):
         ("Kalbion.example.+015+28406.private", "Ed25519", REF["bind/Kalbion.example.+015+28406.key"][0]["key_id"],
          "BIND DNSSEC private key for albion.example.: algorithm 15 ED25519, key tag 28406; only the Algorithm line is read"),
         ("Kgost.example.+012+28021.private", "ECC-GOST", None,
-         "BIND DNSSEC private key for gost.example.: algorithm 12 ECC-GOST, key tag 28021; only the Algorithm line is read"),
+         "BIND DNSSEC private key for gost.example.: algorithm 12 ECC-GOST (IANA: signing MUST NOT), key tag 28021; only the Algorithm line is read"),
         ("Kother.example.+013+00001.private", "ECDSAP256SHA256", None,
          "BIND DNSSEC private key for other.example.: algorithm 13 ECDSAP256SHA256, key tag 1; only the Algorithm line is read")]
     assert all("not in this repository" not in (f.snippet or "") for f in found)
@@ -153,7 +153,7 @@ def test_ml_dsa_44_zone_signed_with_dnspython():
     ref = REF["mldsa/pq.albion.example.zone.signed"][0]
     assert (key.algorithm, key.params, key.quantum_status, key.key_id) == ("ML-DSA", "44", "resistant", ref["key_id"])
     assert key.snippet == ("DNSKEY for pq.albion.example.: key-signing key (SEP) (flags 257), algorithm 18 MLDSA44 "
-                           "(draft-westerbaan-dnssec-mldsa, an Internet-Draft), key tag 25634")
+                           "(draft-westerbaan-dnssec-mldsa-03, an Internet-Draft), key tag 25634")
     assert key.fix_hint == dnssec.FIX_PQ
     sig = next(f for f in found if f.rule_id == "qr.dnssec.rrsig")
     assert (sig.quantum_status, sig.key_id) == ("resistant", ref["key_id"])
@@ -201,20 +201,49 @@ def test_unlisted_and_undecodable_algorithms(tmp_path):
     found = pki.scan(tmp_path)
     assert [(f.rule_id, f.algorithm, f.quantum_status, f.key_id, f.snippet) for f in found] == [
         ("qr.dnssec.dnskey", "GOST R 34.10-2001", "broken", None,
-         "DNSKEY for gost.example.: zone-signing key (flags 256), algorithm 12 ECC-GOST, key tag 28021"),
+         "DNSKEY for gost.example.: zone-signing key (flags 256), algorithm 12 ECC-GOST (IANA: signing MUST NOT), key tag 28021"),
         ("qr.dnssec.dnskey", "DNSSEC algorithm 200", "unknown", None,
-         "DNSKEY for next.example.: key-signing key (SEP) (flags 257), algorithm 200 (not one dnspython 2.9.2 lists), "
+         "DNSKEY for next.example.: key-signing key (SEP) (flags 257), algorithm 200 (not assigned in IANA's registry), "
          "key tag 1225"),
         ("qr.dnssec.dnskey", "ECDSAP256SHA256", "broken", None,
          "DNSKEY for unclosed.example.: zone-signing key (flags 256), algorithm 13 ECDSAP256SHA256, key tag "
          "1037"),  # the key tags are dnspython's key_id
         ("qr.dnssec.ds", "ECC-GOST", "broken", None,
-         "DS for gost.example.: key tag 28021, algorithm 12 ECC-GOST, SHA-256 digest"),
+         "DS for gost.example.: key tag 28021, algorithm 12 ECC-GOST (IANA: signing MUST NOT), SHA-256 digest"),
         ("qr.dnssec.ds", "DNSSEC algorithm 200", "unknown", None,
-         "DS for next.example.: key tag 1, algorithm 200 (not one dnspython 2.9.2 lists), digest type 9 digest"),
+         "DS for next.example.: key tag 1, algorithm 200 (not assigned in IANA's registry), digest type 9 digest"),
         ("qr.dnssec.rrsig", "DNSSEC algorithm 200", "unknown", None,
-         "1 RRSIG by next.example. key tag 1, algorithm 200 (not one dnspython 2.9.2 lists), expiring "
+         "1 RRSIG by next.example. key tag 1, algorithm 200 (not assigned in IANA's registry), expiring "
          "2027-01-01T00:00:00Z")]
     assert all(f.primitive == "signature" for f in found)
     assert [f.fix_hint for f in found] == [dnssec.FIX, dnssec.FIX_UNKNOWN, dnssec.FIX, dnssec.FIX, dnssec.FIX_UNKNOWN,
                                            dnssec.FIX_UNKNOWN]
+
+
+def test_iana_registry_algorithms_and_digests(tmp_path):
+    """IANA's registries (updated 2026-12-03 and 2026-01-13): SM2SM3 (17), MTL-ML-DSA-44 (19) and ECC-GOST12 (23),
+    DS digests 5 and 6, and the signing and delegation uses they mark MUST NOT."""
+    (tmp_path / "more.zone").write_text(
+        "sm2.example. IN DNSKEY 256 3 17 AAAA\n"
+        "mtl.example. IN DNSKEY 256 3 19 AAAA\n"
+        "gost12.example. IN DNSKEY 256 3 23 AAAA\n"
+        "gost12.example. IN DS 1 23 5 ABCDEF\n"
+        "sm2.example. IN DS 1 17 6 ABCDEF\n"
+        "old.example. IN DS 1 8 1 " + "AB" * 20 + "\n")
+    found = pki.scan(tmp_path)
+    assert [(f.rule_id, f.algorithm, f.quantum_status, f.snippet) for f in found if f.rule_id != "qr.dnssec.weak-digest"] == [
+        ("qr.dnssec.dnskey", "SM2", "broken", "DNSKEY for sm2.example.: zone-signing key (flags 256), algorithm 17 SM2SM3, "
+                                              "key tag 1041"),  # key tags: dnspython's key_id
+        ("qr.dnssec.dnskey", "MTL-ML-DSA-44", "resistant",
+         "DNSKEY for mtl.example.: zone-signing key (flags 256), algorithm 19 MTLMLDSA44 "
+         "(draft-kaizer-dnsop-ml-dsa-mtl-dnssec-05, an Internet-Draft), key tag 1043"),
+        ("qr.dnssec.dnskey", "GOST R 34.10-2012", "broken",
+         "DNSKEY for gost12.example.: zone-signing key (flags 256), algorithm 23 ECC-GOST12, key tag 1047"),
+        ("qr.dnssec.ds", "ECC-GOST12", "broken", "DS for gost12.example.: key tag 1, algorithm 23 ECC-GOST12, "
+                                                 "GOST R 34.11-2012 digest"),
+        ("qr.dnssec.ds", "SM2SM3", "broken", "DS for sm2.example.: key tag 1, algorithm 17 SM2SM3, SM3 digest"),
+        ("qr.dnssec.ds", "RSASHA256", "broken", "DS for old.example.: key tag 1, algorithm 8 RSASHA256, SHA-1 digest "
+                                                "(IANA: delegation use MUST NOT)")]
+    assert [f.fix_hint for f in found if f.rule_id == "qr.dnssec.dnskey"] == [dnssec.FIX, dnssec.FIX_PQ, dnssec.FIX]
+    assert [f.snippet for f in found if f.rule_id == "qr.dnssec.weak-digest"] == [
+        "DS for old.example. key tag 1 uses a SHA-1 digest"]
