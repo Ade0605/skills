@@ -22,8 +22,10 @@ KINDS = {
     "qr.sign.sigstore": "Sigstore signature",
     "qr.dnssec.dnskey": "DNSSEC key", "qr.dnssec.private-key": "DNSSEC private key file",
     "qr.dnssec.ds": "DNSSEC DS record", "qr.dnssec.rrsig": "DNSSEC signatures",
+    "qr.cfg.wireguard-peer": "WireGuard peer key", "qr.cfg.wireguard-private-key": "WireGuard private key in a config",
 }
-PRIVATE = {"qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key", "qr.pki.private-key", "qr.dnssec.private-key"}
+PRIVATE = {"qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key", "qr.pki.private-key", "qr.dnssec.private-key",
+           "qr.cfg.wireguard-private-key"}
 LIMITS = [
     "Keys are matched by their public key (SubjectPublicKeyInfo SHA-256), so a renewed certificate with the "
     "same key is the same key, and the same key in two formats is one key.",

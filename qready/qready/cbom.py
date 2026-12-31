@@ -90,9 +90,10 @@ KEY_FORMATS = {
     "qr.sign.sigstore": "Sigstore signature",
     "qr.dnssec.dnskey": "DNSKEY", "qr.dnssec.private-key": "BIND DNSSEC private key",
     "qr.dnssec.ds": "DNSSEC DS record", "qr.dnssec.rrsig": "DNSSEC RRSIG",
+    "qr.cfg.wireguard-peer": "WireGuard public key", "qr.cfg.wireguard-private-key": "WireGuard private key",
 }
 PRIVATE_KEY_RULES = ("qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key", "qr.pki.private-key",
-                     "qr.pki.keystore-key", "qr.dnssec.private-key")
+                     "qr.pki.keystore-key", "qr.dnssec.private-key", "qr.cfg.wireguard-private-key")
 
 
 def _keys(findings: list[Finding]) -> list[dict]:

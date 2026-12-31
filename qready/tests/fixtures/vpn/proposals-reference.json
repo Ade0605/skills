@@ -1,0 +1,913 @@
+{
+ "strongswan": "master b969ce45 (2026-12-11), swanctl --load-conns and --list-conns",
+ "default_ike_ke": [
+  "ECP_256",
+  "ECP_384",
+  "ECP_521",
+  "ECP_256_BP",
+  "ECP_384_BP",
+  "ECP_512_BP",
+  "CURVE_25519",
+  "CURVE_448",
+  "MODP_3072",
+  "MODP_4096",
+  "MODP_6144",
+  "MODP_8192",
+  "MODP_2048"
+ ],
+ "proposals": [
+  {
+   "proposal": "aes256-sha256-modp2048",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "MODP_2048"
+    ]
+   }
+  },
+  {
+   "proposal": "AES256-SHA256-MODP2048",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes256-sha256-KE1_mlkem768-x25519",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "CURVE_25519"
+    ],
+    "1": [
+     "ML_KEM_768"
+    ]
+   }
+  },
+  {
+   "proposal": "aes256-sha256-ke0_mlkem768",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes256-sha256-ke8_mlkem768",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes256-sha256-ke1_aes256",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes256-sha256-ke1_bogus",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes256-sha256",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes256gcm16-prfsha256-x25519-ke1_none",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "CURVE_25519"
+    ],
+    "1": [
+     "KE_NONE"
+    ]
+   }
+  },
+  {
+   "proposal": "aes256-sha256-modp2048-ke7_mlkem1024",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "MODP_2048"
+    ],
+    "7": [
+     "ML_KEM_1024"
+    ]
+   }
+  },
+  {
+   "proposal": "aes256 -sha256-x25519",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "CURVE_25519"
+    ]
+   }
+  },
+  {
+   "proposal": "aes256-sha256-ke1_x25519-ke1_mlkem512",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "sha256-chacha20poly1305-curve25519-ke3_ecp256",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "CURVE_25519"
+    ],
+    "3": [
+     "ECP_256"
+    ]
+   }
+  },
+  {
+   "proposal": "aes256-aes128gcm16-ke3_modp1536-modp768-modp3072",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "3des-aes256-ke3_modp4096-x448-modp6144-ke2_ecp224bp",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes256gcm16-chacha20poly1305-ke1_modp2048-ke1_modp1024",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes256-3des-ke3_mlkem512-ke3_curve25519-ke1_ecp521-ke1_ecp192",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "3des-aes128gcm16-ke2_gost512-ke2_modp2048s256-ke3_modp3072-ke1_modp8192-ke1_ecp384bp",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "chacha20poly1305-prfsha384-ecp256bp-ke2_ecp512bp-ke2_mlkem1024",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "ECP_256_BP"
+    ],
+    "2": [
+     "ECP_512_BP",
+     "ML_KEM_1024"
+    ]
+   }
+  },
+  {
+   "proposal": "prfsha384-aes128gcm16-ke2_modp1024-ke2_modp768",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "des-prfsha384-ke3_modpnone-ke3_mlkem512-ke2_modp8192-ke2_modp3072",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "prfsha384-aes256-ke2_ecp521",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "md5-aes256gcm16-curve448-modp2048s224-ke3_gost256",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "CURVE_448",
+     "MODP_2048_224"
+    ],
+    "3": [
+     "GOST3410_256"
+    ]
+   }
+  },
+  {
+   "proposal": "aes256gcm16-des-ke3_modp6144-ke1_ecp192-ke2_ecp384",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "3des-aes256-ke1_none-ke1_modp6144-ke3_curve25519-ke3_ecp256bp",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "chacha20poly1305-aes256-ke3_curve448-ke3_modp2048-ke1_curve448-ke1_modp768",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "3des-aes128gcm16-ke3_modp3072",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "sha256-aes256-modp2048",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "MODP_2048"
+    ]
+   }
+  },
+  {
+   "proposal": "sha256-aes256-ke1_modp6144-ke1_modp1024s160",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "sha256-aes256gcm16-mlkem512-mlkem768-ke3_ecp224bp-ke3_modp1536",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "ML_KEM_512",
+     "ML_KEM_768"
+    ],
+    "3": [
+     "ECP_224_BP",
+     "MODP_1536"
+    ]
+   }
+  },
+  {
+   "proposal": "chacha20poly1305-aes128gcm16-ke2_modp8192-ke2_modpnone-ke3_curve25519-ke1_modpnone",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes256gcm16-des-modp8192-ecp512bp-ke2_ecp384bp-ke1_ecp224",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "3des-md5-ke1_modpnone-ke1_modp2048s224-modp1024s160-ecp224-ke3_gost512-ke3_ecp512bp",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "MODP_1024_160",
+     "ECP_224"
+    ],
+    "1": [
+     "KE_NONE",
+     "MODP_2048_224"
+    ],
+    "3": [
+     "GOST3410_512",
+     "ECP_512_BP"
+    ]
+   }
+  },
+  {
+   "proposal": "sha256-aes128gcm16-mlkem768",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "ML_KEM_768"
+    ]
+   }
+  },
+  {
+   "proposal": "3des-sha256-ke3_mlkem768",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "sha256-aes128gcm16-ecp192-gost256-ke1_modp1536-ke1_curve448-ke3_curve448-ke3_modp1536",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "ECP_192",
+     "GOST3410_256"
+    ],
+    "1": [
+     "MODP_1536",
+     "CURVE_448"
+    ],
+    "3": [
+     "CURVE_448",
+     "MODP_1536"
+    ]
+   }
+  },
+  {
+   "proposal": "chacha20poly1305-aes256gcm16-mlkem512",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "chacha20poly1305-prfsha384-ke2_none-modp4096-ke3_ecp224-ke3_ecp256",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "MODP_4096"
+    ],
+    "2": [
+     "KE_NONE"
+    ],
+    "3": [
+     "ECP_224",
+     "ECP_256"
+    ]
+   }
+  },
+  {
+   "proposal": "aes256-des-ke2_ecp256bp",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "des-md5-mlkem512-x448",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "ML_KEM_512",
+     "CURVE_448"
+    ]
+   }
+  },
+  {
+   "proposal": "aes256gcm16-chacha20poly1305-ke1_ecp192-ke1_none-ke2_ecp192-mlkem768",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes128gcm16-aes256-ke3_ecp521-modp2048s224",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes256-aes128gcm16-ke3_gost512-ke2_ecp224-ke2_modp2048s224-mlkem768-ecp521",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes256gcm16-des-ke1_modp3072-ke1_curve448-ke3_ecp256bp-ke3_modp1024-gost256",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes128gcm16-3des-ke2_modp6144-ke2_modp1024s160-mlkem512-ke3_modp2048",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "md5-prfsha384-ke1_gost256",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes256gcm16-md5-ke3_ecp256bp-ke3_modp1536-modpnone-ecp384bp",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "ECP_384_BP"
+    ],
+    "3": [
+     "ECP_256_BP",
+     "MODP_1536"
+    ]
+   }
+  },
+  {
+   "proposal": "aes256gcm16-prfsha384-modp2048s256-modp1024-ke1_ecp384",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "MODP_2048_256",
+     "MODP_1024"
+    ],
+    "1": [
+     "ECP_384"
+    ]
+   }
+  },
+  {
+   "proposal": "aes128gcm16-aes256gcm16-ke2_modp2048s224-gost256",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "des-md5-ke3_modp1536-ke3_modp2048s224",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes256-chacha20poly1305-modp1536-ke1_modp1536-ke1_ecp384",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes128gcm16-des-ke3_ecp384bp",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes256gcm16-md5-ke1_modp3072-modp1024s160",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "MODP_1024_160"
+    ],
+    "1": [
+     "MODP_3072"
+    ]
+   }
+  },
+  {
+   "proposal": "aes256-chacha20poly1305-ke2_ecp256-ke2_modp2048s256",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "prfsha384-chacha20poly1305-ke2_modpnull-ke2_none-ecp224",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "ECP_224"
+    ],
+    "2": [
+     "MODP_NULL",
+     "KE_NONE"
+    ]
+   }
+  },
+  {
+   "proposal": "aes256gcm16-prfsha384-ke3_gost256",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "prfsha384-md5-ke2_ecp384bp-ke3_modp4096-ecp512bp-modp768",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "chacha20poly1305-aes256-ke2_modp8192-ke2_modp768",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes128gcm16-md5-ke2_modpnull-ke2_mlkem512-ke3_modp8192-gost512-none",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "GOST3410_512"
+    ],
+    "2": [
+     "MODP_NULL",
+     "ML_KEM_512"
+    ],
+    "3": [
+     "MODP_8192"
+    ]
+   }
+  },
+  {
+   "proposal": "des-sha256-ke2_ecp224bp-ecp512bp",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "ECP_512_BP"
+    ],
+    "2": [
+     "ECP_224_BP"
+    ]
+   }
+  },
+  {
+   "proposal": "chacha20poly1305-aes256-ke3_modp2048s224-ke3_ecp224-none",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes128gcm16-des-ke1_modpnull-ke1_curve448",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes256-des-ke1_x25519-mlkem1024-modp6144",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "des-chacha20poly1305-ke3_modpnone",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "3des-aes128gcm16-curve25519",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes128gcm16-md5-ecp521-ke2_modp1024s160-ke2_none",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "ECP_521"
+    ],
+    "2": [
+     "MODP_1024_160",
+     "KE_NONE"
+    ]
+   }
+  },
+  {
+   "proposal": "prfsha384-aes128gcm16-modp1024s160-modp1024-ke2_ecp521-ke2_ecp256-ke3_mlkem512",
+   "loaded": true,
+   "slots": {
+    "0": [
+     "MODP_1024_160",
+     "MODP_1024"
+    ],
+    "2": [
+     "ECP_521",
+     "ECP_256"
+    ],
+    "3": [
+     "ML_KEM_512"
+    ]
+   }
+  },
+  {
+   "proposal": "prfsha384-md5-ke3_modpnull-ke3_ecp224",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes128gcm16-chacha20poly1305-ke2_modp4096-ke2_none-ke3_modp768-ke3_mlkem1024",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "des-aes128gcm16-ke1_modp2048s256-ke1_mlkem512-ke2_mlkem512-ke2_modp3072-ke3_ecp224bp",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "aes128gcm16-prfsha384-ke2_modp1024-ke2_gost512",
+   "loaded": false,
+   "slots": null
+  },
+  {
+   "proposal": "des-md5-ke1_modp1536",
+   "loaded": false,
+   "slots": null
+  }
+ ],
+ "more_ike": [
+  {
+   "proposal": "aes256-sha256-ecp256-ecp256",
+   "loaded": true,
+   "proposals": [
+    {
+     "0": [
+      "ECP_256",
+      "ECP_256"
+     ]
+    }
+   ]
+  },
+  {
+   "proposal": "aes256-sha256-ecp256-ecp384-ecp256",
+   "loaded": true,
+   "proposals": [
+    {
+     "0": [
+      "ECP_256",
+      "ECP_384",
+      "ECP_256"
+     ]
+    }
+   ]
+  },
+  {
+   "proposal": "aes256-sha256-ke1_mlkem768-ke1_mlkem768-ecp256",
+   "loaded": true,
+   "proposals": [
+    {
+     "0": [
+      "ECP_256"
+     ],
+     "1": [
+      "ML_KEM_768",
+      "ML_KEM_768"
+     ]
+    }
+   ]
+  },
+  {
+   "proposal": "",
+   "loaded": true,
+   "proposals": [
+    {
+     "0": [
+      "ECP_256",
+      "ECP_384",
+      "ECP_521",
+      "ECP_256_BP",
+      "ECP_384_BP",
+      "ECP_512_BP",
+      "CURVE_25519",
+      "CURVE_448",
+      "MODP_3072",
+      "MODP_4096",
+      "MODP_6144",
+      "MODP_8192",
+      "MODP_2048"
+     ]
+    },
+    {
+     "0": [
+      "ECP_256",
+      "ECP_384",
+      "ECP_521",
+      "ECP_256_BP",
+      "ECP_384_BP",
+      "ECP_512_BP",
+      "CURVE_25519",
+      "CURVE_448",
+      "MODP_3072",
+      "MODP_4096",
+      "MODP_6144",
+      "MODP_8192",
+      "MODP_2048"
+     ]
+    }
+   ]
+  },
+  {
+   "proposal": "aes256-sha256-none-ke1_mlkem768",
+   "loaded": false,
+   "proposals": null
+  },
+  {
+   "proposal": "aes256-sha256-modpnone",
+   "loaded": false,
+   "proposals": null
+  },
+  {
+   "proposal": "aes256gcm16-aes256-prfsha256-ecp256",
+   "loaded": false,
+   "proposals": null
+  },
+  {
+   "proposal": "aes256gcm16-sha256-prfsha256-ecp256",
+   "loaded": true,
+   "proposals": [
+    {
+     "0": [
+      "ECP_256"
+     ]
+    }
+   ]
+  },
+  {
+   "proposal": "aes256gcm16-ecp256",
+   "loaded": false,
+   "proposals": null
+  },
+  {
+   "proposal": "aes256-prfsha256-ecp256",
+   "loaded": false,
+   "proposals": null
+  },
+  {
+   "proposal": "aes256-sha256-ecp256-esn",
+   "loaded": true,
+   "proposals": [
+    {
+     "0": [
+      "ECP_256"
+     ]
+    }
+   ]
+  },
+  {
+   "proposal": "aes256-sha256-ecp256-ke1_mlkem768-ke1_ecp384",
+   "loaded": true,
+   "proposals": [
+    {
+     "0": [
+      "ECP_256"
+     ],
+     "1": [
+      "ML_KEM_768",
+      "ECP_384"
+     ]
+    }
+   ]
+  },
+  {
+   "proposal": "aes256-sha256-ecp256 # note",
+   "loaded": true,
+   "proposals": [
+    {
+     "0": [
+      "ECP_256"
+     ]
+    }
+   ]
+  },
+  {
+   "proposal": "Aes256-sha256-ecp256",
+   "loaded": false,
+   "proposals": null
+  },
+  {
+   "proposal": "aes256-sha256-ecp256-KE1_mlkem768",
+   "loaded": true,
+   "proposals": [
+    {
+     "0": [
+      "ECP_256"
+     ],
+     "1": [
+      "ML_KEM_768"
+     ]
+    }
+   ]
+  },
+  {
+   "proposal": "aes256-sha256-ecp256-ke1_MLKEM768",
+   "loaded": false,
+   "proposals": null
+  },
+  {
+   "proposal": "aes256-sha256-ecp256-ke1-mlkem768",
+   "loaded": false,
+   "proposals": null
+  }
+ ],
+ "esp": [
+  {
+   "proposal": "aes256gcm16",
+   "loaded": true,
+   "proposals": [
+    {}
+   ]
+  },
+  {
+   "proposal": "aes256",
+   "loaded": true,
+   "proposals": [
+    {}
+   ]
+  },
+  {
+   "proposal": "aes256-sha256",
+   "loaded": true,
+   "proposals": [
+    {}
+   ]
+  },
+  {
+   "proposal": "aes256gcm16-aes256-sha256",
+   "loaded": false,
+   "proposals": null
+  },
+  {
+   "proposal": "sha256",
+   "loaded": false,
+   "proposals": null
+  },
+  {
+   "proposal": "aes256gcm16-modp2048-ke1_mlkem768",
+   "loaded": true,
+   "proposals": [
+    {
+     "0": [
+      "MODP_2048"
+     ],
+     "1": [
+      "ML_KEM_768"
+     ]
+    }
+   ]
+  },
+  {
+   "proposal": "aes256-sha256-prfsha256",
+   "loaded": true,
+   "proposals": [
+    {}
+   ]
+  },
+  {
+   "proposal": "3des-md5",
+   "loaded": true,
+   "proposals": [
+    {}
+   ]
+  },
+  {
+   "proposal": "blowfish-sha256",
+   "loaded": true,
+   "proposals": [
+    {}
+   ]
+  },
+  {
+   "proposal": "des-md5-modp1024",
+   "loaded": true,
+   "proposals": [
+    {
+     "0": [
+      "MODP_1024"
+     ]
+    }
+   ]
+  },
+  {
+   "proposal": "null-sha256",
+   "loaded": true,
+   "proposals": [
+    {}
+   ]
+  },
+  {
+   "proposal": "aes256gcm16-none",
+   "loaded": true,
+   "proposals": [
+    {
+     "0": [
+      "KE_NONE"
+     ]
+    }
+   ]
+  },
+  {
+   "proposal": "aes128gmac",
+   "loaded": true,
+   "proposals": [
+    {}
+   ]
+  },
+  {
+   "proposal": "aes256-sha256-esn",
+   "loaded": true,
+   "proposals": [
+    {}
+   ]
+  }
+ ],
+ "ah": [
+  {
+   "proposal": "sha256",
+   "loaded": true,
+   "proposals": [
+    {}
+   ]
+  },
+  {
+   "proposal": "md5",
+   "loaded": true,
+   "proposals": [
+    {}
+   ]
+  },
+  {
+   "proposal": "aes128gmac",
+   "loaded": true,
+   "proposals": [
+    {}
+   ]
+  },
+  {
+   "proposal": "aes256",
+   "loaded": false,
+   "proposals": null
+  },
+  {
+   "proposal": "sha256-modp2048",
+   "loaded": true,
+   "proposals": [
+    {
+     "0": [
+      "MODP_2048"
+     ]
+    }
+   ]
+  },
+  {
+   "proposal": "aes256-sha256",
+   "loaded": true,
+   "proposals": [
+    {}
+   ]
+  },
+  {
+   "proposal": "aes256gcm16",
+   "loaded": false,
+   "proposals": null
+  },
+  {
+   "proposal": "sha256-esn",
+   "loaded": true,
+   "proposals": [
+    {}
+   ]
+  }
+ ]
+}
