@@ -96,7 +96,7 @@
       g.fillStyle = '#94a3b8'; g.font = '600 12px system-ui'; g.fillText('♥ ' + s.lives + (s.held ? '   tap to launch' : ''), 8, H - 6);
     }
     var mv = function (e) { var r = cv.c.getBoundingClientRect(), x = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) / cv.k; st.px = Math.max(34, Math.min(W - 34, x)); };
-    cv.c.addEventListener('pointermove', mv); cv.c.addEventListener('touchmove', function (e) { mv(e); e.preventDefault(); }, { passive: false });
+    cv.c.addEventListener('pointermove', mv); cv.c.addEventListener('pointerdown', mv); cv.c.addEventListener('touchmove', function (e) { mv(e); e.preventDefault(); }, { passive: false }); // a touch jumps there, a slide follows
     cv.c.addEventListener('click', function () { st.held = false; });
     var key = function (e) { if (e.key === 'ArrowLeft') st.px = Math.max(34, st.px - 24); else if (e.key === 'ArrowRight') st.px = Math.min(W - 34, st.px + 24); else if (e.key === ' ') st.held = false; };
     document.addEventListener('keydown', key); start();
@@ -127,7 +127,7 @@
       g.fillStyle = '#94a3b8'; g.font = '600 12px system-ui'; g.fillText('♥ ' + s.lives + '   wave ' + s.wave, 8, H - 8);
     }
     var mv = function (e) { var r = cv.c.getBoundingClientRect(), x = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) / cv.k; st.x = Math.max(16, Math.min(W - 16, x)); };
-    cv.c.addEventListener('pointermove', mv); cv.c.addEventListener('touchmove', function (e) { mv(e); e.preventDefault(); }, { passive: false });
+    cv.c.addEventListener('pointermove', mv); cv.c.addEventListener('pointerdown', mv); cv.c.addEventListener('touchmove', function (e) { mv(e); e.preventDefault(); }, { passive: false }); // a touch jumps there, a slide follows
     var key = function (e) { if (e.key === 'ArrowLeft') st.x = Math.max(16, st.x - 20); else if (e.key === 'ArrowRight') st.x = Math.min(W - 16, st.x + 20); };
     document.addEventListener('keydown', key); start();
     return function () { cancelAnimationFrame(raf); document.removeEventListener('keydown', key); };
