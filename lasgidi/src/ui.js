@@ -4962,7 +4962,7 @@
     return { kind: 'life', label: 'My Lagos life', icon: '🌆', title: S.name + ' in ' + D.CITIES[L.cityOf(S)].name, big: bareN(w), sub: 'net worth', lines: lines,
       caption: 'My life in Lasgidi: ' + bareN(w) + ' net worth' + (job ? ', ' + job.titles[S.job.level] : '') + ', living in ' + D.DISTRICTS[home.district].name + ' 🌆' };
   }
-  // Leaving mid-game: the artifact frame blocks window.confirm, so a button asks twice instead.
+  // Leaving mid-game, resigning, breaking up: the artifact frame blocks window.confirm, so a button asks twice instead.
   function tapTwice(btn, label) {
     if (btn.getAttribute('data-armed') && Date.now() - +btn.getAttribute('data-armed') < 4000) return true;
     btn.setAttribute('data-armed', Date.now()); var was = btn.textContent; btn.textContent = label || 'Tap again to leave';
@@ -7394,7 +7394,7 @@
     if (ds.adsboard) { var bq = D.BILLBOARDS.filter(function (x) { return L.districtCity(x.district) === L.cityOf(S); })[0] || D.BILLBOARDS[0]; ui.tab = 'map'; ui.app = null; clearPicks(); ui.board = bq.id; render(); return; }
     if (ds.adopt) { run(function () { return L.adoptBaby(S); }); return; }
     if (ds.bae) { var lb = myLinks(); if (lb.bae.indexOf(ds.bae) < 0 && lb.bae.length < 4) lb.bae.push(ds.bae); setLinks(lb); ui.toasts.push({ msg: theirLinks(ds.bae).bae.indexOf(online.me) >= 0 ? '💞 You and ' + nameOf(ds.bae) + ' are now baes!' : '💘 Asked ' + nameOf(ds.bae) + '. They have to say yes.', ok: true }); render(); return; }
-    if (ds.unbae) { var lu = myLinks(); lu.bae = lu.bae.filter(function (x) { return x !== ds.unbae; }); setLinks(lu); render(); return; }
+    if (ds.unbae) { if (!tapTwice(t, 'Tap again to break up')) return; var lu = myLinks(); lu.bae = lu.bae.filter(function (x) { return x !== ds.unbae; }); setLinks(lu); render(); return; }
     if (ds.relok) { var lr = myLinks(), sel = document.getElementById('rel-' + ds.relok); lr.fam[ds.relok] = sel && REL[sel.value] ? sel.value : 'cousin'; setLinks(lr); ui.toasts.push({ msg: theirLinks(ds.relok).fam[online.me] ? '👪 ' + nameOf(ds.relok) + ' is now family!' : '👪 Asked ' + nameOf(ds.relok) + ' to add you as family.', ok: true }); render(); return; }
     if (ds.spacetab) { ui.spaceTab = ds.spacetab; render(); return; }
     if (ds.spaceform != null && t.hasAttribute('data-spaceform')) { ui.spaceForm = ds.spaceform === '1'; ui.spaceWhy = ''; render(); return; }
@@ -7555,7 +7555,7 @@
       run(function () { var r = L.interviewJob(S, ivc, picks[0], picks[1], picks[2]); if (r.ok) ui.interview = null; return r; });
       return;
     }
-    if (ds.quit) { run(function () { return L.quitJob(S); }); return; }
+    if (ds.quit) { if (!tapTwice(t, 'Tap again to resign')) return; run(function () { return L.quitJob(S); }); return; }
     if (ds.upb) { run(function () { return L.upgradeBusiness(S, +ds.upb); }); return; }
     if (ds.hmb) { run(function () { return L.hireManager(S, +ds.hmb); }); return; }
     if (ds.fmb) { run(function () { return L.fireManager(S, +ds.fmb); }); return; }
