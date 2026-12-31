@@ -5336,6 +5336,7 @@
     return '<div class="item act' + (a.isWork ? ' work' : '') + '"><span class="act-ic" aria-hidden="true">' + actIcon(a) + '</span><div><h3>' + esc(locText(a.label)) + '</h3><div class="meta">' + meta.join('') + '</div>' +
       (a.note ? '<div class="act-note">' + esc(a.note) + '</div>' : '') + (a.disabled ? '<div class="why">' + esc(locText(a.disabled)) + '</div>' : '') + '</div>' +
       (a.minigame ? '<button class="btn go" id="act-' + a.id + '" data-minigame="' + a.minigame + '"' + (a.disabled ? ' disabled' : '') + '>▶ Play</button></div>'
+        : a.isWork && ui.shiftLive ? '<button class="btn" id="act-' + a.id + '" disabled>On shift</button></div>' // the live shift panel is running: no dead "Clock in"
         : '<button class="btn' + (a.isWork ? ' go' : '') + '" id="act-' + a.id + '" data-act="' + a.id + '"' + (a.disabled ? ' disabled' : '') + '>' + (a.isWork ? 'Clock in' : 'Do') + '</button></div>');
   }
 
