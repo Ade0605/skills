@@ -722,13 +722,16 @@
     if (!paid) { ui.toasts.push({ msg: 'You left early: no pay for this shift.', ok: false }); render(); return; }
     run(function () { var r = L.doAction(S, 'work_shift'); if (r && r.ok && r.shift) { r.shift.tasks = L0.done; r.shift.good = L0.good; ui.workCard = r.shift; } else if (r && r.ok) ui.workCard = { earned: 0, perf: 0, title: L0.title, org: L0.org, tasks: L0.done, good: L0.good }; return r; });
   }
+  // 'Leave now' throws the shift's pay away, and it sits beside Skip: the first tap arms it for 4 s, a second tap leaves.
+  function leaveArmed(L0) { return !!(L0 && L0.leaveAt && Date.now() - L0.leaveAt < 4000); }
+  function leaveLabel(L0) { return leaveArmed(L0) ? 'Tap again: leave, no pay' : 'Leave now · no pay'; }
   function shiftHud() {
     var L0 = ui.shiftLive; if (!L0) return '';
     var el = Date.now() - L0.start, pct = Math.min(100, Math.round(el / L0.dur * 100)), left = Math.max(0, Math.ceil((L0.dur - el) / 1000));
     return '<div class="shift-hud" id="shift-hud" role="region" aria-label="Live shift"><div class="sh-h"><b>' + esc(L0.title) + '</b><small>' + esc(L0.org) + '</small></div><span class="sh-bar"><i style="width:' + pct + '%"></i></span>' +
       '<div class="sh-row"><b>' + (left ? 'No pay yet · stay ' + left + 's' : 'Shift done!') + '</b></div><div class="sh-row"><span>⚡ ' + L0.perf + '%</span><span>⭐ ' + (L0.done ? L0.good + '/' + L0.done + ' went well' : 'First task soon') + '</span></div>' +
-      (L0.task ? '<div class="sh-task"><b>' + L0.task[0] + ' ' + esc(L0.task[1]) + '</b><button type="button" data-shtask="0">' + esc(L0.task[2]) + '<small>RISKY · ' + esc((D.SKILLS[L0.skill] || '').toUpperCase()) + '</small></button><button type="button" data-shtask="1">' + esc(L0.task[3]) + '<small>SAFE BET</small></button></div>' : '') +
-      '<div class="sh-acts"><button type="button" data-shskip="1">⏩ Skip to the end</button><button type="button" data-shleave="1">Leave now · no pay</button></div></div>';
+      '<div class="sh-acts"><button type="button" data-shskip="1">⏩ Skip to the end</button><button type="button" data-shleave="1"' + (leaveArmed(L0) ? ' class="sh-sure"' : '') + '>' + leaveLabel(L0) + '</button></div>' +
+      (L0.task ? '<div class="sh-task"><b>' + L0.task[0] + ' ' + esc(L0.task[1]) + '</b><button type="button" data-shtask="0">' + esc(L0.task[2]) + '<small>RISKY · ' + esc((D.SKILLS[L0.skill] || '').toUpperCase()) + '</small></button><button type="button" data-shtask="1">' + esc(L0.task[3]) + '<small>SAFE BET</small></button></div>' : '') + '</div>'; // the task sits below Skip and Leave, so its arrival never moves them under a thumb
   }
   // The live shift ticks every second: swap only the rows that changed (timer, bar, score), so the buttons under a thumb
   // or keyboard focus are never replaced mid-tap. A new task or the end of one changes the row count: then swap it whole.
@@ -736,7 +739,11 @@
     var h = document.getElementById('shift-hud'); if (!h) { render(); return; }
     var tmp = document.createElement('div'); tmp.innerHTML = shiftHud(); var n = tmp.firstChild;
     if (!n) { h.remove(); return; }
-    if (n.children.length !== h.children.length) { h.replaceWith(n); return; }
+    if (n.children.length !== h.children.length) {
+      // A task arrived or ended: the panel is rebuilt, so put keyboard focus back on the same button.
+      var fa = document.activeElement, fk = fa && h.contains(fa) ? ['data-shskip', 'data-shleave', 'data-shtask'].filter(function (k) { return fa.hasAttribute(k); })[0] : null;
+      h.replaceWith(n); if (fk) { var nf = n.querySelector('[' + fk + ']'); if (nf) nf.focus(); } return;
+    }
     for (var i = n.children.length - 1; i >= 0; i--) { var a = h.children[i], b = n.children[i]; if (a.outerHTML !== b.outerHTML) a.replaceWith(b); }
   }
   function talkBar() {
@@ -7455,7 +7462,7 @@
     if (ds.phoneclose) { ui.phoneSheet = false; render(); return; }
     if (ds.shtask != null && t.hasAttribute('data-shtask') && ui.shiftLive && ui.shiftLive.task) { var L1 = ui.shiftLive, risky = ds.shtask === '0', win = risky ? Math.random() < 0.35 + L.skillLevel(S, L1.skill) * 0.06 : true; L1.done++; if (win) L1.good++; L1.perf = Math.max(10, Math.min(99, L1.perf + (risky ? (win ? 12 : -8) : 3))); ui.toasts.push({ msg: risky ? (win ? '✅ It went well!' : '😬 That did not land.') : '👍 Safe choice.', ok: win }); L1.task = null; L1.next = Date.now() + 9000; renderShiftHud(); return; }
     if (ds.shskip) { if (ui.shiftLive) { ui.shiftLive.task = null; ui.shiftLive.start = Date.now() - ui.shiftLive.dur; endLiveShift(true); } return; }
-    if (ds.shleave) { endLiveShift(false); return; }
+    if (ds.shleave) { var L2 = ui.shiftLive; if (!L2) return; if (leaveArmed(L2)) { endLiveShift(false); return; } L2.leaveAt = Date.now(); t.textContent = leaveLabel(L2); t.className = 'sh-sure'; return; }
     if (ds.workok) { ui.workCard = null; render(); return; }
     if (ds.propclose) { ui.propCard = null; render(); return; }
     if (ds.stepout) { openStreet(); return; }

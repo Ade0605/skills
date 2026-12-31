@@ -2028,3 +2028,5 @@ html.strip-compact .strip .clock b { white-space: nowrap; font-size: 16px; }
   .onb-body .note, .onb-quick { font-size: 13px; line-height: 1.35; }
 }
 @media (max-height: 700px) and (max-width: 340px) { .intro .lede { font-size: 14px; } .intro h1 span { font-size: 14px; } }
+
+.shift-hud .sh-acts button.sh-sure { background: #b3261e; color: #fff; border-color: #b3261e; }
