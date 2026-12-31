@@ -92,6 +92,12 @@
         }).join('') + '</div></div>';
       if (view) view.frame(st, { n: N, per: PER });
     }
+    // A clock tick changes only the clock: the answer buttons stay the same elements, so a tap that lands on a tick counts.
+    function tickClock() {
+      var el = body.querySelector('.qz-time'); if (!el) { render(); return; }
+      var left = Math.max(0, Math.ceil(st.left)); el.textContent = '⏱ ' + left + 's'; el.classList.toggle('low', left <= 3);
+      if (view) view.frame(st, { n: N, per: PER });
+    }
     function fx(n, a) { if (opts && opts.sfx) { try { opts.sfx(n, a); } catch (e) {} } } // sound only; never touches the game
     function answer(k) {
       if (!st || st.over || st.chosen != null) return;
@@ -114,7 +120,7 @@
         st = { qs: pickQs(), i: 0, correct: 0, chosen: null, left: PER, over: false };
         fx('sting');
         render(); stopTimer();
-        timer = setInterval(function () { if (!wrap.isConnected) { stopTimer(); return; } if (st.chosen != null || st.over) return; st.left -= 0.25; if (st.left <= 0) { st.chosen = -1; fx('buzz'); if (TW === 'sudden') st.dead = true; render(); setTimeout(next, 700); } else if (Math.abs(st.left - Math.round(st.left)) < 0.01) render(); }, 250);
+        timer = setInterval(function () { if (!wrap.isConnected) { stopTimer(); return; } if (st.chosen != null || st.over) return; st.left -= 0.25; if (st.left <= 0) { st.chosen = -1; fx('buzz'); if (TW === 'sudden') st.dead = true; render(); setTimeout(next, 700); } else if (Math.abs(st.left - Math.round(st.left)) < 0.01) tickClock(); }, 250);
       },
       state: function () { return st; },
       stop: function () { stopTimer(); root.removeEventListener('keydown', onKey); if (view) view.dispose(); },
