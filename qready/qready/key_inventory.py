@@ -1,7 +1,7 @@
 """The estate's keys, one row per key, wherever and in whatever format each was found.
 
 Every key finding in the latest scan of each asset (X.509 certificates, SSH, JWK, OpenPGP, keys in
-firmware) is grouped by its key_id: the SHA-256 of the key's SubjectPublicKeyInfo (scanners/keyid.py).
+firmware, DNSSEC) is grouped by its key_id: the SHA-256 of the key's SubjectPublicKeyInfo (scanners/keyid.py).
 The same key in a certificate on one asset and an SSH file on another is therefore one row with two
 uses. A key used by more than one asset is shared: one compromise reaches all of them, and all of them
 have to move together when the key is replaced. A key whose private half was found in a file is exposed.
@@ -20,8 +20,10 @@ KINDS = {
     "qr.sign.authenticode": "Authenticode signature", "qr.sign.jar": "JAR signature",
     "qr.sign.apk": "APK signature", "qr.sign.openpgp": "OpenPGP signature", "qr.sign.rpm": "RPM signature",
     "qr.sign.sigstore": "Sigstore signature",
+    "qr.dnssec.dnskey": "DNSSEC key", "qr.dnssec.private-key": "DNSSEC private key file",
+    "qr.dnssec.ds": "DNSSEC DS record", "qr.dnssec.rrsig": "DNSSEC signatures",
 }
-PRIVATE = {"qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key", "qr.pki.private-key"}
+PRIVATE = {"qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key", "qr.pki.private-key", "qr.dnssec.private-key"}
 LIMITS = [
     "Keys are matched by their public key (SubjectPublicKeyInfo SHA-256), so a renewed certificate with the "
     "same key is the same key, and the same key in two formats is one key.",

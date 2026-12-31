@@ -1,0 +1,15 @@
+$TTL 3600
+@   IN SOA ns1.albion.example. hostmaster.albion.example. ( 2026123101 7200 3600 1209600 3600 )
+    IN NS  ns1.albion.example.
+ns1 IN A   192.0.2.53
+www IN A   192.0.2.80
+; This is a key-signing key, keyid 37290, for albion.example.
+; Created: 20261231191529 (Thu Dec 31 19:15:29 2026)
+; Publish: 20261231191529 (Thu Dec 31 19:15:29 2026)
+; Activate: 20261231191529 (Thu Dec 31 19:15:29 2026)
+albion.example. IN DNSKEY 257 3 13 Aluz8+QLXDmJ56IM6zn6uZqgUEfm/19bgVIZBC9dY3+nbDqDKB9p+0VM iPhTHbA/3ZiRUl+7xNvNCxc/ILNIfQ==
+; This is a zone-signing key, keyid 17892, for albion.example.
+; Created: 20261231191529 (Thu Dec 31 19:15:29 2026)
+; Publish: 20261231191529 (Thu Dec 31 19:15:29 2026)
+; Activate: 20261231191529 (Thu Dec 31 19:15:29 2026)
+albion.example. IN DNSKEY 256 3 13 PdUug0enLBPCAVsQHy1dVWS1sMpOT/nal7z8Fty1ztQXXygLPsdUxdj7 2AYQS41GkqgDHn2SD4symSJxtQjcpA==

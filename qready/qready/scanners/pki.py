@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa, x448, x25519
 
 from ..models import Finding
-from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex, der, embedded, jwk, keyid, keystore, openpgp, pgpsig, sigstore, sshkeys
+from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex, der, dnssec, embedded, jwk, keyid, keystore, openpgp, pgpsig, sigstore, sshkeys
 
 CERT_SUFFIXES = {".pem", ".crt", ".cer", ".der", ".cert"}
 FIX_CERT = "Plan a post-quantum certificate hierarchy (ML-DSA, with SLH-DSA for long-lived roots); issue hybrid or dual certificates during transition."
@@ -138,6 +138,14 @@ def scan(root: Path) -> list[Finding]:
                 rel = rel_path(root, path)
                 out += keystore.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
                 continue
+        if dnssec.is_candidate(path):  # DNSSEC keys, DS records and signatures in master files and BIND key files
+            raw = path.read_bytes()
+            if len(raw) <= MAX_FILE_BYTES:
+                rel = rel_path(root, path)
+                found = dnssec.scan_file(path, rel, raw, looks_like_test(rel), sha384_hex(raw))
+                if found:
+                    out += found
+                    continue
         if sigstore.is_candidate(path):  # Sigstore bundles, npm attestations, PEP 740 provenance
             raw = path.read_bytes()
             if len(raw) <= sigstore.MAX_JSON_BYTES:
@@ -205,4 +213,5 @@ def scan(root: Path) -> list[Finding]:
                 in_tests=looks_like_test(rel), not_after=cert.not_valid_after_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
             ))
     link_signatures(out)
+    dnssec.link(out)
     return out

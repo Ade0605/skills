@@ -1,0 +1,120 @@
+{
+ "bind/Kalbion.example.+005+64110.key": [
+  {
+   "algorithm": 5,
+   "flags": 256,
+   "key_id": "sha256:880eec060dd964c175a0c0708144f79a78acaed0ed1ef89156eb18cdb66e97e4",
+   "key_tag": 64110
+  }
+ ],
+ "bind/Kalbion.example.+007+04818.key": [
+  {
+   "algorithm": 7,
+   "flags": 256,
+   "key_id": "sha256:c400594f5588059d9ca6eeeb9a1a63395156909b0b72ab43c2bf18e5d2e89eb4",
+   "key_tag": 4818
+  }
+ ],
+ "bind/Kalbion.example.+008+06913.key": [
+  {
+   "algorithm": 8,
+   "flags": 256,
+   "key_id": "sha256:740e72db72b343452f9b930d441516be2d65fec26a1f945ab3cd91a42c4ee3f5",
+   "key_tag": 6913
+  }
+ ],
+ "bind/Kalbion.example.+010+19770.key": [
+  {
+   "algorithm": 10,
+   "flags": 256,
+   "key_id": "sha256:ed53a3169bd4d6c2ee80b095a29d4df2678bc910043f26bbf8d0e832e3df09cc",
+   "key_tag": 19770
+  }
+ ],
+ "bind/Kalbion.example.+013+17892.key": [
+  {
+   "algorithm": 13,
+   "flags": 256,
+   "key_id": "sha256:a115abe9b67166e875fcbd0e6d8e3b7f6825bfbbd25aff2b8776b449143b9c42",
+   "key_tag": 17892
+  }
+ ],
+ "bind/Kalbion.example.+013+37290.key": [
+  {
+   "algorithm": 13,
+   "flags": 257,
+   "key_id": "sha256:e3e0472bd82022004bfe49f8bb1f1e32a4377cb51256e1ade581bf9b9e92a662",
+   "key_tag": 37290
+  }
+ ],
+ "bind/Kalbion.example.+014+15709.key": [
+  {
+   "algorithm": 14,
+   "flags": 256,
+   "key_id": "sha256:175dc5b08befcfb4656aa673111462e92daa7c2544378005ce19ab6ffe677492",
+   "key_tag": 15709
+  }
+ ],
+ "bind/Kalbion.example.+015+28406.key": [
+  {
+   "algorithm": 15,
+   "flags": 256,
+   "key_id": "sha256:834b0c69513aef892f51622f0efb54b610b281fb69f5d621eadf83c81266bc43",
+   "key_tag": 28406
+  }
+ ],
+ "bind/Kalbion.example.+016+46894.key": [
+  {
+   "algorithm": 16,
+   "flags": 256,
+   "key_id": "sha256:7b86ae25635f545dc83065874edbd29b678da6df9f1c3194ce626dc30b3edb9a",
+   "key_tag": 46894
+  }
+ ],
+ "ldns/Kalbion.example.+001+34128.key": [
+  {
+   "algorithm": 1,
+   "flags": 256,
+   "key_id": "sha256:20de70f68674a5e39ca42f2b34996e2e3c02f111d9253996bcd56ccf01a79ea2",
+   "key_tag": 34128
+  }
+ ],
+ "ldns/Kalbion.example.+003+56778.key": [
+  {
+   "algorithm": 3,
+   "flags": 256,
+   "key_id": "sha256:54858862a13b7eab72c40a6c539447bb19aaa3e71f93d54cac994d2e28f64bf7",
+   "key_tag": 56778
+  }
+ ],
+ "ldns/Kalbion.example.+006+52727.key": [
+  {
+   "algorithm": 6,
+   "flags": 256,
+   "key_id": "sha256:151bfd67592dfb0a739611d414ccc63c256fd4f446d9200a2f06ac4dca88027f",
+   "key_tag": 52727
+  }
+ ],
+ "mldsa/pq.albion.example.zone.signed": [
+  {
+   "algorithm": 18,
+   "flags": 257,
+   "key_id": "sha256:8a3ccf2aee2157109c65ab3c85951bd56e7c4f7188b7b44a520e2dcf56c0eee3",
+   "key_tag": 25634
+  }
+ ],
+ "root/root.key": [
+  {
+   "algorithm": 8,
+   "flags": 257,
+   "key_id": "sha256:3686b955f45033e7218168b1358a9bc80814f6f68aa6e7475b56a9ddc614fb06",
+   "key_tag": 20326
+  },
+  {
+   "algorithm": 8,
+   "flags": 257,
+   "key_id": "sha256:1ca2ed8df1493cc27c369f2ef76f5eb1d3a3f74529a00858268fc97e39116919",
+   "key_tag": 38696
+  }
+ ]
+}

@@ -88,9 +88,11 @@ KEY_FORMATS = {
     "qr.sign.authenticode": "Authenticode signature", "qr.sign.jar": "JAR signature",
     "qr.sign.apk": "APK signature", "qr.sign.openpgp": "OpenPGP signature", "qr.sign.rpm": "RPM signature",
     "qr.sign.sigstore": "Sigstore signature",
+    "qr.dnssec.dnskey": "DNSKEY", "qr.dnssec.private-key": "BIND DNSSEC private key",
+    "qr.dnssec.ds": "DNSSEC DS record", "qr.dnssec.rrsig": "DNSSEC RRSIG",
 }
 PRIVATE_KEY_RULES = ("qr.bin.private-key", "qr.jwk.private-key", "qr.pgp.private-key", "qr.pki.private-key",
-                     "qr.pki.keystore-key")
+                     "qr.pki.keystore-key", "qr.dnssec.private-key")
 
 
 def _keys(findings: list[Finding]) -> list[dict]:

@@ -1,0 +1,70 @@
+; File written on Thu Dec 31 19:15:35 2026
+; dnssec_signzone version 9.18.39-0ubuntu0.24.04.9-Ubuntu
+albion.example.		3600	IN SOA	ns1.albion.example. hostmaster.albion.example. (
+					2026123101 ; serial
+					7200       ; refresh (2 hours)
+					3600       ; retry (1 hour)
+					1209600    ; expire (2 weeks)
+					3600       ; minimum (1 hour)
+					)
+			3600	RRSIG	SOA 13 2 3600 (
+					20270130000000 20261231000000 17892 albion.example.
+					Fpej96OpxvLR/k0T2trelQxEL052CmJGGrxX
+					/ZN7fGtz9Ziv0HcA+oy5KWrBGyAisqlLvkYC
+					ZmC9c68yIeQGnQ== )
+			3600	NS	ns1.albion.example.
+			3600	RRSIG	NS 13 2 3600 (
+					20270130000000 20261231000000 17892 albion.example.
+					aUyQaoYqsO9pFdXzu8kvHxOuE3Mf0HCBfc9j
+					1GJdQx7pa9lu/aXbUxB9GZQpy0RF+hwx4T/7
+					XZRgREdvdh3aOw== )
+			3600	NSEC	ns1.albion.example. NS SOA RRSIG NSEC DNSKEY
+			3600	RRSIG	NSEC 13 2 3600 (
+					20270130000000 20261231000000 17892 albion.example.
+					eU2tCLDGdEqH67gVMu4Ui73uhV3bSFIEWCv+
+					eZaLBD6gOhk7ZT4tI/BYt76StByL0FzuwPIj
+					WBfxBUdBQeTdxg== )
+			3600	DNSKEY	256 3 13 (
+					PdUug0enLBPCAVsQHy1dVWS1sMpOT/nal7z8
+					Fty1ztQXXygLPsdUxdj72AYQS41GkqgDHn2S
+					D4symSJxtQjcpA==
+					) ; ZSK; alg = ECDSAP256SHA256 ; key id = 17892
+			3600	DNSKEY	257 3 13 (
+					Aluz8+QLXDmJ56IM6zn6uZqgUEfm/19bgVIZ
+					BC9dY3+nbDqDKB9p+0VMiPhTHbA/3ZiRUl+7
+					xNvNCxc/ILNIfQ==
+					) ; KSK; alg = ECDSAP256SHA256 ; key id = 37290
+			3600	RRSIG	DNSKEY 13 2 3600 (
+					20270130000000 20261231000000 17892 albion.example.
+					ZaRwE9Or34EVHbjOUQYS5zr0hOxDLTrbLYwH
+					p/ATpXHsnCyZDMpykAtzMuxf4D2jj9NC4uBq
+					Rw4VikSQT/Pubg== )
+			3600	RRSIG	DNSKEY 13 2 3600 (
+					20270130000000 20261231000000 37290 albion.example.
+					3AJGM/ePv7H87J27QgP8MXumrr5ymo3ZjK+L
+					eBkZ4NxY/Iso/nvrk9/B61mLR9fsYrm7Dqet
+					TWtnPXGLxoKL0w== )
+ns1.albion.example.	3600	IN A	192.0.2.53
+			3600	RRSIG	A 13 3 3600 (
+					20270130000000 20261231000000 17892 albion.example.
+					rhwJNtNmfxDf/HHaC6KpglH7fSufezoyuK6W
+					hIAgUh72DkzI9MuSmwFFFGFVVg0hzENtOjlU
+					fTHrWZJRzzcU5w== )
+			3600	NSEC	www.albion.example. A RRSIG NSEC
+			3600	RRSIG	NSEC 13 3 3600 (
+					20270130000000 20261231000000 17892 albion.example.
+					GFlEAlAg1J4wJiQAp740m2IexRYxFFRyG6ae
+					gYTuKz5ImTsxOKmdMvjkwZhrNfklE+dmYJw5
+					3d0cH5wiEuimxg== )
+www.albion.example.	3600	IN A	192.0.2.80
+			3600	RRSIG	A 13 3 3600 (
+					20270130000000 20261231000000 17892 albion.example.
+					PjMHvO/Z6okQVp/BDm2dKlZCsdkbW3KJJihg
+					d8aZzxC3TWxgl9YYW1t3qXZxyP4v2/+/Mcio
+					WVQgStx1DVqxDg== )
+			3600	NSEC	albion.example. A RRSIG NSEC
+			3600	RRSIG	NSEC 13 3 3600 (
+					20270130000000 20261231000000 17892 albion.example.
+					hBXo2uVCNkuJkNybkq+HYWkADL3IbAi5EvxS
+					50LwLV58Xfjv+lVS4wKhUPT2KF/rn+LOdFla
+					+Yx+PlMxeMTOug== )
