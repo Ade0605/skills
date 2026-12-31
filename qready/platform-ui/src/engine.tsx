@@ -49,7 +49,7 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
 const num = (n: number) => n.toLocaleString('en-GB')
 
 /* ---------------- Q-Scan ---------------- */
-type ScanSummary = { id: string; asset: string; as_of: string; bundle_id: string; key_id: string; findings: number; vulnerable: number; verified: boolean; bands: Record<'Critical' | 'High' | 'Medium' | 'Low', number> }
+type ScanSummary = { id: string; asset: string; as_of: string; bundle_id: string; key_id: string; findings: number; vulnerable: number; verified: boolean; bands: Record<'Critical' | 'High' | 'Medium' | 'Low', number>; skipped?: { path: string; reason: string }[] }
 type ScanItem = { id: string; label: string; band: string; path: string | null; line: number | null; confidence: string; dismissed: boolean; scores: { central: number } }
 type ScanDetail = ScanSummary & { items: ScanItem[] }
 
@@ -85,6 +85,7 @@ export function LiveScan({ health }: { health: Health }) {
         {rows.map((r) => <div className="live-row" role="row" key={r.id}><span><Badge tone={tone(r.band)}>{r.band}</Badge></span><strong>{r.label}</strong><code>{r.path}{r.line ? `:${r.line}` : ''}</code><span className="mono">{r.scores.central.toFixed(2)}</span></div>)}
       </div>
       {detail.findings > rows.length && <p className="panel-note">Showing {rows.length} of {detail.findings}; the report and CBOM hold all of them.</p>}
+      {detail.skipped && detail.skipped.length > 0 && <p className="panel-note" data-testid="not-scanned"><strong>Not scanned:</strong> {detail.skipped.slice(0, 8).map((s, i) => <span key={s.path}>{i > 0 && '; '}<code>{s.path}</code> ({s.reason})</span>)}{detail.skipped.length > 8 && `; and ${detail.skipped.length - 8} more, listed in the signed manifest`}. Findings inside these are not in this scan.</p>}
     </>}
   </Panel>
 }
