@@ -27,7 +27,11 @@
   }
   function pad(body, fn) {
     var p = el('div', 'arc-pad', '<button type="button" data-d="u" aria-label="Up">▲</button><button type="button" data-d="l" aria-label="Left">◀</button><button type="button" data-d="d" aria-label="Down">▼</button><button type="button" data-d="r" aria-label="Right">▶</button>');
-    p.addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (b) fn(b.getAttribute('data-d')); }); body.appendChild(p);
+    // Turn the moment a finger lands (click waits for the lift, which feels late in Snake); a keyboard Enter or Space still
+    // arrives as a click with detail 0, and the click that follows a touch is not counted twice.
+    var touched = 0;
+    p.addEventListener('pointerdown', function (e) { var b = e.target.closest('[data-d]'); if (!b || e.button > 0) return; touched = Date.now(); fn(b.getAttribute('data-d')); });
+    p.addEventListener('click', function (e) { var b = e.target.closest('[data-d]'); if (!b) return; if (e.detail !== 0 && Date.now() - touched < 1000) return; fn(b.getAttribute('data-d')); }); body.appendChild(p);
   }
 
   /* ---------------- Snake ---------------- */
