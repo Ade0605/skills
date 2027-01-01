@@ -1,0 +1,2875 @@
+{
+ "about": "Real TLS handshakes against PostgreSQL 17.12, 18.7 and 19.0 built with OpenSSL 3.5.10. See SOURCE.md.",
+ "base": "listen_addresses = '127.0.0.1'\nport = 15432\nunix_socket_directories = '/var/run/postgresql-lab'\nssl = on\nssl_cert_file = '/etc/postgresql-lab/{cert}.crt'\nssl_key_file = '/etc/postgresql-lab/{cert}.key'\n",
+ "clients": {
+  "starttls/default": "openssl s_client -starttls postgres",
+  "starttls/classical": "openssl s_client -starttls postgres -groups X25519:P-256",
+  "starttls/tls12": "openssl s_client -starttls postgres -tls1_2",
+  "direct/default": "openssl s_client -alpn postgresql (direct TLS, PostgreSQL 17 and later)"
+ },
+ "cases": [
+  {
+   "name": "default",
+   "conf": "",
+   "17.12": {
+    "handshakes": {
+     "starttls/default": [
+      "prime256v1",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "prime256v1",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "prime256v1",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "prime256v1",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "default-rsa",
+   "conf": "",
+   "cert": "rsa",
+   "17.12": {
+    "handshakes": {
+     "starttls/default": [
+      "prime256v1",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "prime256v1",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "prime256v1",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "prime256v1",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ecdh-p256",
+   "conf": "ssl_ecdh_curve = 'prime256v1'\n",
+   "17.12": {
+    "handshakes": {
+     "starttls/default": [
+      "prime256v1",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "prime256v1",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "prime256v1",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "prime256v1",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "prime256v1",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "prime256v1",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "prime256v1",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "prime256v1",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "prime256v1",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "prime256v1",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "prime256v1",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "prime256v1",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ecdh-p384",
+   "conf": "ssl_ecdh_curve = 'secp384r1'\n",
+   "17.12": {
+    "handshakes": {
+     "starttls/default": [
+      "secp384r1",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": [
+      "secp384r1",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "secp384r1",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "secp384r1",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": [
+      "secp384r1",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "secp384r1",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "secp384r1",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": [
+      "secp384r1",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "secp384r1",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ecdh-x25519",
+   "conf": "ssl_ecdh_curve = 'X25519'\n",
+   "17.12": {
+    "start_error": [
+     "ECDH: could not create key"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ecdh-hybrid",
+   "conf": "ssl_ecdh_curve = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "ECDH: unrecognized curve name: X25519MLKEM768"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ecdh-hybrid-list",
+   "conf": "ssl_ecdh_curve = 'X25519MLKEM768:X25519'\n",
+   "17.12": {
+    "start_error": [
+     "ECDH: unrecognized curve name: X25519MLKEM768:X25519"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "groups-hybrid",
+   "conf": "ssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "groups-fallback",
+   "conf": "ssl_groups = 'X25519MLKEM768:X25519'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "groups-unquoted",
+   "conf": "ssl_groups = X25519MLKEM768:X25519\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "groups-no-equals",
+   "conf": "ssl_groups 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "groups-upper-name",
+   "conf": "SSL_GROUPS = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"SSL_GROUPS\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "groups-comment",
+   "conf": "ssl_groups = 'X25519MLKEM768' # hybrid only\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "groups-unknown",
+   "conf": "ssl_groups = 'foo:X25519'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "start_error": [
+     "could not set group names specified in ssl_groups: No valid groups found"
+    ]
+   },
+   "19.0": {
+    "start_error": [
+     "could not set group names specified in ssl_groups: No valid groups found"
+    ]
+   }
+  },
+  {
+   "name": "groups-qmark",
+   "conf": "ssl_groups = '?foo:X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "groups-qmark-unquoted",
+   "conf": "ssl_groups = ?X25519MLKEM768\n",
+   "17.12": {
+    "start_error": [
+     "syntax error in file \"postgresql.conf\" line 7, near token \"?\"",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "start_error": [
+     "syntax error in file \"postgresql.conf\" line 7, near token \"?\"",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "19.0": {
+    "start_error": [
+     "syntax error in file \"postgresql.conf\" line 7, near token \"?\"",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   }
+  },
+  {
+   "name": "groups-default-kw",
+   "conf": "ssl_groups = 'DEFAULT'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "groups-default-minus",
+   "conf": "ssl_groups = 'DEFAULT:-X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "groups-empty",
+   "conf": "ssl_groups = ''\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   }
+  },
+  {
+   "name": "groups-space",
+   "conf": "ssl_groups = 'X25519MLKEM768 X25519'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "start_error": [
+     "could not set group names specified in ssl_groups: No valid groups found"
+    ]
+   },
+   "19.0": {
+    "start_error": [
+     "could not set group names specified in ssl_groups: No valid groups found"
+    ]
+   }
+  },
+  {
+   "name": "groups-tuples",
+   "conf": "ssl_groups = 'X25519MLKEM768/X25519'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "groups-mlkem-pure",
+   "conf": "ssl_groups = 'MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   }
+  },
+  {
+   "name": "rsa-hybrid-only",
+   "conf": "ssl_groups = 'X25519MLKEM768'\n",
+   "cert": "rsa",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": [
+      "DH",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": [
+      "DH",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "rsa-hybrid-only-min13",
+   "conf": "ssl_groups = 'X25519MLKEM768'\nssl_min_protocol_version = 'TLSv1.3'\n",
+   "cert": "rsa",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "rsa-hybrid-only-nodhe",
+   "conf": "ssl_groups = 'X25519MLKEM768'\nssl_ciphers = 'ECDHE+AESGCM'\n",
+   "cert": "rsa",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "rsa-hybrid-only-dhe-only",
+   "conf": "ssl_groups = 'X25519MLKEM768'\nssl_ciphers = 'DHE+AESGCM'\n",
+   "cert": "rsa",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": [
+      "DH",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": [
+      "DH",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "rsa-hybrid-only-krsa-only",
+   "conf": "ssl_groups = 'X25519MLKEM768'\nssl_ciphers = 'kRSA+AESGCM'\n",
+   "cert": "rsa",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": [
+      "?",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": [
+      "?",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "max12",
+   "conf": "ssl_groups = 'X25519MLKEM768:X25519'\nssl_max_protocol_version = 'TLSv1.2'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   }
+  },
+  {
+   "name": "min13-classical",
+   "conf": "ssl_groups = 'X25519'\nssl_min_protocol_version = 'TLSv1.3'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "min-invalid",
+   "conf": "ssl_groups = 'X25519MLKEM768'\nssl_min_protocol_version = 'TLSv1.4'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "start_error": [
+     "invalid value for parameter \"ssl_min_protocol_version\": \"TLSv1.4\"",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "19.0": {
+    "start_error": [
+     "invalid value for parameter \"ssl_min_protocol_version\": \"TLSv1.4\"",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   }
+  },
+  {
+   "name": "min-lower",
+   "conf": "ssl_groups = 'X25519MLKEM768'\nssl_min_protocol_version = 'tlsv1.3'\n",
+   "cert": "rsa",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "min-gt-max",
+   "conf": "ssl_min_protocol_version = 'TLSv1.3'\nssl_max_protocol_version = 'TLSv1.2'\n",
+   "17.12": {
+    "start_error": [
+     "could not set SSL protocol version range"
+    ]
+   },
+   "18.7": {
+    "start_error": [
+     "could not set SSL protocol version range"
+    ]
+   },
+   "19.0": {
+    "start_error": [
+     "could not set SSL protocol version range"
+    ]
+   }
+  },
+  {
+   "name": "max-empty",
+   "conf": "ssl_groups = 'X25519MLKEM768:X25519'\nssl_max_protocol_version = ''\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ssl-off",
+   "conf": "ssl = off\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   }
+  },
+  {
+   "name": "ssl-off-then-on",
+   "conf": "ssl = off\nssl_groups = 'X25519MLKEM768'\nssl = on\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "include",
+   "conf": "include 'tls.conf'\n",
+   "files": {
+    "tls.conf": "ssl_groups = 'X25519MLKEM768'\n"
+   },
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"tls.conf\" line 1",
+     "configuration file \"tls.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "include-dir",
+   "conf": "include_dir 'conf.d'\n",
+   "files": {
+    "conf.d/10-tls.conf": "ssl_groups = 'X25519MLKEM768'\n",
+    "conf.d/20-old.conf": "ssl_groups = 'X25519'\n",
+    "conf.d/.30-hidden.conf": "ssl_groups = 'X25519MLKEM768'\n",
+    "conf.d/40-x.conf.bak": "ssl_groups = 'X25519MLKEM768'\n"
+   },
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"conf.d/10-tls.conf\" line 1",
+     "unrecognized configuration parameter \"ssl_groups\" in file \"conf.d/20-old.conf\" line 1",
+     "configuration file \"conf.d/20-old.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "include-if-exists-missing",
+   "conf": "include_if_exists 'none.conf'\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "include-missing",
+   "conf": "include 'none.conf'\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "start_error": [
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "19.0": {
+    "start_error": [
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   }
+  },
+  {
+   "name": "auto-conf",
+   "conf": "ssl_groups = 'X25519MLKEM768'\n",
+   "files": {
+    "postgresql.auto.conf": "ssl_groups = 'X25519'\n"
+   },
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.auto.conf\" line 1",
+     "configuration file \"postgresql.auto.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "auto-conf-before",
+   "conf": "ssl_groups = 'X25519'\n",
+   "files": {
+    "postgresql.auto.conf": "ssl_groups = 'X25519MLKEM768'\n"
+   },
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.auto.conf\" line 1",
+     "configuration file \"postgresql.auto.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "alias-later",
+   "conf": "ssl_groups = 'X25519MLKEM768'\nssl_ecdh_curve = 'X25519'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "alias-earlier",
+   "conf": "ssl_ecdh_curve = 'X25519'\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "later-wins",
+   "conf": "ssl_groups = 'X25519MLKEM768'\nssl_groups = 'X25519'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "escaped-quote",
+   "conf": "ssl_groups = 'X25519MLKEM768:''X25519'''\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "start_error": [
+     "could not set group names specified in ssl_groups: No valid groups found"
+    ]
+   },
+   "19.0": {
+    "start_error": [
+     "could not set group names specified in ssl_groups: No valid groups found"
+    ]
+   }
+  },
+  {
+   "name": "backslash",
+   "conf": "ssl_groups = 'X25519MLKEM768\\:X25519'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "unknown-param",
+   "conf": "ssl_nonsense = 'x'\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_nonsense\" in file \"postgresql.conf\" line 7",
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_nonsense\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "19.0": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_nonsense\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   }
+  },
+  {
+   "name": "bad-syntax-line",
+   "conf": "ssl_groups = 'X25519MLKEM768'\nwhat is this\n",
+   "17.12": {
+    "start_error": [
+     "syntax error in file \"postgresql.conf\" line 8, near token \"this\"",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "start_error": [
+     "syntax error in file \"postgresql.conf\" line 8, near token \"this\"",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "19.0": {
+    "start_error": [
+     "syntax error in file \"postgresql.conf\" line 8, near token \"this\"",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   }
+  },
+  {
+   "name": "default-rsa-ciphers",
+   "conf": "",
+   "cert": "rsa",
+   "17.12": {
+    "handshakes": {
+     "starttls/default": [
+      "prime256v1",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "prime256v1",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "prime256v1",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "prime256v1",
+      "TLSv1.3"
+     ],
+     "tls12/kRSA": [
+      "?",
+      "TLSv1.2"
+     ],
+     "tls12/3DES": null,
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12/kRSA": [
+      "?",
+      "TLSv1.2"
+     ],
+     "tls12/3DES": null,
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12/kRSA": [
+      "?",
+      "TLSv1.2"
+     ],
+     "tls12/3DES": null,
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "clients": {
+    "tls12/kRSA": "-starttls postgres -tls1_2 -cipher AES256-SHA",
+    "tls12/3DES": "-starttls postgres -tls1_2 -cipher DES-CBC3-SHA",
+    "tls12/DHE": "-starttls postgres -tls1_2 -cipher DHE-RSA-AES256-GCM-SHA384"
+   }
+  },
+  {
+   "name": "rsa-hybrid-ciphers-ecdhe-only",
+   "conf": "ssl_groups = 'X25519MLKEM768'\nssl_ciphers = 'ECDHE+AESGCM:ECDHE+CHACHA20'\n",
+   "cert": "rsa",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "tls12/kRSA": null,
+     "tls12/3DES": null,
+     "tls12/DHE": null
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "tls12/kRSA": null,
+     "tls12/3DES": null,
+     "tls12/DHE": null
+    }
+   },
+   "clients": {
+    "tls12/kRSA": "-starttls postgres -tls1_2 -cipher AES256-SHA",
+    "tls12/3DES": "-starttls postgres -tls1_2 -cipher DES-CBC3-SHA",
+    "tls12/DHE": "-starttls postgres -tls1_2 -cipher DHE-RSA-AES256-GCM-SHA384"
+   }
+  },
+  {
+   "name": "rsa-hybrid-ciphers-no-kdhe",
+   "conf": "ssl_groups = 'X25519MLKEM768'\nssl_ciphers = 'HIGH:!aNULL:!kRSA:!kDHE'\n",
+   "cert": "rsa",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "tls12/kRSA": null,
+     "tls12/3DES": null,
+     "tls12/DHE": null
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "tls12/kRSA": null,
+     "tls12/3DES": null,
+     "tls12/DHE": null
+    }
+   },
+   "clients": {
+    "tls12/kRSA": "-starttls postgres -tls1_2 -cipher AES256-SHA",
+    "tls12/3DES": "-starttls postgres -tls1_2 -cipher DES-CBC3-SHA",
+    "tls12/DHE": "-starttls postgres -tls1_2 -cipher DHE-RSA-AES256-GCM-SHA384"
+   }
+  },
+  {
+   "name": "rsa-hybrid-ciphers-no-krsa",
+   "conf": "ssl_groups = 'X25519MLKEM768'\nssl_ciphers = 'HIGH:!aNULL:!kRSA'\n",
+   "cert": "rsa",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": [
+      "DH",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "tls12/kRSA": null,
+     "tls12/3DES": null,
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": [
+      "DH",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "tls12/kRSA": null,
+     "tls12/3DES": null,
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "clients": {
+    "tls12/kRSA": "-starttls postgres -tls1_2 -cipher AES256-SHA",
+    "tls12/3DES": "-starttls postgres -tls1_2 -cipher DES-CBC3-SHA",
+    "tls12/DHE": "-starttls postgres -tls1_2 -cipher DHE-RSA-AES256-GCM-SHA384"
+   }
+  },
+  {
+   "name": "groups-qmark-only",
+   "conf": "ssl_groups = '?foo'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   }
+  },
+  {
+   "name": "groups-remove-all",
+   "conf": "ssl_groups = 'X25519:-X25519'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   }
+  },
+  {
+   "name": "groups-blank",
+   "conf": "ssl_groups = '  '\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   }
+  },
+  {
+   "name": "ssl-bool-true",
+   "conf": "ssl = true\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ssl-bool-yes",
+   "conf": "ssl = 'yes'\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ssl-bool-1",
+   "conf": "ssl = 1\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ssl-bool-t",
+   "conf": "ssl = t\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ssl-bool-On",
+   "conf": "ssl = On\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ssl-bool-of",
+   "conf": "ssl = of\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   }
+  },
+  {
+   "name": "ssl-bool-o",
+   "conf": "ssl = o\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "start_error": [
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "19.0": {
+    "start_error": [
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   }
+  },
+  {
+   "name": "ssl-bool-y",
+   "conf": "ssl = y\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ssl-bool-TRUE",
+   "conf": "ssl = TRUE\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "ssl-bool-0",
+   "conf": "ssl = 0\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   }
+  },
+  {
+   "name": "ssl-bool-n",
+   "conf": "ssl = n\nssl_groups = 'X25519MLKEM768'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 8",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": null,
+     "starttls/classical": null,
+     "starttls/tls12": null,
+     "direct/default": null
+    }
+   }
+  },
+  {
+   "name": "rsa-hybrid-krsa-only-dhe-client",
+   "conf": "ssl_groups = 'X25519MLKEM768'\nssl_ciphers = 'kRSA+AESGCM'\n",
+   "cert": "rsa",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": [
+      "?",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "tls12/kRSA": [
+      "?",
+      "TLSv1.2"
+     ],
+     "tls12/DHE": null,
+     "tls12/DHE-any": null
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": [
+      "?",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "tls12/kRSA": [
+      "?",
+      "TLSv1.2"
+     ],
+     "tls12/DHE": null,
+     "tls12/DHE-any": null
+    }
+   },
+   "clients": {
+    "tls12/kRSA": "-starttls postgres -tls1_2 -cipher AES256-GCM-SHA384",
+    "tls12/DHE": "-starttls postgres -tls1_2 -cipher DHE-RSA-AES256-GCM-SHA384",
+    "tls12/DHE-any": "-starttls postgres -tls1_2 -cipher kDHE"
+   }
+  },
+  {
+   "name": "rsa-hybrid-rsa-alias",
+   "conf": "ssl_groups = 'X25519MLKEM768'\nssl_ciphers = 'RSA+AESGCM'\n",
+   "cert": "rsa",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": [
+      "?",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "tls12/kRSA": [
+      "?",
+      "TLSv1.2"
+     ],
+     "tls12/DHE": null,
+     "tls12/DHE-any": null
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": null,
+     "starttls/tls12": [
+      "?",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "tls12/kRSA": [
+      "?",
+      "TLSv1.2"
+     ],
+     "tls12/DHE": null,
+     "tls12/DHE-any": null
+    }
+   },
+   "clients": {
+    "tls12/kRSA": "-starttls postgres -tls1_2 -cipher AES256-GCM-SHA384",
+    "tls12/DHE": "-starttls postgres -tls1_2 -cipher DHE-RSA-AES256-GCM-SHA384",
+    "tls12/DHE-any": "-starttls postgres -tls1_2 -cipher kDHE"
+   }
+  },
+  {
+   "name": "groups-recommended",
+   "conf": "ssl_groups = 'X25519MLKEM768:X25519:prime256v1'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  },
+  {
+   "name": "groups-recommended-min13",
+   "conf": "ssl_groups = 'X25519MLKEM768:X25519:prime256v1'\nssl_min_protocol_version = 'TLSv1.3'\n",
+   "17.12": {
+    "start_error": [
+     "unrecognized configuration parameter \"ssl_groups\" in file \"postgresql.conf\" line 7",
+     "configuration file \"postgresql.conf\" contains errors"
+    ]
+   },
+   "18.7": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "19.0": {
+    "handshakes": {
+     "starttls/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "starttls/classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "starttls/tls12": null,
+     "direct/default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ]
+    }
+   }
+  }
+ ],
+ "clients_note": "Every case uses the four clients above; a case's own \"clients\" lists the extra ones it ran, as openssl s_client arguments."
+}

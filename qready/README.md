@@ -344,6 +344,7 @@ A configuration scanner reads the settings that decide key exchange whatever the
 | WireGuard (`wg0.conf` and other files with `[Interface]` or `[Peer]` and a key) | `PrivateKey`, `PublicKey`, `PresharedKey` |
 | Postfix `main.cf` and `master.cf` | `tls_eecdh_auto_curves`, `tls_ffdhe_auto_groups`, `tls_config_file`, `smtpd_tls_security_level`, `smtpd_tls_protocols`, `smtpd_tls_mandatory_protocols`, `smtpd_tls_wrappermode`, `smtp_tls_security_level`, `smtp_tls_protocols`, `smtp_tls_mandatory_protocols`, `compatibility_level`, and `-o` overrides in `master.cf` |
 | Dovecot `dovecot.conf` and the files it includes | `ssl`, `ssl_curve_list`, `ssl_min_protocol`, `ssl_cipher_list`, `ssl_server_dh_file` (2.4) or `ssl_dh` (2.3), in the top level and in `local`, `remote`, `protocol`, `service` (2.4) and `ssl_server` (2.4) blocks |
+| PostgreSQL `postgresql.conf`, the files it includes and `postgresql.auto.conf` | `ssl`, `ssl_groups` (18 and later) or `ssl_ecdh_curve`, `ssl_min_protocol_version`, `ssl_max_protocol_version`, `ssl_ciphers` |
 | OpenVPN (`*.ovpn`, and `*.conf` files with `dev tun` or `dev tap` and an OpenVPN option, or two OpenVPN options) | `tls-groups`, `tls-version-min`, `tls-version-max`, `tls-crypt`, `tls-crypt-v2`, `tls-auth`, `secret`, `cipher`, `data-ciphers`, `data-ciphers-fallback`, `ncp-ciphers` |
 
 A key exchange list with only hybrid post-quantum entries (`mlkem768x25519-sha256`, `sntrup761x25519-sha512`, `X25519MLKEM768`, ...) is resistant. One that still allows a classical fallback is resistant at medium confidence, with a note to remove the fallback. A list with no hybrid is broken.
@@ -399,6 +400,48 @@ All of this was checked against Dovecot 2.4.5 and 2.3.21.1, each built with Open
 - In 93 cases (`tests/fixtures/dovecot/handshakes.json`), each tried with three clients over IMAPS and over IMAP with STARTTLS (two SNI cases with one client and two server names): no server rated quantum-vulnerable gave any client ML-KEM; every server rated resistant with high confidence refused classical-only and TLS 1.2 clients, and gave ML-KEM to any client it accepted; and every configuration rated as failing TLS had no handshake at all. Three configurations Dovecot refused to start with are rated but not checked.
 
 The mail relay in the Harbour Gateway edge demo also holds the staff mailboxes: `edge/dovecot/dovecot.conf` pins `X25519:prime256v1` from the same old guide, and `edge-fixed/` puts `X25519MLKEM768` first.
+
+**PostgreSQL.** PostgreSQL servers are read by `qready/scanners/postgres.py`, from `postgresql.conf`, the files its `include`, `include_if_exists` and `include_dir` lines name, and `postgresql.auto.conf` (what `ALTER SYSTEM` writes), which is read last and wins. Includes follow PostgreSQL's rules:
+- a path is relative to the including file;
+- an absolute path such as `/etc/postgresql/18/main/tls.conf` is matched by its longest ending found beside the including file or the main `postgresql.conf`, as in a copy of `/etc/postgresql`, never on the scanning host;
+- `include_dir` takes the `*.conf` files whose names do not start with a dot, in name order.
+
+A `.conf` file in the same folder as a `postgresql.conf`, or up to two folders below it, is not read unless that `postgresql.conf` includes it, since PostgreSQL does not read it either. A `.conf` file with PostgreSQL settings and no `postgresql.conf` nearby is read on its own, with PostgreSQL's defaults for the rest and lower confidence.
+
+Lines are read as PostgreSQL's lexer reads them: `name [=] value`, one value per line, `#` outside quotes starts a comment, names are case-insensitive, and a quoted value takes `''` and backslash escapes. A line it cannot read (such as `ssl_groups = X25519 X448`, or `a.b` as a value) stops PostgreSQL from starting. So does an `ssl_*` setting the version does not know, such as `ssl_groups` before PostgreSQL 18, or `ssl_sni` before 19.
+
+The version comes from `PG_VERSION` in the data folder, or from the path (`/etc/postgresql/17/main`, `pgsql-18`). A file that sets `ssl_groups` is taken to be for 18 or later, because 17 does not start with it.
+
+Each server with `ssl = on` (it is off by default) gets a `qr.cfg.postgres-kex` finding for its TLS key exchange. The finding sits on the line that decides it (`ssl_groups`, `ssl_ecdh_curve` or a protocol version), or on the `ssl` line when nothing does. The rules differ by version:
+- PostgreSQL 18 and later pass `ssl_groups` to OpenSSL whole, so OpenSSL 3.5's syntax applies. `ssl_ecdh_curve` is another name for it, and the later of the two wins. The default is `X25519:prime256v1`, which is classical only.
+- PostgreSQL 17 and earlier take one curve in `ssl_ecdh_curve` (default `prime256v1`), which is then the only group, in TLS 1.3 too. They cannot offer a post-quantum group. `X25519`, a list or `X25519MLKEM768` stops them from starting.
+
+The finding is:
+- resistant when only post-quantum groups are set and no TLS 1.2 client can get a classical exchange. `ssl_min_protocol_version = 'TLSv1.3'` ensures that, and so does an `ssl_ciphers` list that allows neither DHE nor RSA key transport;
+- resistant with medium confidence in two cases:
+  - classical groups are set too;
+  - TLS 1.2 is allowed, so a TLS 1.2 client of a server with an RSA certificate can get finite-field DHE (PostgreSQL has built-in DH parameters) or RSA key transport, as the default `ssl_ciphers` allows;
+- quantum-vulnerable in three cases:
+  - only classical groups are set, as with the default;
+  - the server runs PostgreSQL 17 or earlier;
+  - `ssl_max_protocol_version` is below `TLSv1.3`;
+- unknown, with medium confidence, when `ssl_groups` is `DEFAULT` (OpenSSL chooses);
+- unknown, with high confidence, when the settings stop PostgreSQL from starting, or leave no group, so that every TLS connection fails.
+
+A post-quantum group needs OpenSSL 3.5 or later. OpenSSL 3.0 to 3.2 reject the list, and then PostgreSQL does not start. 3.3 and 3.4 skip a name written as `?X25519MLKEM768`. Each fix says so.
+
+Where TLS 1.2 is allowed, `ssl_ciphers` gets the TLS 1.2 cipher checks that nginx and Apache lists get. When it is not set, a `qr.cfg.postgres-ciphers-default` finding says that the default `HIGH:MEDIUM:+3DES:!aNULL` allows RSA key transport with an RSA certificate. The client side (libpq connection settings, and `postgresql.conf` settings for outgoing connections such as replication) is not rated.
+
+All of this was checked against PostgreSQL 17.12, 18.7 and 19.0, each built with OpenSSL 3.5.10. For 14.25, 15.20 and 16.16 the source was compared with 17's: the same lexer, include rules and TLS group code.
+- The values `postgres -C` (19.0) printed for a configuration written to test the parser (`tests/fixtures/postgres/parse/`) match what the scanner reads. So do its verdicts on 13 one-line files.
+- 70 cases (`tests/fixtures/postgres/handshakes.json`), among them the list the fixes recommend, were run on all three versions, with four clients: STARTTLS with OpenSSL's default groups, with classical groups only and with TLS 1.2 only, and direct TLS. Where a case needed them, they included TLS 1.2 clients asking for RSA key transport, Triple DES or DHE. The results:
+  - no server rated quantum-vulnerable gave any client ML-KEM;
+  - every server rated resistant with high confidence refused the classical-only and TLS 1.2 clients;
+  - every configuration rated as not starting did not start, and every one rated as failing TLS had no handshake.
+
+  The one exception is a missing `include` file. PostgreSQL does not start without it, while the scanner, which may be reading a copy that lacks the file, lowers its confidence instead.
+
+The Harbour Gateway edge demo has the partner portal's database: `edge/postgresql/` is PostgreSQL 16 with TLS on and the defaults (prime256v1, and RSA key transport allowed), and `edge-fixed/` is PostgreSQL 18 with `ssl_groups = 'X25519MLKEM768:X25519'` and `ssl_min_protocol_version = 'TLSv1.3'`.
 
 ### How it avoids false positives
 
@@ -605,7 +648,7 @@ qready/
     lexer.py          code view: comments, prose strings and imports blanked
     scanners/code.py  source code scanner
     scanners/pki.py   certificate scanner (and SSH public keys, scanners/sshkeys.py; JSON Web Keys, scanners/jwk.py; OpenPGP keys, scanners/openpgp.py; certificates and keys in configuration, scanners/embedded.py; Java keystores and PKCS#12, scanners/keystore.py with scanners/der.py; OpenPGP signatures and RPM packages, scanners/pgpsig.py; Sigstore bundles and attestations, scanners/sigstore.py; DNSSEC keys and signatures, scanners/dnssec.py)
-    scanners/config.py SSH and TLS configuration scanner (and strongSwan and WireGuard, scanners/vpn.py; OpenVPN, scanners/openvpn.py; Postfix, scanners/postfix.py; Dovecot, scanners/dovecot.py)
+    scanners/config.py SSH and TLS configuration scanner (and strongSwan and WireGuard, scanners/vpn.py; OpenVPN, scanners/openvpn.py; Postfix, scanners/postfix.py; Dovecot, scanners/dovecot.py; PostgreSQL, scanners/postgres.py)
     scanners/deps.py  dependency manifest scanner
     scanners/binary.py compiled code and firmware scanner (code signatures: scanners/codesign.py)
     probe.py          live TLS and SSH endpoint probe

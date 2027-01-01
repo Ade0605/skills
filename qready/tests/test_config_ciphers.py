@@ -255,11 +255,13 @@ def test_tls_example():
         ("postfix/main.cf", 14, "qr.cfg.postfix-kex", "high"),  # the mail relay (tests/test_postfix.py)
         ("postfix/master.cf", 3, "qr.cfg.postfix-kex", "high"),
         ("dovecot/dovecot.conf", 14, "qr.cfg.dovecot-kex", "high"),  # its mailboxes (tests/test_dovecot.py)
+        ("postgresql/postgresql.conf", 7, "qr.cfg.postgres-kex", "high"),  # the partner portal's database, 16
+        ("postgresql/postgresql.conf", 7, "qr.cfg.postgres-ciphers-default", "medium"),  # (tests/test_postgres.py)
     }
     fixed = config.scan(ex / "edge-fixed")
     assert {(f.rule_id, f.quantum_status, f.confidence) for f in fixed} == {
         ("qr.cfg.tls-groups", "resistant", "high"), ("qr.cfg.postfix-kex", "resistant", "medium"),
-        ("qr.cfg.dovecot-kex", "resistant", "medium")}
+        ("qr.cfg.dovecot-kex", "resistant", "medium"), ("qr.cfg.postgres-kex", "resistant", "medium")}
 
 
 def _tree(tmp_path, files):

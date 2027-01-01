@@ -535,7 +535,7 @@ def test_gate_between_two_versions(tmp_path):
         st, g, _ = call(s, "POST", "/api/gate", {"baseline": "web-edge", "candidate": "web-edge-fixed"})
         assert st == 200, g
         assert g["result"]["passed"] and g["summary"][0].startswith("PASS") and g["result"]["new"] == []
-        assert sorted(x["algorithm"] for x in g["vulnerable_removed"]) == ["RC4", "RSA key exchange", "RSA key exchange", "RSA key exchange", "Triple DES", "X25519", "X25519"]
+        assert sorted(x["algorithm"] for x in g["vulnerable_removed"]) == ["RC4", "RSA key exchange", "RSA key exchange", "RSA key exchange", "RSA key exchange", "Triple DES", "X25519", "X25519", "prime256v1"]
         st, g, _ = call(s, "POST", "/api/gate", {"baseline": "web-edge-fixed", "candidate": "web-edge-rollback"})
         r = g["result"]
         assert not r["passed"] and len(r["new"]) == 1 and r["asset"] == "Albion web edge (fictional)"

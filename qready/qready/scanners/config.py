@@ -1,8 +1,9 @@
 """Configuration scanner: SSH and TLS settings that decide key exchange whatever the code does.
 
 Reads OpenSSH server and client configs, nginx, Apache httpd and OpenSSL config files, VPN
-configurations (strongSwan and WireGuard, scanners/vpn.py; OpenVPN, scanners/openvpn.py) and mail
-servers (Postfix, scanners/postfix.py; Dovecot, scanners/dovecot.py). It reports the key exchange
+configurations (strongSwan and WireGuard, scanners/vpn.py; OpenVPN, scanners/openvpn.py), mail
+servers (Postfix, scanners/postfix.py; Dovecot, scanners/dovecot.py) and PostgreSQL
+(scanners/postgres.py). It reports the key exchange
 groups, host keys and protocol floors they set, and also flags where nothing is set. In that case
 the result depends on the installed version, which this scanner cannot see.
 """
@@ -15,7 +16,7 @@ from pathlib import Path
 from ..models import Finding
 from ..rules import FIX_3DES, FIX_DES, FIX_KEX, FIX_RC4, FIX_SIGN, FIX_TLS
 from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex
-from . import dovecot, openvpn, postfix, vpn
+from . import dovecot, openvpn, postfix, postgres, vpn
 from .ciphers import _RANK, evaluate as evaluate_ciphers
 
 # Hybrid post-quantum key exchanges, as named in OpenSSH and in OpenSSL/IANA TLS group lists.
@@ -358,6 +359,11 @@ def _scan_one(root: Path, path: Path, snippets: bool = True) -> _Out | None:
     if not ssh and dovecot.kind(path, text):  # Dovecot (scanners/dovecot.py)
         out.items, cipher_lists = dovecot.scan_text(root, path, raw, text, snippets)
         for spec, line in cipher_lists:  # ssl_cipher_list: the same TLS 1.2 suite checks as other servers
+            _cipher_findings(out, spec, line)
+        return out
+    if not ssh and postgres.kind(path, text):  # PostgreSQL (scanners/postgres.py)
+        out.items, cipher_lists = postgres.scan_text(root, path, raw, text, snippets)
+        for spec, line in cipher_lists:  # ssl_ciphers: the same TLS 1.2 suite checks as other servers
             _cipher_findings(out, spec, line)
         return out
     if not ssh and vpn.kind(path, text):  # strongSwan and WireGuard (scanners/vpn.py)

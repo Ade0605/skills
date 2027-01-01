@@ -8,7 +8,7 @@ build downloads came from unicode-org/unicodetools (Unicode 18.0.0); they do not
 
 - `handshakes.json`: 93 cases. `base` is the start of the lab's `dovecot.conf` for each version, and `conf` what the
   case added after it (`files`, where present, are files beside it). Paths are written as `/etc/dovecot/...` and
-  `/var/lib/dovecot-lab/...`. Each case was tried with three OpenSSL 3.5.10 clients, on IMAPS (port 993 in the
+  `/var/lib/dovecot-lab/...`. Each case was tried with three OpenSSL 3.5.10 clients, on IMAPS (port 10993 in the
   lab, written `imaps`) and on IMAP with STARTTLS (`imap-starttls`): `default` (`openssl s_client`, OpenSSL's
   default groups), `classical` (`-groups X25519:P-256`) and `tls12` (`-tls1_2`). Each result is the group the
   client reported (`Negotiated TLS1.3 group`, or `Peer Temp Key` in TLS 1.2, where `DH` is finite-field
@@ -33,8 +33,8 @@ What the runs showed, beyond what the source says:
   `-DOPENSSL_NO_DEPRECATED -DOPENSSL_API_COMPAT=30000`, which hides OpenSSL's `TLS_MAX_VERSION`, and
   src/lib-ssl-iostream/iostream-openssl-common.c then defines it as 0.
 - In 2.4, the settings of a `group @label name { }` block applied where `@label = name` was set, but only
-  those the scope did not set itself, before or after the `@label` line, and a later `@label` line replaced an earlier one. A group holding a `protocol` block
-  stopped Dovecot from starting.
+  those the scope did not set itself, before or after the `@label` line, and a later `@label` line replaced an
+  earlier one. A group holding a `protocol` block stopped Dovecot from starting.
 - `local`, `remote`, `protocol` and (2.4) `service imap-login` blocks changed the groups, wherever they stood in the
   file; `ssl_server` (2.4) changed them for every connection. `ssl_client`, `inet_listener` and `local_name` (SNI)
   blocks did not.
