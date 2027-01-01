@@ -8,7 +8,8 @@ content. Option names are matched exactly, and a later option replaces an earlie
 In TLS mode the key exchange is TLS's, set by tls-groups (passed to the TLS library; when it is not set, the
 library's own default applies). The data channel keys come out of that TLS session, so a recording of the handshake
 is what a quantum computer would need. So:
-- tls-groups with only hybrid post-quantum groups (X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024) is
+- tls-groups with only post-quantum groups (the hybrids X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024,
+  or ML-KEM alone: MLKEM512, MLKEM768, MLKEM1024) is
   resistant; with a classical group as well it is resistant with a "remove the fallback" hint; without one it is
   quantum-vulnerable;
 - tls-version-max below 1.3 rules those groups out, as they are defined for TLS 1.3 only;
@@ -33,7 +34,7 @@ from ..models import Finding
 from ..rules import FIX_3DES, FIX_DES
 from . import looks_like_test, rel_path, sha384_hex
 
-PQ_GROUPS = {"x25519mlkem768", "secp256r1mlkem768", "secp384r1mlkem1024"}
+PQ_GROUPS = {"x25519mlkem768", "secp256r1mlkem768", "secp384r1mlkem1024", "mlkem512", "mlkem768", "mlkem1024"}
 STATIC_KEY_TAGS = ("tls-crypt", "tls-crypt-v2", "tls-auth", "secret")
 TLS_MODE = {"client", "server", "tls-client", "tls-server", "server-bridge"}
 SPECIFIC = {"persist-tun", "persist-key", "remote-cert-tls", "tls-crypt", "tls-crypt-v2", "tls-auth", "tls-client",
@@ -43,13 +44,13 @@ SPECIFIC = {"persist-tun", "persist-key", "remote-cert-tls", "tls-crypt", "tls-c
 FIX_KEX = ("The TLS key exchange is classical only, so a recorded session can be decrypted once a quantum computer "
            "breaks it. Set tls-groups X25519MLKEM768:X25519 (OpenVPN with OpenSSL 3.5 or later, TLS 1.3), and "
            "X25519MLKEM768 alone once every peer supports it. Until then, tls-crypt adds a pre-shared layer.")
-FIX_OK = "No action: only hybrid post-quantum TLS groups are allowed."
-FIX_FALLBACK = ("A hybrid post-quantum TLS group is offered, but a classical group is still allowed: remove it once "
-                "every peer supports the hybrid.")
+FIX_OK = "No action: only post-quantum TLS groups are allowed."
+FIX_FALLBACK = ("A post-quantum TLS group is offered, but a classical group is still allowed: remove it once "
+                "every peer supports the post-quantum group.")
 FIX_DEFAULT = ("tls-groups is not set, so the TLS library's default applies: OpenSSL offers X25519MLKEM768 by "
                "default from 3.5, and earlier versions offer only classical groups. Confirm the OpenSSL version "
                "OpenVPN uses on both ends, or set tls-groups X25519MLKEM768:X25519.")
-FIX_TLS12 = ("tls-version-max is below 1.3, and the hybrid post-quantum groups are defined for TLS 1.3 only, so the "
+FIX_TLS12 = ("tls-version-max is below 1.3, and the post-quantum groups are defined for TLS 1.3 only, so the "
              "key exchange is classical. Remove tls-version-max and set tls-groups X25519MLKEM768:X25519.")
 FIX_TLS_CRYPT = ("The TLS key exchange is classical, but tls-crypt encrypts the handshake with a pre-shared key, "
                  "which OpenVPN's manual says gives \"poor-man's\" post-quantum security against attackers who never "

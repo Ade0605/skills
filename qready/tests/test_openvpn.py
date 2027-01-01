@@ -56,10 +56,10 @@ def test_parse_line():
 
 
 def test_findings_agree_with_real_handshakes(tmp_path):
-    """Each side of 14 OpenVPN handshakes, scanned: a side rated quantum-vulnerable never got a hybrid key
+    """Each side of 16 OpenVPN handshakes, scanned: a side rated quantum-vulnerable never got a hybrid key
     agreement, a pair both rated resistant with high confidence always did (or failed to connect), and a
     classical key agreement never came from a pair both rated resistant with high confidence."""
-    assert len(HANDSHAKES["handshakes"]) == 14
+    assert len(HANDSHAKES["handshakes"]) == 16
     expected = {
         "default": ("unknown", "unknown"), "classical": ("broken", "broken"),
         "hybrid": ("resistant/medium", "resistant/medium"), "hybrid-only": ("resistant/high", "resistant/high"),
@@ -69,6 +69,7 @@ def test_findings_agree_with_real_handshakes(tmp_path):
         "lowercase": ("resistant/high", "resistant/high"), "secp-hybrid-vs-default": ("unknown", "resistant/medium"),
         "secp-hybrid": ("resistant/high", "resistant/high"),
         "tls-crypt-classical": ("resistant/medium", "resistant/medium"),
+        "pure-mlkem": ("resistant/high", "resistant/high"), "pure-mlkem-vs-old": ("resistant/high", "broken"),
     }
     for h in HANDSHAKES["handshakes"]:
         rated = []

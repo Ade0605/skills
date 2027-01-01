@@ -1,7 +1,7 @@
 """Configuration scanner: SSH and TLS settings that decide key exchange whatever the code does.
 
 Reads OpenSSH server and client configs, nginx, Apache httpd and OpenSSL config files, and VPN
-configurations (strongSwan and WireGuard, scanners/vpn.py; OpenVPN, scanners/openvpn.py). It
+configurations (strongSwan and WireGuard, scanners/vpn.py; OpenVPN, scanners/openvpn.py; Postfix, scanners/postfix.py). It
 reports the key exchange groups, host keys and protocol floors they set, and also flags where
 nothing is set. In that case the result depends on the installed version, which this scanner
 cannot see.
@@ -15,7 +15,7 @@ from pathlib import Path
 from ..models import Finding
 from ..rules import FIX_3DES, FIX_DES, FIX_KEX, FIX_RC4, FIX_SIGN, FIX_TLS
 from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex
-from . import openvpn, vpn
+from . import openvpn, postfix, vpn
 from .ciphers import _RANK, evaluate as evaluate_ciphers
 
 # Hybrid post-quantum key exchanges, as named in OpenSSH and in OpenSSL/IANA TLS group lists.
@@ -345,13 +345,16 @@ _TLS_HINT = re.compile(r"^\s*(?:ssl_\w+|listen\s[^;#\n]*\bssl\b|proxy_ssl_cipher
 
 def _scan_one(root: Path, path: Path, snippets: bool = True) -> _Out | None:
     ssh = _is_ssh(path)
-    if not ssh and path.suffix.lower() not in _TLS_SUFFIXES | {".ovpn"}:
+    if not ssh and path.suffix.lower() not in _TLS_SUFFIXES | {".ovpn"} and path.name not in ("main.cf", "master.cf"):
         return None
     raw = path.read_bytes()
     if len(raw) > MAX_FILE_BYTES or b"\x00" in raw[:4096]:
         return None
     text = raw.decode("utf-8", errors="replace")
     out = _Out(root, path, raw, text, snippets)
+    if not ssh and postfix.kind(path, text):  # Postfix main.cf and master.cf (scanners/postfix.py)
+        out.items = postfix.scan_text(root, path, raw, text, snippets)
+        return out
     if not ssh and vpn.kind(path, text):  # strongSwan and WireGuard (scanners/vpn.py)
         out.items = vpn.scan_text(root, path, raw, text, snippets)
         return out

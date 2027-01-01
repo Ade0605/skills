@@ -1,0 +1,18 @@
+# Harbour Gateway mail relay (fictional; documentation addresses, RFC 5737)
+compatibility_level = 3.11
+myhostname = mx.harbour.example
+mydestination =
+relay_domains = harbour.example
+mynetworks = 127.0.0.0/8 192.0.2.0/24
+inet_interfaces = all
+
+# TLS for mail from the internet and from staff
+smtpd_tls_chain_files = /etc/postfix/mx.key, /etc/postfix/mx.crt
+smtpd_tls_security_level = may
+smtpd_tls_protocols = >=TLSv1.2
+# ML-KEM first (Postfix 3.11, OpenSSL 3.5); classical kept for older mail servers
+tls_eecdh_auto_curves = X25519MLKEM768 X25519 prime256v1
+tls_ffdhe_auto_groups =
+
+# TLS for mail sent onwards
+smtp_tls_security_level = may

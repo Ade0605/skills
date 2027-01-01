@@ -1,0 +1,317 @@
+{
+ "postfix": "3.11.8 (tag v3.11.8) built with OpenSSL 3.5.10; lab server on 127.0.0.1 with compatibility_level = 3.11 and smtpd_tls_security_level = may unless a case sets it",
+ "handshakes": [
+  {
+   "name": "default",
+   "server": {},
+   "client": "openssl s_client",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519MLKEM768",
+   "server_logged": "X25519MLKEM768"
+  },
+  {
+   "name": "default-vs-classical-client",
+   "server": {},
+   "client": "openssl s_client -groups X25519:P-256",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519",
+   "server_logged": "x25519"
+  },
+  {
+   "name": "classical",
+   "server": {
+    "tls_eecdh_auto_curves": "X25519 prime256v1"
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519",
+   "server_logged": "x25519"
+  },
+  {
+   "name": "hybrid-list",
+   "server": {
+    "tls_eecdh_auto_curves": "X25519MLKEM768 X25519"
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519MLKEM768",
+   "server_logged": "X25519MLKEM768"
+  },
+  {
+   "name": "hybrid-list-vs-classical",
+   "server": {
+    "tls_eecdh_auto_curves": "X25519MLKEM768 X25519"
+   },
+   "client": "openssl s_client -groups X25519",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519",
+   "server_logged": "x25519"
+  },
+  {
+   "name": "hybrid-only",
+   "server": {
+    "tls_eecdh_auto_curves": "X25519MLKEM768",
+    "tls_ffdhe_auto_groups": ""
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519MLKEM768",
+   "server_logged": "X25519MLKEM768"
+  },
+  {
+   "name": "hybrid-only-vs-classical",
+   "server": {
+    "tls_eecdh_auto_curves": "X25519MLKEM768",
+    "tls_ffdhe_auto_groups": ""
+   },
+   "client": "openssl s_client -groups X25519:P-256:ffdhe2048",
+   "tls": null,
+   "key_exchange": null,
+   "server_logged": null
+  },
+  {
+   "name": "hybrid-only-ffdhe-vs-classical",
+   "server": {
+    "tls_eecdh_auto_curves": "X25519MLKEM768",
+    "tls_ffdhe_auto_groups": "ffdhe2048"
+   },
+   "client": "openssl s_client -groups X25519:ffdhe2048",
+   "tls": "TLSv1.3",
+   "key_exchange": "DH",
+   "server_logged": "ffdhe2048"
+  },
+  {
+   "name": "lowercase-comma",
+   "server": {
+    "tls_eecdh_auto_curves": "x25519mlkem768,x25519"
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519MLKEM768",
+   "server_logged": "X25519MLKEM768"
+  },
+  {
+   "name": "unknown-names-only",
+   "server": {
+    "tls_eecdh_auto_curves": "foo bar"
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519MLKEM768",
+   "server_logged": "X25519MLKEM768"
+  },
+  {
+   "name": "unknown-then-classical",
+   "server": {
+    "tls_eecdh_auto_curves": "foo X25519"
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519",
+   "server_logged": "x25519"
+  },
+  {
+   "name": "both-empty",
+   "server": {
+    "tls_eecdh_auto_curves": "",
+    "tls_ffdhe_auto_groups": ""
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519MLKEM768",
+   "server_logged": "X25519MLKEM768"
+  },
+  {
+   "name": "ffdhe-only",
+   "server": {
+    "tls_eecdh_auto_curves": "",
+    "tls_ffdhe_auto_groups": "ffdhe2048"
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.3",
+   "key_exchange": "DH",
+   "server_logged": "ffdhe2048"
+  },
+  {
+   "name": "tls12-cap",
+   "server": {
+    "smtpd_tls_protocols": ">=TLSv1.2 <=TLSv1.2"
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.2",
+   "key_exchange": "X25519",
+   "server_logged": null
+  },
+  {
+   "name": "tls13-excluded",
+   "server": {
+    "smtpd_tls_protocols": "!SSLv2 !SSLv3 !TLSv1.3"
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.2",
+   "key_exchange": "X25519",
+   "server_logged": null
+  },
+  {
+   "name": "cap-only-mandatory",
+   "server": {
+    "smtpd_tls_mandatory_protocols": "<=TLSv1.2"
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519MLKEM768",
+   "server_logged": "X25519MLKEM768"
+  },
+  {
+   "name": "cap-mandatory-encrypt",
+   "server": {
+    "smtpd_tls_mandatory_protocols": "<=TLSv1.2",
+    "smtpd_tls_security_level": "encrypt"
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.2",
+   "key_exchange": "X25519",
+   "server_logged": null
+  },
+  {
+   "name": "openssl-conf",
+   "server": {
+    "tls_eecdh_auto_curves": "",
+    "tls_ffdhe_auto_groups": "",
+    "tls_config_file": "/etc/postfix/openssl.cnf",
+    "tls_config_name": "postfix"
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519",
+   "server_logged": "x25519",
+   "openssl_cnf": "postfix = pf\n[pf]\nssl_conf = pf_ssl\n[pf_ssl]\nsystem_default = pf_srv\n[pf_srv]\nGroups = X25519\n"
+  },
+  {
+   "name": "default-keyword",
+   "server": {
+    "tls_eecdh_auto_curves": "DEFAULT"
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519MLKEM768",
+   "server_logged": "X25519MLKEM768"
+  },
+  {
+   "name": "default-keyword-vs-classical",
+   "server": {
+    "tls_eecdh_auto_curves": "DEFAULT"
+   },
+   "client": "openssl s_client -groups X25519",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519",
+   "server_logged": "x25519"
+  },
+  {
+   "name": "default-minus-hybrid",
+   "server": {
+    "tls_eecdh_auto_curves": "DEFAULT:-X25519MLKEM768"
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519",
+   "server_logged": "x25519"
+  },
+  {
+   "name": "postfix-default-written",
+   "server": {
+    "tls_eecdh_auto_curves": "?X25519MLKEM768:DEFAULT"
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519MLKEM768",
+   "server_logged": "X25519MLKEM768"
+  },
+  {
+   "name": "tuple-syntax",
+   "server": {
+    "tls_eecdh_auto_curves": "?*X25519MLKEM768/?*X25519",
+    "tls_ffdhe_auto_groups": ""
+   },
+   "client": "openssl s_client",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519MLKEM768",
+   "server_logged": "X25519MLKEM768"
+  },
+  {
+   "name": "tuple-syntax-vs-classical",
+   "server": {
+    "tls_eecdh_auto_curves": "?*X25519MLKEM768/?*X25519",
+    "tls_ffdhe_auto_groups": ""
+   },
+   "client": "openssl s_client -groups X25519",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519",
+   "server_logged": "x25519"
+  },
+  {
+   "name": "pure-mlkem-vs-default-client",
+   "server": {
+    "tls_eecdh_auto_curves": "MLKEM768",
+    "tls_ffdhe_auto_groups": ""
+   },
+   "client": "openssl s_client",
+   "tls": null,
+   "key_exchange": null,
+   "server_logged": null
+  },
+  {
+   "name": "pure-mlkem",
+   "server": {
+    "tls_eecdh_auto_curves": "MLKEM768",
+    "tls_ffdhe_auto_groups": ""
+   },
+   "client": "openssl s_client -groups MLKEM768",
+   "tls": "TLSv1.3",
+   "key_exchange": "MLKEM768",
+   "server_logged": "MLKEM768"
+  },
+  {
+   "name": "client-default",
+   "server": {},
+   "client": "posttls-finger",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519MLKEM768",
+   "server_logged": "X25519MLKEM768"
+  },
+  {
+   "name": "client-classical",
+   "server": {},
+   "client": "posttls-finger -o 'tls_eecdh_auto_curves=X25519 prime256v1'",
+   "tls": "TLSv1.3",
+   "key_exchange": "x25519",
+   "server_logged": "x25519"
+  },
+  {
+   "name": "client-tls12",
+   "server": {},
+   "client": "posttls-finger -o 'p:<=TLSv1.2'",
+   "tls": "TLSv1.2",
+   "key_exchange": "cipher ADH-AES256-GCM-SHA384",
+   "server_logged": null
+  },
+  {
+   "name": "client-hybrid-only",
+   "server": {},
+   "client": "posttls-finger -o 'tls_eecdh_auto_curves=X25519MLKEM768' -o 'tls_ffdhe_auto_groups='",
+   "tls": "TLSv1.3",
+   "key_exchange": "X25519MLKEM768",
+   "server_logged": "X25519MLKEM768"
+  },
+  {
+   "name": "client-default-vs-classical-server",
+   "server": {
+    "tls_eecdh_auto_curves": "X25519 prime256v1"
+   },
+   "client": "posttls-finger",
+   "tls": "TLSv1.3",
+   "key_exchange": "x25519",
+   "server_logged": "x25519"
+  }
+ ]
+}

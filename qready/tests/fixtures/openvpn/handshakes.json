@@ -98,6 +98,20 @@
    "client": "tls-groups X25519\ntls-crypt tc.key",
    "key_agreement": "x25519",
    "tls": "TLSv1.3"
+  },
+  {
+   "name": "pure-mlkem",
+   "server": "tls-groups MLKEM768",
+   "client": "tls-groups MLKEM768",
+   "key_agreement": "MLKEM768",
+   "tls": "TLSv1.3"
+  },
+  {
+   "name": "pure-mlkem-vs-old",
+   "server": "tls-groups MLKEM768",
+   "client": "tls-groups X25519",
+   "key_agreement": null,
+   "tls": null
   }
  ]
 }

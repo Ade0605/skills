@@ -1,0 +1,12 @@
+smtp      inet  n       -       n       -       -       smtpd
+submission inet n       -       n       -       -       smtpd
+  -o syslog_name=postfix/submission
+  -o smtpd_tls_security_level=encrypt
+  -o { smtpd_tls_mandatory_protocols = >=TLSv1.2 <=TLSv1.2 }
+#  -o smtpd_tls_wrappermode=yes
+submissions     inet  n       -       n       -       -       smtpd
+  -o smtpd_tls_wrappermode=yes -otls_eecdh_auto_curves=X25519MLKEM768
+relay     unix  -       -       n       -       -       smtp
+        -o smtp_tls_security_level=dane
+        -o { tls_eecdh_auto_curves = X25519MLKEM768 X25519 }
+pickup    unix  n       -       n       60      1       pickup

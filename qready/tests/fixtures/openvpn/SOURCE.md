@@ -10,6 +10,6 @@ are kept here.
   "Current Parameter Settings" (`ncp_ciphers`, `ciphername`, `tls_crypt_file`); `openvpn_refused` is true where
   OpenVPN stopped with an options error or a bad-backslash warning. The two cases with an inline key say where the
   key was; it was removed.
-- `handshakes.json`: 14 handshakes between two OpenVPN processes, with the options added to each side, and the TLS
+- `handshakes.json`: 16 handshakes (the last two, with ML-KEM alone, were added on the same day) between two OpenVPN processes, with the options added to each side, and the TLS
   version and "key agreement" OpenVPN logged for the client ("Control Channel: ..."). `null` means the handshake
   failed.

@@ -252,10 +252,12 @@ def test_tls_example():
         ("apache/partners.conf", 6, "qr.cfg.tls-cipher-rc4", "low"),
         ("apache/partners.conf", 7, "qr.cfg.tls-groups", "medium"),
         ("haproxy/haproxy.cfg", 12, "qr.cfg.tls-cipher-rsa-kex", "high"),
+        ("postfix/main.cf", 14, "qr.cfg.postfix-kex", "high"),  # the mail relay (tests/test_postfix.py)
+        ("postfix/master.cf", 3, "qr.cfg.postfix-kex", "high"),
     }
     fixed = config.scan(ex / "edge-fixed")
     assert {(f.rule_id, f.quantum_status, f.confidence) for f in fixed} == {
-        ("qr.cfg.tls-groups", "resistant", "high")}
+        ("qr.cfg.tls-groups", "resistant", "high"), ("qr.cfg.postfix-kex", "resistant", "medium")}
 
 
 def _tree(tmp_path, files):

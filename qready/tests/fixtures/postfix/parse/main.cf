@@ -1,0 +1,19 @@
+# tricky main.cf
+compatibility_level = 3.11
+myhostname=mx.albion.example
+   # a comment line that is indented
+tls_eecdh_auto_curves = X25519MLKEM768
+    X25519
+# comment inside a continued value
+    prime256v1
+my_groups = SecP256r1MLKEM768 secp256r1
+tls_ffdhe_auto_groups =
+smtpd_tls_protocols = >=TLSv1.2	
+smtpd_tls_protocols = $my_protos
+my_protos = <= TLSv1.2
+smtp_tls_mandatory_protocols = ${my_protos}, !SSLv3
+smtpd_tls_security_level = may # not a comment
+smtp_tls_protocols = $(missing_name)
+smtpd_tls_mandatory_protocols = ${my_protos?x}
+ continuation with nothing before
+smtpd_tls_wrappermode=yes

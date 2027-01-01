@@ -535,14 +535,16 @@ def test_gate_between_two_versions(tmp_path):
         st, g, _ = call(s, "POST", "/api/gate", {"baseline": "web-edge", "candidate": "web-edge-fixed"})
         assert st == 200, g
         assert g["result"]["passed"] and g["summary"][0].startswith("PASS") and g["result"]["new"] == []
-        assert sorted(x["algorithm"] for x in g["vulnerable_removed"]) == ["RC4", "RSA key exchange", "RSA key exchange", "RSA key exchange", "Triple DES"]
+        assert sorted(x["algorithm"] for x in g["vulnerable_removed"]) == ["RC4", "RSA key exchange", "RSA key exchange", "RSA key exchange", "Triple DES", "X25519"]
         st, g, _ = call(s, "POST", "/api/gate", {"baseline": "web-edge-fixed", "candidate": "web-edge-rollback"})
         r = g["result"]
         assert not r["passed"] and len(r["new"]) == 1 and r["asset"] == "Albion web edge (fictional)"
         assert sorted((v["why"], v["algorithm"]) for v in r["violations"]) == [("new", "X25519"), ("post-quantum use removed", "X25519MLKEM768")]
         assert g["sarif"]["version"] == "2.1.0" and g["sarif"]["runs"][0]["properties"]["passed"] is False
         st, g, _ = call(s, "POST", "/api/gate", {"baseline": "web-edge-fixed", "candidate": "web-edge"})
-        assert not g["result"]["passed"] and {v["why"] for v in g["result"]["violations"]} == {"new"}
+        # back to the found state: new classical uses, and the mail relay loses X25519MLKEM768
+        assert not g["result"]["passed"] and {v["why"] for v in g["result"]["violations"]} == {
+            "new", "post-quantum use removed"}
         assert call(s, "POST", "/api/gate", {"baseline": "web-edge", "candidate": "web-edge"})[0] == 400
         # the gate's scans are proposed changes, not the estate: the estate views leave them out
         assert call(s, "GET", "/api/timeline")[1]["scans"] == []

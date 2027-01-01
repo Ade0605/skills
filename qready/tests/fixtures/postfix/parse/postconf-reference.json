@@ -1,0 +1,62 @@
+{
+ "postfix": "postconf from Postfix 3.11.8, run on main.cf and master.cf in this folder",
+ "main": {
+  "compatibility_level": {
+   "postconf_h": "3.11",
+   "postconf_hx": "3.11"
+  },
+  "myhostname": {
+   "postconf_h": "mx.albion.example",
+   "postconf_hx": "mx.albion.example"
+  },
+  "tls_eecdh_auto_curves": {
+   "postconf_h": "X25519MLKEM768 X25519 prime256v1",
+   "postconf_hx": "X25519MLKEM768 X25519 prime256v1"
+  },
+  "my_groups": {
+   "postconf_h": "",
+   "postconf_hx": ""
+  },
+  "tls_ffdhe_auto_groups": {
+   "postconf_h": "",
+   "postconf_hx": ""
+  },
+  "smtpd_tls_protocols": {
+   "postconf_h": "$my_protos",
+   "postconf_hx": "<= TLSv1.2"
+  },
+  "my_protos": {
+   "postconf_h": "<= TLSv1.2",
+   "postconf_hx": "<= TLSv1.2"
+  },
+  "smtp_tls_mandatory_protocols": {
+   "postconf_h": "${my_protos}, !SSLv3",
+   "postconf_hx": "<= TLSv1.2, !SSLv3"
+  },
+  "smtpd_tls_security_level": {
+   "postconf_h": "may # not a comment",
+   "postconf_hx": "may # not a comment"
+  },
+  "smtp_tls_protocols": {
+   "postconf_h": "$(missing_name)",
+   "postconf_hx": ""
+  },
+  "smtpd_tls_mandatory_protocols": {
+   "postconf_h": "${my_protos?x} continuation with nothing before",
+   "postconf_hx": "x continuation with nothing before"
+  },
+  "smtpd_tls_wrappermode": {
+   "postconf_h": "yes",
+   "postconf_hx": "yes"
+  }
+ },
+ "master_P": [
+  "submission/inet/smtpd_tls_mandatory_protocols = >=TLSv1.2 <=TLSv1.2",
+  "submission/inet/smtpd_tls_security_level = encrypt",
+  "submission/inet/syslog_name = postfix/submission",
+  "submissions/inet/_curves = X25519MLKEM768",
+  "submissions/inet/smtpd_tls_wrappermode = yes",
+  "relay/unix/smtp_tls_security_level = dane",
+  "relay/unix/tls_eecdh_auto_curves = X25519MLKEM768 X25519"
+ ]
+}
