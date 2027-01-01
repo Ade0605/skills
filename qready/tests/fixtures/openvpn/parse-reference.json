@@ -1,0 +1,111 @@
+{
+ "openvpn": "2.7.10 (fa51f369, 2026-12-02) with OpenSSL 3.5.10, --verb 4 parameter dump",
+ "base": "dev null\nproto udp\nport 12999\nlocal 127.0.0.1\ntls-server\nca ca.crt\ncert server.crt\nkey server.key\nverb 4\n",
+ "cases": [
+  {
+   "config": "data-ciphers \"AES-128-GCM:AES-256-GCM\"",
+   "openvpn_refused": false,
+   "data_ciphers": "AES-128-GCM:AES-256-GCM",
+   "cipher": "BF-CBC",
+   "tls_crypt": false
+  },
+  {
+   "config": "--data-ciphers AES-128-GCM # AES-256-GCM",
+   "openvpn_refused": false,
+   "data_ciphers": "AES-128-GCM",
+   "cipher": "BF-CBC",
+   "tls_crypt": false
+  },
+  {
+   "config": "data-ciphers 'AES-256-GCM'",
+   "openvpn_refused": false,
+   "data_ciphers": "AES-256-GCM",
+   "cipher": "BF-CBC",
+   "tls_crypt": false
+  },
+  {
+   "config": "  data-ciphers AES-128-GCM\ndata-ciphers CHACHA20-POLY1305",
+   "openvpn_refused": false,
+   "data_ciphers": "CHACHA20-POLY1305",
+   "cipher": "BF-CBC",
+   "tls_crypt": false
+  },
+  {
+   "config": ";data-ciphers AES-128-GCM\n#data-ciphers AES-256-GCM",
+   "openvpn_refused": false,
+   "data_ciphers": "AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305",
+   "cipher": "BF-CBC",
+   "tls_crypt": false
+  },
+  {
+   "config": "data-ciphers \"AES-128-GCM",
+   "openvpn_refused": true,
+   "data_ciphers": null,
+   "cipher": null,
+   "tls_crypt": false
+  },
+  {
+   "config": "data-ciphers AES\\-128-GCM",
+   "openvpn_refused": true,
+   "data_ciphers": null,
+   "cipher": null,
+   "tls_crypt": false
+  },
+  {
+   "config": "data-ciphers AES-128-GCM\\ ",
+   "openvpn_refused": false,
+   "data_ciphers": "AES-128-GCM",
+   "cipher": "BF-CBC",
+   "tls_crypt": false
+  },
+  {
+   "config": "<tls-crypt>\n# (the lab's key from openvpn --genkey tls-crypt is not kept)\n</tls-crypt>",
+   "openvpn_refused": false,
+   "data_ciphers": "AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305",
+   "cipher": "BF-CBC",
+   "tls_crypt": true
+  },
+  {
+   "config": "  tls-crypt \"tc.key\"",
+   "openvpn_refused": false,
+   "data_ciphers": "AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305",
+   "cipher": "BF-CBC",
+   "tls_crypt": true
+  },
+  {
+   "config": "--cipher AES-128-CBC",
+   "openvpn_refused": false,
+   "data_ciphers": "AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305",
+   "cipher": "AES-128-CBC",
+   "tls_crypt": false
+  },
+  {
+   "config": "cipher\tAES-192-CBC ; note",
+   "openvpn_refused": false,
+   "data_ciphers": "AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305",
+   "cipher": "AES-192-CBC",
+   "tls_crypt": false
+  },
+  {
+   "config": "\ufeffdata-ciphers AES-256-GCM",
+   "openvpn_refused": false,
+   "data_ciphers": "AES-256-GCM",
+   "cipher": "BF-CBC",
+   "tls_crypt": false
+  },
+  {
+   "config": "data-ciphers AES-128-GCM\\\\",
+   "openvpn_refused": true,
+   "data_ciphers": null,
+   "cipher": null,
+   "tls_crypt": false
+  },
+  {
+   "config": "--tls-crypt tc.key\n<tls-crypt>\n# (the lab's key from openvpn --genkey tls-crypt is not kept)\n   </tls-crypt>",
+   "openvpn_refused": false,
+   "data_ciphers": "AES-256-GCM:AES-128-GCM:CHACHA20-POLY1305",
+   "cipher": "BF-CBC",
+   "tls_crypt": true
+  }
+ ]
+}

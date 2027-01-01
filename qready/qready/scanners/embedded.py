@@ -28,7 +28,7 @@ from ..models import Finding
 from . import keyid
 
 SUFFIXES = {".yaml", ".yml", ".json", ".toml", ".ini", ".conf", ".cfg", ".env", ".properties", ".tf",
-            ".tfvars", ".hcl", ".xml", ".tpl"}
+            ".tfvars", ".hcl", ".xml", ".tpl", ".ovpn"}
 NAMES = {"kubeconfig", "config"}  # a kubeconfig is often just "config" (in .kube/)
 FIX_EMBEDDED_KEY = ("A private key is written into this configuration: anyone who can read the file or its history "
                     "can use it. Rotate the key and load it from a secrets manager instead.")

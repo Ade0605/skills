@@ -190,7 +190,7 @@ def test_unlisted_and_undecodable_algorithms(tmp_path):
         "next.example. IN DNSKEY 257 3 200 AAAA\n"
         "gost.example. IN DS 28021 12 2 " + "AB" * 32 + "\n"  # names the GOST key, which has no key ID to link
         "next.example. IN DS 1 200 9 ABCD\n"
-        "next.example. IN RRSIG SOA 200 2 300 20270101000000 20261201000000 1 next.example. AAAA\n"
+        "next.example. IN RRSIG SOA 200 2 300 20991231000000 20261201000000 1 next.example. AAAA\n"  # expires far ahead: this test reads the clock
         "bad.example. IN DNSKEY 256 3 13 not*base64\n"
         "bad.example. IN DNSKEY 256 x 13 AAAA\n"
         "bad.example. IN DNSKEY 256 3 abc AAAA\n"
@@ -214,7 +214,7 @@ def test_unlisted_and_undecodable_algorithms(tmp_path):
          "DS for next.example.: key tag 1, algorithm 200 (not assigned in IANA's registry), digest type 9 digest"),
         ("qr.dnssec.rrsig", "DNSSEC algorithm 200", "unknown", None,
          "1 RRSIG by next.example. key tag 1, algorithm 200 (not assigned in IANA's registry), expiring "
-         "2027-01-01T00:00:00Z")]
+         "2099-12-31T00:00:00Z")]
     assert all(f.primitive == "signature" for f in found)
     assert [f.fix_hint for f in found] == [dnssec.FIX, dnssec.FIX_UNKNOWN, dnssec.FIX, dnssec.FIX, dnssec.FIX_UNKNOWN,
                                            dnssec.FIX_UNKNOWN]

@@ -1,0 +1,103 @@
+{
+ "openvpn": "2.7.10 (fa51f369, 2026-12-02) built with OpenSSL 3.5.10; server and client on 127.0.0.1, dev null, ECDSA P-256 certificates",
+ "handshakes": [
+  {
+   "name": "default",
+   "server": "",
+   "client": "",
+   "key_agreement": "X25519MLKEM768",
+   "tls": "TLSv1.3"
+  },
+  {
+   "name": "classical",
+   "server": "tls-groups X25519",
+   "client": "tls-groups X25519",
+   "key_agreement": "x25519",
+   "tls": "TLSv1.3"
+  },
+  {
+   "name": "hybrid",
+   "server": "tls-groups X25519MLKEM768:X25519",
+   "client": "tls-groups X25519MLKEM768:X25519",
+   "key_agreement": "X25519MLKEM768",
+   "tls": "TLSv1.3"
+  },
+  {
+   "name": "hybrid-only",
+   "server": "tls-groups X25519MLKEM768",
+   "client": "tls-groups X25519MLKEM768",
+   "key_agreement": "X25519MLKEM768",
+   "tls": "TLSv1.3"
+  },
+  {
+   "name": "fallback",
+   "server": "tls-groups X25519MLKEM768:X25519",
+   "client": "tls-groups X25519",
+   "key_agreement": "x25519",
+   "tls": "TLSv1.3"
+  },
+  {
+   "name": "default-server-old-client",
+   "server": "",
+   "client": "tls-groups X25519",
+   "key_agreement": "x25519",
+   "tls": "TLSv1.3"
+  },
+  {
+   "name": "hybrid-only-vs-old",
+   "server": "tls-groups X25519MLKEM768",
+   "client": "tls-groups X25519",
+   "key_agreement": null,
+   "tls": null
+  },
+  {
+   "name": "tls12-default",
+   "server": "",
+   "client": "tls-version-max 1.2",
+   "key_agreement": "x25519",
+   "tls": "TLSv1.2"
+  },
+  {
+   "name": "tls12-hybrid",
+   "server": "tls-groups X25519MLKEM768:X25519:secp256r1",
+   "client": "tls-groups X25519MLKEM768:X25519:secp256r1\ntls-version-max 1.2",
+   "key_agreement": "x25519",
+   "tls": "TLSv1.2"
+  },
+  {
+   "name": "tls12-hybrid-only",
+   "server": "tls-groups X25519MLKEM768:secp256r1",
+   "client": "tls-groups X25519MLKEM768:secp256r1\ntls-version-max 1.2",
+   "key_agreement": "secp256r1",
+   "tls": "TLSv1.2"
+  },
+  {
+   "name": "lowercase",
+   "server": "tls-groups x25519mlkem768",
+   "client": "tls-groups x25519mlkem768",
+   "key_agreement": "X25519MLKEM768",
+   "tls": "TLSv1.3"
+  },
+  {
+   "name": "secp-hybrid-vs-default",
+   "server": "",
+   "client": "tls-groups SecP256r1MLKEM768:secp256r1",
+   "key_agreement": "secp256r1",
+   "tls": "TLSv1.3"
+  },
+  {
+   "name": "secp-hybrid",
+   "server": "tls-groups SecP256r1MLKEM768",
+   "client": "tls-groups SecP256r1MLKEM768",
+   "key_agreement": "SecP256r1MLKEM768",
+   "tls": "TLSv1.3"
+  },
+  {
+   "name": "tls-crypt-classical",
+   "server": "tls-groups X25519\ntls-crypt tc.key",
+   "client": "tls-groups X25519\ntls-crypt tc.key",
+   "key_agreement": "x25519",
+   "tls": "TLSv1.3"
+  }
+ ]
+}
