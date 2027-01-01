@@ -1,0 +1,2241 @@
+{
+ "about": "Real IMAP TLS handshakes against Dovecot 2.4.5 and 2.3.21.1 built with OpenSSL 3.5.10. See SOURCE.md.",
+ "base": {
+  "2.4.5": "dovecot_config_version = 2.4.5\ndovecot_storage_version = 2.4.5\nbase_dir = /var/lib/dovecot-lab/run\nstate_dir = /var/lib/dovecot-lab/state\nprotocols = imap\nlisten = 127.0.0.1\nlog_path = /var/lib/dovecot-lab/dovecot.log\ndefault_internal_user = dovecot\ndefault_login_user = dovenull\nmail_driver = maildir\nmail_path = /var/lib/dovecot-lab/mail/%{user}\nssl_server_cert_file = /etc/dovecot/imap.crt\nssl_server_key_file = /etc/dovecot/imap.key\nservice imap-login {\n  inet_listener imap {\n    port = 10143\n  }\n  inet_listener imaps {\n    port = 10993\n    ssl = yes\n  }\n}\npassdb static {\n  password = x\n}\n",
+  "2.3.21.1": "base_dir = /var/lib/dovecot-lab/run23\nstate_dir = /var/lib/dovecot-lab/state23\nprotocols = imap\nlisten = 127.0.0.1\nlog_path = /var/lib/dovecot-lab/dovecot.log\ndefault_internal_user = dovecot\ndefault_login_user = dovenull\nmail_location = maildir:/var/lib/dovecot-lab/mail/%u\nssl_cert = </etc/dovecot/imap.crt\nssl_key = </etc/dovecot/imap.key\nservice imap-login {\n  inet_listener imap {\n    port = 10143\n  }\n  inet_listener imaps {\n    port = 10993\n    ssl = yes\n  }\n}\npassdb {\n  driver = static\n  args = password=x\n}\n"
+ },
+ "clients": {
+  "default": "openssl s_client (OpenSSL 3.5.10 default groups)",
+  "classical": "openssl s_client -groups X25519:P-256",
+  "tls12": "openssl s_client -tls1_2"
+ },
+ "cases": [
+  {
+   "name": "default",
+   "dovecot": "2.4.5",
+   "conf": "",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "classical",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519:prime256v1\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "hybrid-fallback",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768:X25519\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "hybrid-only",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "space-list",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768 X25519\n",
+   "handshakes": {
+    "imaps/default": null,
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": null,
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   },
+   "log": [
+    "Can't set curve list to 'X25519MLKEM768 X25519' (ssl_curve_list setting): Unknown error"
+   ]
+  },
+  {
+   "name": "unknown-name",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = foo:X25519\n",
+   "handshakes": {
+    "imaps/default": null,
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": null,
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   },
+   "log": [
+    "Can't set curve list to 'foo:X25519' (ssl_curve_list setting): Unknown error"
+   ]
+  },
+  {
+   "name": "unknown-ignored",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = ?foo:X25519\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "min-tls13-classical",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519\nssl_min_protocol = TLSv1.3\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "ssl-no",
+   "dovecot": "2.4.5",
+   "conf": "ssl = no\n",
+   "handshakes": {
+    "imaps/default": null,
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": null,
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "ssl-required",
+   "dovecot": "2.4.5",
+   "conf": "ssl = required\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "rsa-hybrid-only",
+   "dovecot": "2.4.5",
+   "conf": "ssl_server_cert_file = /etc/dovecot/rsa.crt\nssl_server_key_file = /etc/dovecot/rsa.key\nssl_curve_list = X25519MLKEM768\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "rsa-hybrid-only-dh",
+   "dovecot": "2.4.5",
+   "conf": "ssl_server_cert_file = /etc/dovecot/rsa.crt\nssl_server_key_file = /etc/dovecot/rsa.key\nssl_curve_list = X25519MLKEM768\nssl_server_dh_file = /etc/dovecot/dh.pem\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": [
+     "DH",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": [
+     "DH",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "rsa-hybrid-only-dh-min13",
+   "dovecot": "2.4.5",
+   "conf": "ssl_server_cert_file = /etc/dovecot/rsa.crt\nssl_server_key_file = /etc/dovecot/rsa.key\nssl_curve_list = X25519MLKEM768\nssl_server_dh_file = /etc/dovecot/dh.pem\nssl_min_protocol = TLSv1.3\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "ec-hybrid-only-dh",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\nssl_server_dh_file = /etc/dovecot/dh.pem\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "openssl-conf",
+   "dovecot": "2.4.5",
+   "conf": "import_environment {\n  OPENSSL_CONF = /etc/dovecot/ossl-groups.cnf\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "openssl-conf-with-list",
+   "dovecot": "2.4.5",
+   "conf": "import_environment {\n  OPENSSL_CONF = /etc/dovecot/ossl-groups.cnf\n}\nssl_curve_list = X25519MLKEM768\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "tuples",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768/X25519\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "default-minus",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = DEFAULT:-X25519MLKEM768\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "default-keyword",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = DEFAULT\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "lowercase",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = x25519mlkem768\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "ffdhe-in-list",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = ffdhe2048\n",
+   "handshakes": {
+    "imaps/default": [
+     "DH",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "DH",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "mlkem-pure",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = MLKEM768\n",
+   "handshakes": {
+    "imaps/default": null,
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": null,
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "quoted",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = \"X25519MLKEM768\"\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "later-wins",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\nssl_curve_list = X25519\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "comment",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768 # pq\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "continuation",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768:\\\n  X25519\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "local-filter",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\nlocal 127.0.0.1 {\n  ssl_curve_list = X25519\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "local-other",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\nlocal 192.0.2.1 {\n  ssl_curve_list = X25519\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "remote-filter",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\nremote 127.0.0.1 {\n  ssl_curve_list = X25519\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "protocol-filter",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\nprotocol imap {\n  ssl_curve_list = X25519\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "ssl-server-filter",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\nssl_server {\n  ssl_curve_list = X25519\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "ssl-client-filter",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\nssl_client {\n  ssl_curve_list = X25519\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "ssl-no-local-yes",
+   "dovecot": "2.4.5",
+   "conf": "ssl = no\nlocal 127.0.0.1 {\n  ssl = yes\n}\n",
+   "handshakes": {
+    "imaps/default": null,
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": null,
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "rsa-hybrid-only-all",
+   "dovecot": "2.4.5",
+   "conf": "ssl_server_cert_file = /etc/dovecot/rsa.crt\nssl_server_key_file = /etc/dovecot/rsa.key\nssl_curve_list = X25519MLKEM768\nssl_cipher_list = ALL\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": [
+     "?",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": [
+     "?",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "rsa-hybrid-only-all-nokrsa",
+   "dovecot": "2.4.5",
+   "conf": "ssl_server_cert_file = /etc/dovecot/rsa.crt\nssl_server_key_file = /etc/dovecot/rsa.key\nssl_curve_list = X25519MLKEM768\nssl_cipher_list = ALL:!kRSA\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "rsa-hybrid-only-all-min13",
+   "dovecot": "2.4.5",
+   "conf": "ssl_server_cert_file = /etc/dovecot/rsa.crt\nssl_server_key_file = /etc/dovecot/rsa.key\nssl_curve_list = X25519MLKEM768\nssl_cipher_list = ALL\nssl_min_protocol = TLSv1.3\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "service-block",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\nservice imap-login {\n  ssl_curve_list = X25519\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "listener-block",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\nservice imap-login {\n  inet_listener imaps {\n    ssl_curve_list = X25519\n  }\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "include-order",
+   "dovecot": "2.4.5",
+   "conf": "!include conf.d/*.conf\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   },
+   "files": {
+    "conf.d/10-ssl.conf": "ssl_curve_list = X25519MLKEM768\n",
+    "conf.d/99-local.conf": "ssl_curve_list = X25519\n"
+   }
+  },
+  {
+   "name": "include-then-override",
+   "dovecot": "2.4.5",
+   "conf": "!include conf.d/10-ssl.conf\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   },
+   "files": {
+    "conf.d/10-ssl.conf": "ssl_curve_list = X25519MLKEM768\n",
+    "conf.d/99-local.conf": "ssl_curve_list = X25519\n"
+   }
+  },
+  {
+   "name": "include-try-missing",
+   "dovecot": "2.4.5",
+   "conf": "!include_try conf.d/none-*.conf\nssl_curve_list = X25519MLKEM768\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   },
+   "files": {
+    "conf.d/10-ssl.conf": "ssl_curve_list = X25519MLKEM768\n",
+    "conf.d/99-local.conf": "ssl_curve_list = X25519\n"
+   }
+  },
+  {
+   "name": "heredoc",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = <<EOT\nX25519MLKEM768\nEOT\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "imap-filter-name",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\nimap {\n  ssl_curve_list = X25519\n}\n",
+   "start_error": "doveconf: Fatal: Error in configuration file /etc/dovecot/dovecot.conf line 27: Unknown section name: imap"
+  },
+  {
+   "name": "protocol-pop3",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\nprotocol pop3 {\n  ssl_curve_list = X25519\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "filter-before-global",
+   "dovecot": "2.4.5",
+   "conf": "local 127.0.0.1 {\n  ssl_curve_list = X25519\n}\nssl_curve_list = X25519MLKEM768\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "only-ignored",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = ?foo\n",
+   "handshakes": {
+    "imaps/default": null,
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": null,
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "ssl-server-dh-short",
+   "dovecot": "2.4.5",
+   "conf": "ssl_server_cert_file = /etc/dovecot/rsa.crt\nssl_server_key_file = /etc/dovecot/rsa.key\nssl_curve_list = X25519MLKEM768\nssl_server {\n  dh_file = /etc/dovecot/dh.pem\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": [
+     "DH",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": [
+     "DH",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "min-latest",
+   "dovecot": "2.4.5",
+   "conf": "ssl_server_cert_file = /etc/dovecot/rsa.crt\nssl_server_key_file = /etc/dovecot/rsa.key\nssl_curve_list = X25519MLKEM768\nssl_cipher_list = ALL\nssl_min_protocol = latest\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": [
+     "?",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": [
+     "?",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "min-invalid",
+   "dovecot": "2.4.5",
+   "conf": "ssl_min_protocol = TLSv9\n",
+   "handshakes": {
+    "imaps/default": null,
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": null,
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   },
+   "log": [
+    "Can't set minimum protocol to 'TLSv9' (ssl_min_protocol setting): Unknown value"
+   ]
+  },
+  {
+   "name": "duplicate",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519:X25519\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "ffdhe-with-hybrid",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768:ffdhe2048\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "prefix-star",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = *X25519MLKEM768:*X25519\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "remove-unknown",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768:-foo\n",
+   "handshakes": {
+    "imaps/default": null,
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": null,
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   },
+   "log": [
+    "Can't set curve list to 'X25519MLKEM768:-foo' (ssl_curve_list setting): Unknown error"
+   ]
+  },
+  {
+   "name": "remove-all",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519:-X25519\n",
+   "handshakes": {
+    "imaps/default": null,
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": null,
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "empty-quoted",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = \"\"\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "tab-separated",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768:\tX25519\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "default@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "classical@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_curve_list = X25519:prime256v1\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "hybrid-fallback@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_curve_list = X25519MLKEM768:X25519\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "hybrid-only@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_curve_list = X25519MLKEM768\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "unknown-name@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_curve_list = foo:X25519\n",
+   "handshakes": {
+    "imaps/default": null,
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": null,
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   },
+   "log": [
+    "Can't set curve list to 'foo:X25519' (ssl_curve_list setting)"
+   ]
+  },
+  {
+   "name": "unknown-ignored@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_curve_list = ?foo:X25519\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "rsa-hybrid-only@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_cert = </etc/dovecot/rsa.crt\nssl_key = </etc/dovecot/rsa.key\nssl_curve_list = X25519MLKEM768\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "rsa-hybrid-only-dh@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_cert = </etc/dovecot/rsa.crt\nssl_key = </etc/dovecot/rsa.key\nssl_curve_list = X25519MLKEM768\nssl_dh = </etc/dovecot/dh.pem\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": [
+     "DH",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": [
+     "DH",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "rsa-hybrid-only-all@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_cert = </etc/dovecot/rsa.crt\nssl_key = </etc/dovecot/rsa.key\nssl_curve_list = X25519MLKEM768\nssl_cipher_list = ALL\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "rsa-hybrid-only-all-latest@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_cert = </etc/dovecot/rsa.crt\nssl_key = </etc/dovecot/rsa.key\nssl_curve_list = X25519MLKEM768\nssl_cipher_list = ALL\nssl_min_protocol = LATEST\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "rsa-hybrid-only-all-min13@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_cert = </etc/dovecot/rsa.crt\nssl_key = </etc/dovecot/rsa.key\nssl_curve_list = X25519MLKEM768\nssl_cipher_list = ALL\nssl_min_protocol = TLSv1.3\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "local-filter@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_curve_list = X25519MLKEM768\nlocal 127.0.0.1 {\n  ssl_curve_list = X25519\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "filter-before-global@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "local 127.0.0.1 {\n  ssl_curve_list = X25519\n}\nssl_curve_list = X25519MLKEM768\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "protocol-filter@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_curve_list = X25519MLKEM768\nprotocol imap {\n  ssl_curve_list = X25519\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "service-block@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_curve_list = X25519MLKEM768\nservice imap-login {\n  ssl_curve_list = X25519\n}\n",
+   "start_error": "doveconf: Fatal: Error in configuration file /etc/dovecot/dovecot.conf line 26: Unknown setting: service { ssl_curve_list"
+  },
+  {
+   "name": "ssl-no@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl = no\n",
+   "handshakes": {
+    "imaps/default": null,
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": null,
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "continuation@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_curve_list = X25519MLKEM768:\\\n  X25519\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "later-wins@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_curve_list = X25519MLKEM768\nssl_curve_list = X25519\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "latest",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519\nssl_min_protocol = LATEST\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "tls13",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519\nssl_min_protocol = TLSv1.3\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "tlsv1.2-lower",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519\nssl_min_protocol = tlsv1.2\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "latest@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_curve_list = X25519\nssl_min_protocol = LATEST\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "tls13@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_curve_list = X25519\nssl_min_protocol = TLSv1.3\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "tlsv1.2-lower@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_curve_list = X25519\nssl_min_protocol = tlsv1.2\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "local-name-sni",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\nlocal_name imap.lab.example {\n  ssl_curve_list = X25519\n}\n",
+   "handshakes": {
+    "imaps/default sni=imap.lab.example": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/default sni=other.lab.example": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ]
+   }
+  },
+  {
+   "name": "local-name-sni@2.3",
+   "dovecot": "2.3.21.1",
+   "conf": "ssl_curve_list = X25519MLKEM768\nlocal_name imap.lab.example {\n  ssl_curve_list = X25519\n}\n",
+   "handshakes": {
+    "imaps/default sni=imap.lab.example": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/default sni=other.lab.example": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ]
+   }
+  },
+  {
+   "name": "group-in-protocol",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519\ngroup @tls strict {\n  ssl_curve_list = X25519MLKEM768\n}\nprotocol imap {\n  @tls = strict\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "group-then-own",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\ngroup @tls strict {\n  ssl_curve_list = X448\n}\nprotocol imap {\n  @tls = strict\n  ssl_curve_list = X25519\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "own-then-group",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519MLKEM768\ngroup @tls strict {\n  ssl_curve_list = X448\n}\nprotocol imap {\n  ssl_curve_list = X25519\n  @tls = strict\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "group-top-after-own",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519\ngroup @tls strict {\n  ssl_curve_list = X25519MLKEM768\n}\n@tls = strict\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "group-top-before-own",
+   "dovecot": "2.4.5",
+   "conf": "group @tls strict {\n  ssl_curve_list = X25519MLKEM768\n}\n@tls = strict\nssl_curve_list = X25519\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "group-top-only",
+   "dovecot": "2.4.5",
+   "conf": "group @tls strict {\n  ssl_curve_list = X25519MLKEM768\n}\n@tls = strict\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "group-nested-filter",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519\ngroup @tls strict {\n  protocol imap {\n    ssl_curve_list = X25519MLKEM768\n  }\n}\n@tls = strict\n",
+   "start_error": "doveconf: Fatal: Error in configuration file /etc/dovecot/dovecot.conf line 28: @tls { protocol { .. } } not allowed (use protocol { @tls { .. } } instead)"
+  },
+  {
+   "name": "group-unused",
+   "dovecot": "2.4.5",
+   "conf": "ssl_curve_list = X25519\ngroup @tls strict {\n  ssl_curve_list = X25519MLKEM768\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "group-top-vs-protocol",
+   "dovecot": "2.4.5",
+   "conf": "group @tls strict {\n  ssl_curve_list = X25519MLKEM768\n}\n@tls = strict\nprotocol imap {\n  ssl_curve_list = X25519\n}\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  },
+  {
+   "name": "group-later-label",
+   "dovecot": "2.4.5",
+   "conf": "group @tls a {\n  ssl_curve_list = X25519\n}\ngroup @tls b {\n  ssl_curve_list = X25519MLKEM768\n}\n@tls = a\n@tls = b\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imaps/classical": null,
+    "imaps/tls12": null,
+    "imap-starttls/default": [
+     "X25519MLKEM768",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": null,
+    "imap-starttls/tls12": null
+   }
+  },
+  {
+   "name": "group-later-label-rev",
+   "dovecot": "2.4.5",
+   "conf": "group @tls a {\n  ssl_curve_list = X25519\n}\ngroup @tls b {\n  ssl_curve_list = X25519MLKEM768\n}\n@tls = b\n@tls = a\n",
+   "handshakes": {
+    "imaps/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imaps/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ],
+    "imap-starttls/default": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/classical": [
+     "X25519",
+     "TLSv1.3"
+    ],
+    "imap-starttls/tls12": [
+     "X25519",
+     "TLSv1.2"
+    ]
+   }
+  }
+ ]
+}

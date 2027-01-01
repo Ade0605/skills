@@ -1,0 +1,33 @@
+# 2.4.5 (0cbb641e3): /etc/dovecot/dovecot.conf
+doveconf: Warning: Configuration file /etc/dovecot/dovecot.conf line 24: Ambiguous '#' character in line, treating it as comment. Add a space before it to remove this warning.
+dovecot_config_version = 2.4.5
+base_dir = /var/lib/dovecot-lab/run
+dovecot_storage_version = 2.4.5
+login_greeting = "a # b"
+protocols = imap pop3
+ssl_cipher_list = "ECDHE+AESGCM:!kRSA:#kept"
+ssl_curve_list = X25519MLKEM768: X25519: prime256v1
+ssl_min_protocol = TLSv1.3
+ssl_options = no_ticket
+state_dir = /var/lib/dovecot-lab/state
+ssl_server {
+  cert_file = /etc/dovecot/imap.crt
+  dh_file = /etc/dovecot/dh.pem
+  key_file = # hidden, use -P to show it
+}
+remote 198.51.100.0/24 {
+  ssl_curve_list = <<EOT
+X25519MLKEM768:secp384r1
+EOT
+}
+protocol imap {
+  ssl_curve_list = X25519MLKEM768
+}
+local 192.0.2.10 {
+  protocol pop3 {
+    ssl_curve_list = X448
+  }
+}
+ssl_client {
+  ssl_curve_list = X25519
+}

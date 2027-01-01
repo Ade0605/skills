@@ -343,6 +343,7 @@ A configuration scanner reads the settings that decide key exchange whatever the
 | strongSwan `ipsec.conf` | `ike=` and `esp=` in each `conn`, with `%default` and `also=` |
 | WireGuard (`wg0.conf` and other files with `[Interface]` or `[Peer]` and a key) | `PrivateKey`, `PublicKey`, `PresharedKey` |
 | Postfix `main.cf` and `master.cf` | `tls_eecdh_auto_curves`, `tls_ffdhe_auto_groups`, `tls_config_file`, `smtpd_tls_security_level`, `smtpd_tls_protocols`, `smtpd_tls_mandatory_protocols`, `smtpd_tls_wrappermode`, `smtp_tls_security_level`, `smtp_tls_protocols`, `smtp_tls_mandatory_protocols`, `compatibility_level`, and `-o` overrides in `master.cf` |
+| Dovecot `dovecot.conf` and the files it includes | `ssl`, `ssl_curve_list`, `ssl_min_protocol`, `ssl_cipher_list`, `ssl_server_dh_file` (2.4) or `ssl_dh` (2.3), in the top level and in `local`, `remote`, `protocol`, `service` (2.4) and `ssl_server` (2.4) blocks |
 | OpenVPN (`*.ovpn`, and `*.conf` files with `dev tun` or `dev tap` and an OpenVPN option, or two OpenVPN options) | `tls-groups`, `tls-version-min`, `tls-version-max`, `tls-crypt`, `tls-crypt-v2`, `tls-auth`, `secret`, `cipher`, `data-ciphers`, `data-ciphers-fallback`, `ncp-ciphers` |
 
 A key exchange list with only hybrid post-quantum entries (`mlkem768x25519-sha256`, `sntrup761x25519-sha512`, `X25519MLKEM768`, ...) is resistant. One that still allows a classical fallback is resistant at medium confidence, with a note to remove the fallback. A list with no hybrid is broken.
@@ -381,6 +382,23 @@ All of this was checked against Postfix 3.11.8 built with OpenSSL 3.5.10:
 - In 31 real SMTP handshakes with the lab server (`tests/fixtures/postfix/handshakes.json`), no side rated quantum-vulnerable got ML-KEM, and every side rated resistant with high confidence got ML-KEM or refused a classical-only peer.
 
 The Harbour Gateway edge demo has a mail relay: `edge/` pins `X25519 prime256v1` from an old hardening guide, and `edge-fixed/` puts `X25519MLKEM768` first, with the classical curves kept for older mail servers.
+
+**Dovecot.** Dovecot IMAP, POP3 and submission servers are read by `qready/scanners/dovecot.py`, from `dovecot.conf` and the files its `!include` and `!include_try` lines name (in name order, relative to the including file; an absolute path such as `/etc/dovecot/conf.d/*.conf` is matched by its longest ending found beside the including file or the main `dovecot.conf`, as in a copy of `/etc/dovecot`, never on the scanning host). A file beside a `dovecot.conf` that does not include it is not read, as Dovecot does not read it. Lines are read as Dovecot reads them: `#` outside quotes starts a comment, a line ending in `\` continues on the next (an empty or comment line in between drops what came before), quoted values are unquoted, `key = <<MARK` takes the lines up to `MARK`, a value from a file (`<path`) or a variable (`$...`) cannot be read, and a later value wins. Dovecot 2.4 is told from 2.3 by `dovecot_config_version`.
+
+Each server gets a `qr.cfg.dovecot-kex` finding for its TLS key exchange, placed on the line that decides it (usually `ssl_curve_list`), or on the first TLS setting when nothing does. A `local`, `remote`, `protocol` or (2.4) `service` block that gives a different result from the settings around it gets its own finding; `ssl_client`, `inet_listener` and `local_name` blocks do not change the server's groups. In 2.4, a `group @label name { }` block's settings apply where `@label = name` is set, filling in only what that scope does not set itself. `ssl = no` turns TLS off. `ssl_curve_list` goes to OpenSSL whole, so OpenSSL 3.5 syntax applies, and one name OpenSSL does not know makes Dovecot fail every TLS connection. The finding is:
+- resistant when only post-quantum groups are listed and no TLS 1.2 client can get a classical exchange;
+- resistant with medium confidence when classical groups are listed too, or when TLS 1.2 is allowed and a server with an RSA certificate could give a TLS 1.2 client finite-field DHE (a DH file is set) or RSA key transport (`ssl_cipher_list` allows it). `ssl_min_protocol = TLSv1.3` closes both; `LATEST` does too in 2.3, but sets no minimum in 2.4;
+- quantum-vulnerable when only classical groups are listed, or `DEFAULT` with X25519MLKEM768 removed;
+- unknown, with medium confidence, when `ssl_curve_list` is empty (OpenSSL chooses: X25519MLKEM768 first from 3.5, classical groups before) or is `DEFAULT`;
+- unknown, with high confidence, when the list or `ssl_min_protocol` makes Dovecot fail every TLS connection.
+
+A post-quantum group needs OpenSSL 3.5 or later: OpenSSL 3.0 to 3.2 reject a list that names one, and 3.3 and 3.4 accept it only as `?X25519MLKEM768`, and then skip it. Each fix says so. `ssl_cipher_list` also gets the TLS 1.2 cipher checks nginx and Apache lists get, where TLS 1.2 is allowed. The client side (`ssl_client`, used for proxying and `imapc`) is not rated; certificate files are left to the certificate scanner.
+
+All of this was checked against Dovecot 2.4.5 and 2.3.21.1, each built with OpenSSL 3.5.10:
+- The values `doveconf -n` (2.4.5) printed for a configuration written to test the parser (`tests/fixtures/dovecot/parse/`) match what the scanner reads, for the top level and every block.
+- In 93 cases (`tests/fixtures/dovecot/handshakes.json`), each tried with three clients over IMAPS and over IMAP with STARTTLS (two SNI cases with one client and two server names): no server rated quantum-vulnerable gave any client ML-KEM; every server rated resistant with high confidence refused classical-only and TLS 1.2 clients, and gave ML-KEM to any client it accepted; and every configuration rated as failing TLS had no handshake at all. Three configurations Dovecot refused to start with are rated but not checked.
+
+The mail relay in the Harbour Gateway edge demo also holds the staff mailboxes: `edge/dovecot/dovecot.conf` pins `X25519:prime256v1` from the same old guide, and `edge-fixed/` puts `X25519MLKEM768` first.
 
 ### How it avoids false positives
 
@@ -587,7 +605,7 @@ qready/
     lexer.py          code view: comments, prose strings and imports blanked
     scanners/code.py  source code scanner
     scanners/pki.py   certificate scanner (and SSH public keys, scanners/sshkeys.py; JSON Web Keys, scanners/jwk.py; OpenPGP keys, scanners/openpgp.py; certificates and keys in configuration, scanners/embedded.py; Java keystores and PKCS#12, scanners/keystore.py with scanners/der.py; OpenPGP signatures and RPM packages, scanners/pgpsig.py; Sigstore bundles and attestations, scanners/sigstore.py; DNSSEC keys and signatures, scanners/dnssec.py)
-    scanners/config.py SSH and TLS configuration scanner (and strongSwan and WireGuard, scanners/vpn.py; OpenVPN, scanners/openvpn.py; Postfix, scanners/postfix.py)
+    scanners/config.py SSH and TLS configuration scanner (and strongSwan and WireGuard, scanners/vpn.py; OpenVPN, scanners/openvpn.py; Postfix, scanners/postfix.py; Dovecot, scanners/dovecot.py)
     scanners/deps.py  dependency manifest scanner
     scanners/binary.py compiled code and firmware scanner (code signatures: scanners/codesign.py)
     probe.py          live TLS and SSH endpoint probe
