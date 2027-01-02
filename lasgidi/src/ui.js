@@ -7246,7 +7246,7 @@
     if (ds.shopcat) { ui.shopCat = ds.shopcat; render(); return; }
     if (ds.vehkind) { ui.vehKind = ds.vehkind; render(); return; }
     if (ds.buyveh) { run(function () { return L.buyVehicle(S, ds.buyveh); }); return; }
-    if (ds.sellveh !== undefined) { run(function () { return L.sellVehicle(S, +ds.sellveh); }); return; }
+    if (ds.sellveh !== undefined) { if (!tapTwice(t, 'Tap again to sell')) return; run(function () { return L.sellVehicle(S, +ds.sellveh); }); return; }
     if (ds.idone) { ui.itemSel = null; render(); return; }
     if (ds.irot) { var it0 = S.items[ui.itemSel]; run(function () { var r = L.placeItem(S, ui.itemSel, it0.x, it0.y, it0.r ? 0 : 1); return r.ok ? { ok: true, msg: 'Rotated.' } : { ok: false, msg: 'No room to rotate it here. Move it first.' }; }); return; }
     if (ds.istore) { run(function () { return L.storeItem(S, ui.itemSel); }); return; }
@@ -7280,7 +7280,7 @@
     if (ds.tour) { setTour(+ds.tour); render(); return; }
     if (ds.quest) { goQuest(ds.quest); return; }
     if (ds.hirestaff) { var hk = ds.hirestaff; run(function () { return L.hireStaff(S, hk); }); return; }
-    if (ds.firestaff) { var fk = ds.firestaff; run(function () { return L.fireStaff(S, fk); }); return; }
+    if (ds.firestaff) { if (!tapTwice(t, 'Tap again to let go')) return; var fk = ds.firestaff; run(function () { return L.fireStaff(S, fk); }); return; }
     if (ds.buypet) { var bp = ds.buypet; run(function () { return L.buyPet(S, bp); }); return; }
     if (ds.rehome) { var rp = ds.rehome; run(function () { return L.rehomePet(S, rp); }); return; }
     if (ds.hmo) { var hp = ds.hmo; run(function () { return L.joinHmo(S, hp); }); return; }
@@ -7572,7 +7572,7 @@
     if (ds.loan) { var la = amount(); if (!la) return noAmount(); run(function () { return L.takeLoan(S, ds.loan, la); }); return; }
     if (ds.repay) { run(function () { var l = S.loans[+ds.repay]; return L.repayLoan(S, +ds.repay, l ? l.bal : 0); }); return; }
     if (ds.buyb) { var site = ui.bizSite || (D.BUSINESS_SITES[S.loc] ? S.loc : 'surulere'); run(function () { return L.buyBusiness(S, ds.buyb, site); }); return; }
-    if (ds.sellb) { run(function () { return L.sellBusiness(S, +ds.sellb); }); return; }
+    if (ds.sellb) { if (!tapTwice(t, 'Tap again to sell')) return; run(function () { return L.sellBusiness(S, +ds.sellb); }); return; }
     if (ds.visit) { run(function () { return L.visitBusinesses(S); }); return; }
     if (ds.buyp) { run(function () { return L.buyProperty(S, ds.buyp); }); return; }
     if (ds.car) { run(function () { return L.buyCar(S); }); return; }
