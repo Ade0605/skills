@@ -2,8 +2,8 @@
 
 Reads OpenSSH server and client configs, nginx, Apache httpd and OpenSSL config files, VPN
 configurations (strongSwan and WireGuard, scanners/vpn.py; OpenVPN, scanners/openvpn.py), mail
-servers (Postfix, scanners/postfix.py; Dovecot, scanners/dovecot.py) and PostgreSQL
-(scanners/postgres.py). It reports the key exchange
+servers (Postfix, scanners/postfix.py; Dovecot, scanners/dovecot.py), PostgreSQL
+(scanners/postgres.py) and Redis and Valkey (scanners/redis.py). It reports the key exchange
 groups, host keys and protocol floors they set, and also flags where nothing is set. In that case
 the result depends on the installed version, which this scanner cannot see.
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 from ..models import Finding
 from ..rules import FIX_3DES, FIX_DES, FIX_KEX, FIX_RC4, FIX_SIGN, FIX_TLS
 from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex
-from . import dovecot, openvpn, postfix, postgres, vpn
+from . import dovecot, openvpn, postfix, postgres, redis, vpn
 from .ciphers import _RANK, evaluate as evaluate_ciphers
 
 # Hybrid post-quantum key exchanges, as named in OpenSSH and in OpenSSL/IANA TLS group lists.
@@ -371,6 +371,11 @@ def _scan_one(root: Path, path: Path, snippets: bool = True) -> _Out | None:
         return out
     if not ssh and openvpn.kind(path, text):  # OpenVPN (scanners/openvpn.py)
         out.items = openvpn.scan_text(root, path, raw, text, snippets)
+        return out
+    if not ssh and redis.kind(path, text):  # Redis and Valkey (scanners/redis.py), after OpenVPN: both have tls-groups
+        out.items, cipher_lists = redis.scan_text(root, path, raw, text, snippets)
+        for spec, line in cipher_lists:  # tls-ciphers: the same TLS 1.2 suite checks as other servers
+            _cipher_findings(out, spec, line)
         return out
     if ssh:
         _scan_ssh(out, text, is_server=path.name == "sshd_config")

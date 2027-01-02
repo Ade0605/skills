@@ -1,0 +1,2645 @@
+{
+ "about": "Real TLS handshakes against Redis and Valkey. See SOURCE.md.",
+ "base": "port 0\ntls-port 16379\nbind 127.0.0.1\ntls-auth-clients no\nsave \"\"\nappendonly no\ntls-cert-file /etc/redis-lab/{cert}.crt\ntls-key-file /etc/redis-lab/{cert}.key\n",
+ "servers": [
+  "redis 8.12.2",
+  "valkey 9.2.2",
+  "redis 7.2.17",
+  "valkey 8.1.13",
+  "redis 7.2.17 openssl 3.0.13"
+ ],
+ "clients": {
+  "default": "openssl s_client",
+  "classical": "openssl s_client -groups X25519:P-256",
+  "tls12": "openssl s_client -tls1_2"
+ },
+ "clients_note": "Every case uses the three clients above; a case's own \"clients\" lists the extra ones it ran, as openssl s_client arguments.",
+ "cases": [
+  {
+   "name": "default",
+   "conf": "",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 8.1.13": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   }
+  },
+  {
+   "name": "default-rsa",
+   "conf": "",
+   "cert": "rsa",
+   "clients": {
+    "tls12/kRSA": "-tls1_2 -cipher AES256-SHA",
+    "tls12/DHE": "-tls1_2 -cipher DHE-RSA-AES256-GCM-SHA384"
+   },
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "tls12/kRSA": [
+      "?",
+      "TLSv1.2"
+     ],
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "tls12/kRSA": [
+      "?",
+      "TLSv1.2"
+     ],
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "tls12/kRSA": [
+      "?",
+      "TLSv1.2"
+     ],
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 8.1.13": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "tls12/kRSA": [
+      "?",
+      "TLSv1.2"
+     ],
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "tls12/kRSA": [
+      "?",
+      "TLSv1.2"
+     ],
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   }
+  },
+  {
+   "name": "groups-hybrid",
+   "conf": "tls-groups X25519MLKEM768\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-fallback",
+   "conf": "tls-groups X25519MLKEM768:X25519\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-classical",
+   "conf": "tls-groups X25519:prime256v1\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-quoted",
+   "conf": "tls-groups \"X25519MLKEM768:X25519\"\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-single-quoted",
+   "conf": "tls-groups 'X25519MLKEM768:X25519'\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-upper-name",
+   "conf": "TLS-GROUPS X25519MLKEM768\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-unknown",
+   "conf": "tls-groups foo:X25519\n",
+   "redis 8.12.2": {
+    "start_error": [
+     "Failed to configure TLS groups: foo:X25519",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "valkey 9.2.2": {
+    "start_error": [
+     "Failed to configure TLS groups: foo:X25519",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-qmark",
+   "conf": "tls-groups ?foo:X25519MLKEM768\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-empty",
+   "conf": "tls-groups \"\"\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-default-kw",
+   "conf": "tls-groups DEFAULT\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-default-minus",
+   "conf": "tls-groups DEFAULT:-X25519MLKEM768\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-two-args",
+   "conf": "tls-groups X25519MLKEM768 X25519\n",
+   "redis 8.12.2": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 8.12.2) ***",
+     "wrong number of arguments"
+    ]
+   },
+   "valkey 9.2.2": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 9.2.2) ***",
+     "wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-trailing-comment",
+   "conf": "tls-groups X25519MLKEM768 # hybrid\n",
+   "redis 8.12.2": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 8.12.2) ***",
+     "wrong number of arguments"
+    ]
+   },
+   "valkey 9.2.2": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 9.2.2) ***",
+     "wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-hash-no-space",
+   "conf": "tls-groups X25519MLKEM768#x\n",
+   "redis 8.12.2": {
+    "start_error": [
+     "Failed to configure TLS groups: X25519MLKEM768#x",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "valkey 9.2.2": {
+    "start_error": [
+     "Failed to configure TLS groups: X25519MLKEM768#x",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-indented-comment",
+   "conf": "   # tls-groups X25519\ntls-groups X25519MLKEM768\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-hex-escape",
+   "conf": "tls-groups \"X25519MLKEM768\\x3aX25519\"\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-quote-joined",
+   "conf": "tls-groups 'X25519MLKEM768:'X25519\n",
+   "redis 8.12.2": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 8.12.2) ***",
+     "Unbalanced quotes in configuration line"
+    ]
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Unbalanced quotes in configuration line"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Unbalanced quotes in configuration line"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Unbalanced quotes in configuration line"
+    ]
+   }
+  },
+  {
+   "name": "groups-later-wins",
+   "conf": "tls-groups X25519MLKEM768\ntls-groups X25519\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-space-list",
+   "conf": "tls-groups \"X25519MLKEM768 X25519\"\n",
+   "redis 8.12.2": {
+    "start_error": [
+     "Failed to configure TLS groups: X25519MLKEM768 X25519",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "valkey 9.2.2": {
+    "start_error": [
+     "Failed to configure TLS groups: X25519MLKEM768 X25519",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-mlkem-pure",
+   "conf": "tls-groups MLKEM768\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": null,
+     "classical": null,
+     "tls12": null,
+     "mlkem": [
+      "MLKEM768",
+      "TLSv1.3"
+     ],
+     "mlkem-tls12": null
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": null,
+     "classical": null,
+     "tls12": null,
+     "mlkem": [
+      "MLKEM768",
+      "TLSv1.3"
+     ],
+     "mlkem-tls12": null
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "clients": {
+    "mlkem": "-groups MLKEM768",
+    "mlkem-tls12": "-tls1_2 -groups MLKEM768:X25519"
+   }
+  },
+  {
+   "name": "rsa-hybrid-only",
+   "conf": "tls-groups X25519MLKEM768\n",
+   "cert": "rsa",
+   "clients": {
+    "tls12/kRSA": "-tls1_2 -cipher AES256-SHA",
+    "tls12/DHE": "-tls1_2 -cipher DHE-RSA-AES256-GCM-SHA384"
+   },
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": [
+      "DH",
+      "TLSv1.2"
+     ],
+     "tls12/kRSA": [
+      "?",
+      "TLSv1.2"
+     ],
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": [
+      "DH",
+      "TLSv1.2"
+     ],
+     "tls12/kRSA": [
+      "?",
+      "TLSv1.2"
+     ],
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "rsa-hybrid-only-13",
+   "conf": "tls-groups X25519MLKEM768\ntls-protocols TLSv1.3\n",
+   "cert": "rsa",
+   "clients": {
+    "tls12/kRSA": "-tls1_2 -cipher AES256-SHA",
+    "tls12/DHE": "-tls1_2 -cipher DHE-RSA-AES256-GCM-SHA384"
+   },
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null,
+     "tls12/kRSA": null,
+     "tls12/DHE": null
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null,
+     "tls12/kRSA": null,
+     "tls12/DHE": null
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "rsa-hybrid-ecdhe-only",
+   "conf": "tls-groups X25519MLKEM768\ntls-ciphers ECDHE+AESGCM\n",
+   "cert": "rsa",
+   "clients": {
+    "tls12/kRSA": "-tls1_2 -cipher AES256-SHA",
+    "tls12/DHE": "-tls1_2 -cipher DHE-RSA-AES256-GCM-SHA384"
+   },
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null,
+     "tls12/kRSA": null,
+     "tls12/DHE": null
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null,
+     "tls12/kRSA": null,
+     "tls12/DHE": null
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "rsa-hybrid-no-krsa",
+   "conf": "tls-groups X25519MLKEM768\ntls-ciphers HIGH:!aNULL:!kRSA\n",
+   "cert": "rsa",
+   "clients": {
+    "tls12/kRSA": "-tls1_2 -cipher AES256-SHA",
+    "tls12/DHE": "-tls1_2 -cipher DHE-RSA-AES256-GCM-SHA384"
+   },
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": [
+      "DH",
+      "TLSv1.2"
+     ],
+     "tls12/kRSA": null,
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": [
+      "DH",
+      "TLSv1.2"
+     ],
+     "tls12/kRSA": null,
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "proto-12",
+   "conf": "tls-protocols TLSv1.2\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 8.1.13": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   }
+  },
+  {
+   "name": "proto-13",
+   "conf": "tls-protocols TLSv1.3\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": null
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": null
+    }
+   },
+   "redis 7.2.17": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": null
+    }
+   },
+   "valkey 8.1.13": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": null
+    }
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": null
+    }
+   }
+  },
+  {
+   "name": "proto-13-lower",
+   "conf": "tls-protocols tlsv1.3\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": null
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": null
+    }
+   },
+   "redis 7.2.17": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": null
+    }
+   },
+   "valkey 8.1.13": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": null
+    }
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": null
+    }
+   }
+  },
+  {
+   "name": "proto-both-quoted",
+   "conf": "tls-protocols \"TLSv1.2 TLSv1.3\"\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 8.1.13": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   }
+  },
+  {
+   "name": "proto-both-unquoted",
+   "conf": "tls-protocols TLSv1.2 TLSv1.3\n",
+   "redis 8.12.2": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 8.12.2) ***",
+     "wrong number of arguments"
+    ]
+   },
+   "valkey 9.2.2": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 9.2.2) ***",
+     "wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "proto-double-space",
+   "conf": "tls-protocols \"TLSv1.2  TLSv1.3\"\n",
+   "redis 8.12.2": {
+    "start_error": [
+     "Invalid tls-protocols specified. Use a combination of 'TLSv1', 'TLSv1.1', 'TLSv1.2' and 'TLSv1.3'.",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "valkey 9.2.2": {
+    "start_error": [
+     "Invalid tls-protocols specified. Use a combination of 'TLSv1', 'TLSv1.1', 'TLSv1.2' and 'TLSv1.3'.",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "Invalid tls-protocols specified. Use a combination of 'TLSv1', 'TLSv1.1', 'TLSv1.2' and 'TLSv1.3'.",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "Invalid tls-protocols specified. Use a combination of 'TLSv1', 'TLSv1.1', 'TLSv1.2' and 'TLSv1.3'.",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "Invalid tls-protocols specified. Use a combination of 'TLSv1', 'TLSv1.1', 'TLSv1.2' and 'TLSv1.3'.",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   }
+  },
+  {
+   "name": "proto-bad",
+   "conf": "tls-protocols TLSv1.4\n",
+   "redis 8.12.2": {
+    "start_error": [
+     "Invalid tls-protocols specified. Use a combination of 'TLSv1', 'TLSv1.1', 'TLSv1.2' and 'TLSv1.3'.",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "valkey 9.2.2": {
+    "start_error": [
+     "Invalid tls-protocols specified. Use a combination of 'TLSv1', 'TLSv1.1', 'TLSv1.2' and 'TLSv1.3'.",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "Invalid tls-protocols specified. Use a combination of 'TLSv1', 'TLSv1.1', 'TLSv1.2' and 'TLSv1.3'.",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "Invalid tls-protocols specified. Use a combination of 'TLSv1', 'TLSv1.1', 'TLSv1.2' and 'TLSv1.3'.",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "Invalid tls-protocols specified. Use a combination of 'TLSv1', 'TLSv1.1', 'TLSv1.2' and 'TLSv1.3'.",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   }
+  },
+  {
+   "name": "proto-empty",
+   "conf": "tls-protocols \"\"\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 8.1.13": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   }
+  },
+  {
+   "name": "include",
+   "conf": "include inc/tls.conf\n",
+   "files": {
+    "inc/tls.conf": "tls-groups X25519MLKEM768:X25519\n"
+   },
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "include-then-override",
+   "conf": "include inc/tls.conf\ntls-groups X25519\n",
+   "files": {
+    "inc/tls.conf": "tls-groups X25519MLKEM768\n"
+   },
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "include-glob",
+   "conf": "include conf.d/*.conf\n",
+   "files": {
+    "conf.d/10-a.conf": "tls-groups X25519MLKEM768\n",
+    "conf.d/20-b.conf": "tls-groups X25519\n"
+   },
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "include-glob-empty",
+   "conf": "include conf.d/*.conf\ntls-groups X25519MLKEM768\n",
+   "files": {
+    "conf.d/keep": ""
+   },
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "include-missing",
+   "conf": "include nope.conf\ntls-groups X25519MLKEM768\n",
+   "redis 8.12.2": {
+    "start_error": [
+     "Fatal error, can't open config file 'nope.conf': No such file or directory"
+    ]
+   },
+   "valkey 9.2.2": {
+    "start_error": [
+     "Fatal error, can't open config file 'nope.conf': No such file or directory"
+    ]
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "Fatal error, can't open config file 'nope.conf': No such file or directory"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "Fatal error, can't open config file 'nope.conf': No such file or directory"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "Fatal error, can't open config file 'nope.conf': No such file or directory"
+    ]
+   }
+  },
+  {
+   "name": "include-glob-no-newline",
+   "conf": "include conf.d/*.conf\n",
+   "files": {
+    "conf.d/10-a.conf": "tls-groups X25519",
+    "conf.d/20-b.conf": "MLKEM768\n"
+   },
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "unknown-directive",
+   "conf": "tls-groups X25519MLKEM768\ntls-nonsense yes\n",
+   "redis 8.12.2": {
+    "start_error": [
+     "Unresolved Configuration(s) Detected:",
+     ">>> 'tls-nonsense yes'",
+     "Module Configuration detected without loadmodule directive or no ApplyConfig call: aborting"
+    ]
+   },
+   "valkey 9.2.2": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 9.2.2) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "tls-port-zero",
+   "conf": "tls-port 0\nport 16379\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": null,
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": null,
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "redis 7.2.17": {
+    "handshakes": {
+     "default": null,
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "valkey 8.1.13": {
+    "handshakes": {
+     "default": null,
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "handshakes": {
+     "default": null,
+     "classical": null,
+     "tls12": null
+    }
+   }
+  },
+  {
+   "name": "ciphers-bad",
+   "conf": "tls-ciphers NOPE\n",
+   "redis 8.12.2": {
+    "start_error": [
+     "Failed to configure ciphers: NOPE",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "valkey 9.2.2": {
+    "start_error": [
+     "Failed to configure ciphers: NOPE",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "Failed to configure ciphers: NOPE",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "Failed to configure ciphers: NOPE",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "Failed to configure ciphers: NOPE",
+     "Failed to configure TLS. Check logs for more info."
+    ]
+   }
+  },
+  {
+   "name": "ciphersuites-no-aes128",
+   "conf": "tls-ciphersuites TLS_AES_256_GCM_SHA384\ntls-groups X25519MLKEM768\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-qmark-only",
+   "conf": "tls-groups ?foo\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": null,
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": null,
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-remove-all",
+   "conf": "tls-groups X25519:-X25519\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": null,
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": null,
+     "classical": null,
+     "tls12": null
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "tls-port-bad",
+   "conf": "tls-port 6380x\n",
+   "redis 8.12.2": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 8.12.2) ***"
+    ]
+   },
+   "valkey 9.2.2": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 9.2.2) ***"
+    ]
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***"
+    ]
+   }
+  },
+  {
+   "name": "quote-strict-only-ok",
+   "conf": "tls-groups \"X25519MLKEM768:X25519\"\n",
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "quote-joined-double",
+   "conf": "tls-groups \"X25519MLKEM768\":X25519\n",
+   "redis 8.12.2": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 8.12.2) ***",
+     "Unbalanced quotes in configuration line"
+    ]
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Unbalanced quotes in configuration line"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Unbalanced quotes in configuration line"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Unbalanced quotes in configuration line"
+    ]
+   }
+  },
+  {
+   "name": "ciphers-dhe-only",
+   "conf": "tls-groups X25519MLKEM768\ntls-ciphers DHE+AESGCM\n",
+   "cert": "rsa",
+   "clients": {
+    "tls12/kRSA": "-tls1_2 -cipher AES256-SHA",
+    "tls12/DHE": "-tls1_2 -cipher DHE-RSA-AES256-GCM-SHA384"
+   },
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": [
+      "DH",
+      "TLSv1.2"
+     ],
+     "tls12/kRSA": null,
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": null,
+     "tls12": [
+      "DH",
+      "TLSv1.2"
+     ],
+     "tls12/kRSA": null,
+     "tls12/DHE": [
+      "DH",
+      "TLSv1.2"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  },
+  {
+   "name": "groups-recommended",
+   "conf": "tls-groups X25519MLKEM768:X25519:prime256v1\n",
+   "clients": {
+    "p256": "-groups P-256"
+   },
+   "redis 8.12.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "p256": [
+      "prime256v1",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "valkey 9.2.2": {
+    "handshakes": {
+     "default": [
+      "X25519MLKEM768",
+      "TLSv1.3"
+     ],
+     "classical": [
+      "X25519",
+      "TLSv1.3"
+     ],
+     "tls12": [
+      "X25519",
+      "TLSv1.2"
+     ],
+     "p256": [
+      "prime256v1",
+      "TLSv1.3"
+     ]
+    }
+   },
+   "redis 7.2.17": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "valkey 8.1.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Version 8.1.13) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   },
+   "redis 7.2.17 openssl 3.0.13": {
+    "start_error": [
+     "*** FATAL CONFIG FILE ERROR (Redis 7.2.17) ***",
+     "Bad directive or wrong number of arguments"
+    ]
+   }
+  }
+ ]
+}

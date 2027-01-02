@@ -269,7 +269,7 @@ def _version(path: Path, root: Path, settings: list[dict]) -> int | None:
     return None
 
 
-def _dhe_excluded(spec: str) -> bool:
+def dhe_excluded(spec: str) -> bool:
     """Whether a cipher list surely allows no DHE suite: it removes them (!kDHE, !DHE, !EDH, !kEDH), or every
     name it adds is an ECDHE, RSA key transport or TLS 1.3 one (a + joins conditions, so kRSA+AESGCM is kRSA
     suites only). Checked with a DHE client: ECDHE+AESGCM:ECDHE+CHACHA20, HIGH:!aNULL:!kRSA:!kDHE, kRSA+AESGCM
@@ -369,7 +369,7 @@ def _rate(g: dict, low: str, eff: dict) -> tuple[str, str, str, str]:
     if low == "tlsv1.3":
         return "resistant", pq[0], "high", FIX_OK
     spec = eff["ssl_ciphers"]["value"] if "ssl_ciphers" in eff else DEFAULT_CIPHERS
-    how = [HOW_DHE] if not _dhe_excluded(spec) else []
+    how = [HOW_DHE] if not dhe_excluded(spec) else []
     if "kRSA" in ciphers.evaluate(spec)["kinds"]:
         how.append(HOW_KRSA)
     if not how:

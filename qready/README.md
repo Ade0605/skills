@@ -345,6 +345,7 @@ A configuration scanner reads the settings that decide key exchange whatever the
 | Postfix `main.cf` and `master.cf` | `tls_eecdh_auto_curves`, `tls_ffdhe_auto_groups`, `tls_config_file`, `smtpd_tls_security_level`, `smtpd_tls_protocols`, `smtpd_tls_mandatory_protocols`, `smtpd_tls_wrappermode`, `smtp_tls_security_level`, `smtp_tls_protocols`, `smtp_tls_mandatory_protocols`, `compatibility_level`, and `-o` overrides in `master.cf` |
 | Dovecot `dovecot.conf` and the files it includes | `ssl`, `ssl_curve_list`, `ssl_min_protocol`, `ssl_cipher_list`, `ssl_server_dh_file` (2.4) or `ssl_dh` (2.3), in the top level and in `local`, `remote`, `protocol`, `service` (2.4) and `ssl_server` (2.4) blocks |
 | PostgreSQL `postgresql.conf`, the files it includes and `postgresql.auto.conf` | `ssl`, `ssl_groups` (18 and later) or `ssl_ecdh_curve`, `ssl_min_protocol_version`, `ssl_max_protocol_version`, `ssl_ciphers` |
+| Redis and Valkey `redis.conf`, `valkey.conf` and the files they include | `tls-port`, `tls-groups` (Redis 8.12 and later, Valkey 9.2.2 and later), `tls-protocols`, `tls-ciphers` |
 | OpenVPN (`*.ovpn`, and `*.conf` files with `dev tun` or `dev tap` and an OpenVPN option, or two OpenVPN options) | `tls-groups`, `tls-version-min`, `tls-version-max`, `tls-crypt`, `tls-crypt-v2`, `tls-auth`, `secret`, `cipher`, `data-ciphers`, `data-ciphers-fallback`, `ncp-ciphers` |
 
 A key exchange list with only hybrid post-quantum entries (`mlkem768x25519-sha256`, `sntrup761x25519-sha512`, `X25519MLKEM768`, ...) is resistant. One that still allows a classical fallback is resistant at medium confidence, with a note to remove the fallback. A list with no hybrid is broken.
@@ -442,6 +443,39 @@ All of this was checked against PostgreSQL 17.12, 18.7 and 19.0, each built with
   The one exception is a missing `include` file. PostgreSQL does not start without it, while the scanner, which may be reading a copy that lacks the file, lowers its confidence instead.
 
 The Harbour Gateway edge demo has the partner portal's database: `edge/postgresql/` is PostgreSQL 16 with TLS on and the defaults (prime256v1, and RSA key transport allowed), and `edge-fixed/` is PostgreSQL 18 with `ssl_groups = 'X25519MLKEM768:X25519'` and `ssl_min_protocol_version = 'TLSv1.3'`.
+
+**Redis and Valkey.** Redis and Valkey servers are read by `qready/scanners/redis.py`, from `redis.conf`, `valkey.conf` or `sentinel.conf` (any name starting with those and ending in `.conf`) and the files their `include` lines name. The file is read as the server reads it:
+- one directive per line, and a line starting with `#` is a comment. A `#` later in a line is not: `tls-groups X25519MLKEM768 # hybrid` has three arguments, which stops the server;
+- names are case-insensitive, and a later line wins;
+- `"..."` takes `\xHH` and `\n`-style escapes, and `'...'` takes `\'`;
+- Redis, and Valkey before 9.0, refuse a closing quote followed by anything but a blank. Valkey 9.0 and later join it to the rest of the word. Where the two readings differ, the finding gives both, with medium confidence;
+- `include` reads a file in place, or every file a wildcard in its last part matches, in name order and joined with nothing between them (a file without a final newline runs into the next). The server opens a relative path from its working folder, which a copy does not show, so it is looked for beside the including file and then beside the main file. An absolute path is matched by its longest ending found there.
+
+A `.conf` file with Redis TLS settings in the same folder as a `redis.conf`, or up to two folders below it, is not read unless that file includes it. With no main file nearby it is read on its own, with the server's defaults for the rest. OpenVPN, which also has `tls-groups`, is read by its own scanner first.
+
+Each server with a `tls-port` other than 0 (it is 0 by default) gets a `qr.cfg.redis-kex` finding, on the line that decides it (`tls-groups` or `tls-protocols`) or on the `tls-port` line:
+- `tls-groups` goes to OpenSSL whole, so OpenSSL 3.5's syntax applies. It exists only in Redis 8.12 and later and Valkey 9.2.2 and later: Redis 8.10 and earlier and Valkey 9.2.1 and earlier do not start with it. Each finding on a `tls-groups` line says so;
+- without `tls-groups`, OpenSSL's own default applies, so the finding is unknown with medium confidence. From OpenSSL 3.5 that puts X25519MLKEM768 first, with classical groups as a fallback. Before 3.5 it is classical only (X25519, with OpenSSL 3.0.13);
+- the verdicts for `tls-groups` are those PostgreSQL's `ssl_groups` gets: resistant when only post-quantum groups are set and no TLS 1.2 client can get a classical exchange, resistant with medium confidence when classical groups are set too or TLS 1.2 is allowed, quantum-vulnerable when only classical groups are set or `tls-protocols` leaves out TLS 1.3, and unknown with high confidence when the settings stop the server or leave no group;
+- with TLS 1.2 allowed (the default `tls-protocols` is `TLSv1.2 TLSv1.3`), a TLS 1.2 client of a server with an RSA certificate still gets finite-field DHE (the server sets automatic DH parameters) or RSA key transport, as OpenSSL's default cipher list allows. `tls-ciphers` gets the TLS 1.2 cipher checks that nginx and Apache lists get, and when it is not set, a `qr.cfg.redis-ciphers-default` finding says that RSA key transport is allowed.
+
+The server does not start, and the finding says so, when:
+- a `tls-*` setting has more than one argument or a name no release knows;
+- `tls-protocols` has a word other than TLSv1, TLSv1.1, TLSv1.2 or TLSv1.3, or two spaces in a row;
+- OpenSSL rejects `tls-groups`;
+- a quote is unbalanced;
+- `tls-port` is not a port number.
+
+A `tls-ciphers` list with no word the scanner knows is unknown with medium confidence, since the server does not start if OpenSSL matches no suite.
+
+All of this was checked against Redis 8.12.2 and 7.2.17 and Valkey 9.2.2 and 8.1.13, each built with OpenSSL 3.5.10, and Redis 7.2.17 built with OpenSSL 3.0.13. The source of the last patch of every other Redis line from 7.0 and Valkey line from 7.2 was read for `tls-groups`. In 51 cases (`tests/fixtures/redis/handshakes.json`), among them the list the fixes recommend, each tried with a default, a classical-only and a TLS 1.2 client, the scanner's verdict, read as Redis 8.12.2 and as Valkey 9.2.2 read the file, matches what those servers did. There are three exceptions:
+- a missing `include` stops the server, while the scanner lowers its confidence;
+- the scanner does not read the certificate, so it warns about TLS 1.2 where the lab's ECDSA certificate let no TLS 1.2 client in;
+- `tls-ciphers NOPE` is unknown, not "does not start".
+
+The older releases refused every case that sets `tls-groups`, and otherwise behaved the same.
+
+The Harbour Gateway edge demo has the partner portal's session cache: `edge/redis/redis.conf` is Redis 7.2 with TLS and no group setting, and `edge-fixed/` is Redis 8.12 with `tls-groups X25519MLKEM768:X25519` and `tls-protocols TLSv1.3`.
 
 ### How it avoids false positives
 
@@ -648,7 +682,7 @@ qready/
     lexer.py          code view: comments, prose strings and imports blanked
     scanners/code.py  source code scanner
     scanners/pki.py   certificate scanner (and SSH public keys, scanners/sshkeys.py; JSON Web Keys, scanners/jwk.py; OpenPGP keys, scanners/openpgp.py; certificates and keys in configuration, scanners/embedded.py; Java keystores and PKCS#12, scanners/keystore.py with scanners/der.py; OpenPGP signatures and RPM packages, scanners/pgpsig.py; Sigstore bundles and attestations, scanners/sigstore.py; DNSSEC keys and signatures, scanners/dnssec.py)
-    scanners/config.py SSH and TLS configuration scanner (and strongSwan and WireGuard, scanners/vpn.py; OpenVPN, scanners/openvpn.py; Postfix, scanners/postfix.py; Dovecot, scanners/dovecot.py; PostgreSQL, scanners/postgres.py)
+    scanners/config.py SSH and TLS configuration scanner (and strongSwan and WireGuard, scanners/vpn.py; OpenVPN, scanners/openvpn.py; Postfix, scanners/postfix.py; Dovecot, scanners/dovecot.py; PostgreSQL, scanners/postgres.py; Redis and Valkey, scanners/redis.py)
     scanners/deps.py  dependency manifest scanner
     scanners/binary.py compiled code and firmware scanner (code signatures: scanners/codesign.py)
     probe.py          live TLS and SSH endpoint probe
