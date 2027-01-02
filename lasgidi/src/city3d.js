@@ -4,6 +4,18 @@
    Taps call the same callbacks as the 2D map: onSelectPlace(id) for a pin or a landmark's area, onSelect(k) for
    a district. Interface: create(opts) → { el, update(scene), start, stop, flyTo(x, y), is3d }. */
 (function (root) {
+  // Like three's renderer.compileAsync, which polls each new shader until it is ready. If the map closes mid-warm-up
+  // (a trip starts), the renderer's materials lose their programs and three's own poll throws 'isReady' of undefined.
+  // Here a missing program counts as done, so closing the scene just ends the wait.
+  function warmShaders(r, scene, cam, done) {
+    var left; try { left = r.compile(scene, cam); } catch (e) { done(); return; }
+    if (!left || !left.forEach) { done(); return; }
+    var tries = 0;
+    (function poll() {
+      try { left.forEach(function (m) { var pr = r.properties.get(m), prog = pr && pr.currentProgram; if (!prog || !prog.isReady || prog.isReady()) left.delete(m); }); } catch (e) { left.clear(); }
+      if (left.size && ++tries < 400) setTimeout(poll, 10); else done();
+    })();
+  }
   'use strict';
   var K = 10; // 3D units per km
 
@@ -361,7 +373,7 @@
       // The first frame of a city builds about a dozen shader programs, which froze the page for a second or more (four
       // on a budget phone). Build them in the background first where the browser can (KHR_parallel_shader_compile).
       if (warm !== city) { if (warming !== city) { warming = city; var wc = city, wdone = function () { if (warming === wc) warm = wc; };
-          try { size(); if (renderer.compileAsync) { renderer.compileAsync(S3, cam).then(wdone, wdone); setTimeout(wdone, 4000); } else wdone(); } catch (e) { wdone(); } } // never wait more than 4s
+          try { size(); if (renderer.compile && renderer.properties) { warmShaders(renderer, S3, cam, wdone); setTimeout(wdone, 4000); } else wdone(); } catch (e) { wdone(); } } // never wait more than 4s
         if (warm !== city) { raf = el.isConnected ? root.requestAnimationFrame(frame) : 0; return; } }
       root.LasgidiGL && root.LasgidiGL.pace(renderer);
       size(); var t = reduce ? 5 : now / 1000, dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
