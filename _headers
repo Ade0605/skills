@@ -1,0 +1,20 @@
+# Cloudflare Pages response headers for lasgidiapp.pages.dev.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), geolocation=(), payment=(), usb=(), microphone=(self)
+
+# Inline-script pages: the same policy as index.html, with their scripts allowed by hash (tools/site-csp.js).
+/play.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-GUD1KUuNweIx6LpWxxuNtisNzgDwmutQr6mqgTdaoqk=' 'sha256-GOpfpGPy9Lqt+CVWc5FqggqHR1PCrG10X9ctPNk8VCQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+/play
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-GUD1KUuNweIx6LpWxxuNtisNzgDwmutQr6mqgTdaoqk=' 'sha256-GOpfpGPy9Lqt+CVWc5FqggqHR1PCrG10X9ctPNk8VCQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+/guide.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-W7CYyc4zdM01J9/LvJpKyM5qBUbwDyBg1lDC/tiB9EQ=' 'sha256-nFQMXCdg1FwS2mMMNeaLI+YPzjDhFF3f8iFy2irc5gU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+/guide
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-W7CYyc4zdM01J9/LvJpKyM5qBUbwDyBg1lDC/tiB9EQ=' 'sha256-nFQMXCdg1FwS2mMMNeaLI+YPzjDhFF3f8iFy2irc5gU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+/404.html
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-8IC7+LnJU878IRL/76RhirBl02rwVyGanldcZY6GKqA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+/404
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-8IC7+LnJU878IRL/76RhirBl02rwVyGanldcZY6GKqA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.supabase.co; media-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'

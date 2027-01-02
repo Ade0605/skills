@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+# The one-file copy of the game: same as the front page, so keep it out of search results
+Disallow: /play.html
+
+Sitemap: https://lasgidiapp.pages.dev/sitemap.xml

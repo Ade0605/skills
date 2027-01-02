@@ -1,0 +1,107 @@
+{
+  "id": "./",
+  "name": "Lasgidi",
+  "short_name": "Lasgidi",
+  "description": "A free Lagos life game for any phone, even offline. Work, hustle, pay rent every Saturday, and play with friends.",
+  "lang": "en",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f3ec",
+  "theme_color": "#f2b600",
+  "icons": [
+    {
+      "src": "img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "img/screens/s1-welcome.jpg",
+      "sizes": "824x1720",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Start your life in Lagos"
+    },
+    {
+      "src": "img/screens/s2-map.jpg",
+      "sizes": "824x1720",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Get around Lagos on the 3D map"
+    },
+    {
+      "src": "img/screens/s3-phone.jpg",
+      "sizes": "824x1720",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Your phone: jobs, bank, messages and games"
+    },
+    {
+      "src": "img/screens/w1-map.jpg",
+      "sizes": "1280x720",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Lasgidi on a computer"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Phone",
+      "short_name": "Phone",
+      "description": "Open your phone: jobs, bank, messages and games",
+      "url": "./?go=phone",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Map of Lagos",
+      "short_name": "Map",
+      "description": "Go straight to the map",
+      "url": "./?go=map",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Money",
+      "short_name": "Money",
+      "description": "Check your cash, bank and rent",
+      "url": "./?go=money",
+      "icons": [
+        {
+          "src": "img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

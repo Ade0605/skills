@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lasgidi</title>
+<!-- A mistyped or broken link: without this page the host would serve the game here, and its files would be looked for
+     in the wrong folder, leaving the player on "Loading Lagos…" for good. Go to the game's front page instead, keeping
+     anything after ? or # in the link. -->
+<meta http-equiv="refresh" content="0; url=/">
+<script>
+(function () {
+  var home = /github\.io$/.test(location.hostname) ? 'https://lasgidiapp.pages.dev/' : '/';
+  location.replace(home + location.search + location.hash);
+})();
+</script>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f2b600;color:#1a1500;font:600 17px system-ui,sans-serif;text-align:center;padding:24px}a{color:inherit;font-weight:800}</style>
+</head>
+<body><p>Taking you to Lasgidi… <a href="/">Tap here</a> if nothing happens.</p></body>
+</html>
