@@ -36,7 +36,8 @@ from . import __version__, cbom, certify, evidence, probe, report, review, risk,
 from . import plan as migration_plan
 from . import gate, progress
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, AssetProfile, Finding
-from .scanners import binary, code, config, deps, pki, skipped_folders
+from .scanners import (binary, code, config, deps, pki, recording_read_failures, rel_path, skipped_folders,
+                       unread_files)
 
 
 def _cmd_keygen(args) -> int:
@@ -74,14 +75,16 @@ def _cmd_scan(args) -> int:
     snippets = not args.no_snippets
     findings = []
     extra_binaries = None
+    read_failures: dict[Path, str] = {}
     if target is not None:
-        findings += (code.scan(target, snippets=snippets) + pki.scan(target)
-                     + config.scan(target, snippets=snippets) + deps.scan(target, snippets=snippets))
-        if not args.no_binaries:
-            inventory: list[dict] = []
-            findings += binary.scan(target, snippets=snippets, inventory=inventory)
-            if inventory:
-                extra_binaries = json.dumps(inventory, indent=2) + "\n"
+        with recording_read_failures() as read_failures:
+            findings += (code.scan(target, snippets=snippets) + pki.scan(target)
+                         + config.scan(target, snippets=snippets) + deps.scan(target, snippets=snippets))
+            if not args.no_binaries:
+                inventory: list[dict] = []
+                findings += binary.scan(target, snippets=snippets, inventory=inventory)
+                if inventory:
+                    extra_binaries = json.dumps(inventory, indent=2) + "\n"
     findings += probe.scan(endpoints, timeout=args.timeout)
     review.assign_ids(findings, target)
     extra = {"binaries.json": extra_binaries} if extra_binaries else {}
@@ -94,6 +97,9 @@ def _cmd_scan(args) -> int:
 
     label = ", ".join(([target.resolve().name] if target else []) + endpoints)
     skipped = skipped_folders(target) if target is not None else []
+    listed = {s["path"] for s in skipped}
+    skipped += [{"path": rel, "reason": why} for rel, why in
+                sorted((rel_path(target, p), why) for p, why in read_failures.items()) if rel not in listed]
     meta = {"target": label, "commit": evidence.git_commit(target) if target else None, "skipped": skipped}
     options = {"snippets": snippets, "binaries": not args.no_binaries, "as_of": as_of.isoformat(),
                "skipped": skipped,
@@ -103,7 +109,8 @@ def _cmd_scan(args) -> int:
     manifest = _emit(out, findings, asset, as_of, meta, key, started, options, target, endpoints, extra)
     _print_summary(label, findings, out, manifest)
     if skipped:
-        print(f"Not scanned ({len(skipped)} folder(s)): "
+        unread = unread_files(skipped)
+        print(f"Not scanned: {len(skipped) - unread} folder(s) left out, {unread} file(s) could not be read: "
               + "; ".join(f"{s['path']} ({s['reason']})" for s in skipped[:8])
               + ("; ..." if len(skipped) > 8 else "") + ". The full list is in the report and the manifest.")
     return 0

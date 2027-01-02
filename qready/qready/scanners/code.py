@@ -10,7 +10,7 @@ from pathlib import Path
 from ..lexer import code_view
 from ..models import Finding
 from ..rules import RULES, Rule
-from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex
+from . import MAX_FILE_BYTES, iter_files, looks_like_test, note_unreadable, rel_path, sha384_hex
 
 SNIPPET_RADIUS = 2  # lines either side, so at most 5 lines (spec section 4)
 
@@ -421,5 +421,8 @@ def mark_hybrids(findings: list[Finding]) -> list[Finding]:
 def scan(root: Path, snippets: bool = True) -> list[Finding]:
     findings: list[Finding] = []
     for path in iter_files(root):
-        findings.extend(scan_file(root, path, snippets))
+        try:
+            findings.extend(scan_file(root, path, snippets))
+        except OSError as err:  # unreadable after all: leave it out and list it, not fail the scan
+            note_unreadable(path, err)
     return mark_hybrids(findings)

@@ -20,7 +20,7 @@ import tomllib
 from pathlib import Path
 
 from ..models import Finding
-from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex
+from . import MAX_FILE_BYTES, iter_files, looks_like_test, note_unreadable, rel_path, sha384_hex
 
 # (ecosystem, package) -> (first version with ML-KEM/ML-DSA, what it adds, source checked)
 PQ_SINCE = {
@@ -368,13 +368,20 @@ def scan(root: Path, snippets: bool = True) -> list[Finding]:
     direct: dict[Path, set[tuple[str, str]]] = {}
     for path in paths:  # manifests first, so lockfiles know what is declared beside them
         if _reader(path) and path.name.lower() not in LOCKFILES:
-            findings.extend(scan_file(root, path, snippets))
             try:
+                findings.extend(scan_file(root, path, snippets))
                 text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError as err:  # unreadable after all: leave it out and list it, not fail the scan
+                note_unreadable(path, err)
+                continue
+            try:
                 direct.setdefault(path.parent, set()).update((e, n) for e, n, _, _ in _reader(path)(text))
             except (ValueError, tomllib.TOMLDecodeError):
                 pass
     for path in paths:
         if path.name.lower() in LOCKFILES:
-            findings.extend(scan_file(root, path, snippets, direct.get(path.parent)))
+            try:
+                findings.extend(scan_file(root, path, snippets, direct.get(path.parent)))
+            except OSError as err:
+                note_unreadable(path, err)
     return findings

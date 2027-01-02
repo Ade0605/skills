@@ -15,7 +15,7 @@ from pathlib import Path
 
 from ..models import Finding
 from ..rules import FIX_3DES, FIX_DES, FIX_KEX, FIX_RC4, FIX_SIGN, FIX_TLS
-from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex
+from . import MAX_FILE_BYTES, iter_files, looks_like_test, note_unreadable, rel_path, sha384_hex
 from . import dovecot, openvpn, postfix, postgres, vpn
 from .ciphers import _RANK, evaluate as evaluate_ciphers
 
@@ -388,7 +388,11 @@ def scan(root: Path, snippets: bool = True) -> list[Finding]:
     findings: list[Finding] = []
     cipher_tops: set[str] = set()
     for path in iter_files(root):
-        out = _scan_one(root, path, snippets)
+        try:
+            out = _scan_one(root, path, snippets)
+        except OSError as err:  # unreadable after all: leave it out and list it, not fail the scan
+            note_unreadable(path, err)
+            continue
         if out:
             findings.extend(out.items)
             if out.sets_server_ciphers:

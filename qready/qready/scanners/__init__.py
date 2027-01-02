@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import hashlib
 import os
 from pathlib import Path
@@ -40,6 +42,39 @@ def _skip_reason(folder: Path) -> str | None:
 
 UNREADABLE_FILE = "not readable by the scanning user"
 UNREADABLE_FOLDER = "folder not readable by the scanning user"
+
+
+READ_FAILED = "could not be read"  # a file listed as readable whose read failed all the same
+
+# Files a scanner failed to read while the scan ran, by path: the walker's permission check cannot catch a
+# file that changes after the walk, a read error, or the access check itself being wrong (root, ACLs, FUSE).
+# A context variable, so scans in different server threads keep separate lists.
+_read_failures: contextvars.ContextVar[dict[Path, str] | None] = contextvars.ContextVar(
+    "qready_read_failures", default=None)
+
+
+@contextlib.contextmanager
+def recording_read_failures():
+    """Collect, for the scan run inside the block, each file a scanner could not read and why."""
+    failures: dict[Path, str] = {}
+    token = _read_failures.set(failures)
+    try:
+        yield failures
+    finally:
+        _read_failures.reset(token)
+
+
+def note_unreadable(path: Path, err: OSError) -> None:
+    """Record that a scanner could not read path, so the file is reported as not scanned, not lost silently."""
+    failures = _read_failures.get()
+    if failures is not None and path not in failures:
+        failures[path] = (UNREADABLE_FILE if isinstance(err, PermissionError)
+                          else f"{READ_FAILED}: {err.strerror or type(err).__name__}")
+
+
+def unread_files(skipped: list[dict]) -> int:
+    """How many entries in a skipped list are files that could not be read."""
+    return sum(1 for s in skipped if s["reason"] == UNREADABLE_FILE or s["reason"].startswith(READ_FAILED))
 
 
 def _readable(path: Path) -> bool:

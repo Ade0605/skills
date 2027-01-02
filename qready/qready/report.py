@@ -19,6 +19,7 @@ from . import __version__
 from . import plan as migration_plan
 from .models import AssetProfile, Finding
 from .risk import BASE, CONFIDENCE, EXPOSURE, MODEL_VERSION, SCENARIO_YEAR
+from .scanners import unread_files
 
 BANDS = ("Critical", "High", "Medium", "Low")
 BAND_COLOUR = {
@@ -381,7 +382,10 @@ def build(path: Path, findings: list[Finding], asset: AssetProfile, as_of: date,
         shown = "; ".join(f"<font face='Courier'>{escape(x['path'])}</font> ({escape(x['reason'])})"
                           for x in skipped[:20])
         more = f"; and {len(skipped) - 20} more, listed in the manifest" if len(skipped) > 20 else ""
-        story.append(_p(f"<b>Not scanned:</b> {shown}{more}. Third-party code is covered by the "
+        unread = unread_files(skipped)
+        count = f"{unread} file(s) could not be read" + ("; " if len(skipped) > unread else "")
+        count += f"{len(skipped) - unread} folder(s) left out" if len(skipped) > unread else ""
+        story.append(_p(f"<b>Not scanned</b> ({count}): {shown}{more}. Third-party code is covered by the "
                         "dependency findings; build output is skipped only when the source it was made from "
                         "sits beside it and was scanned; a file or folder the scanning user may not read was "
                         "left out, and anything in it is not in this report.", NOTE))

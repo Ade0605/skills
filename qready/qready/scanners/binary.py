@@ -57,7 +57,7 @@ from ..rules import (
     FIX_WEAK_HASH,
     _pem,
 )
-from . import iter_files, keyid, looks_like_test, rel_path, sha384_hex
+from . import iter_files, keyid, looks_like_test, note_unreadable, rel_path, sha384_hex
 from .pki import FIX_CERT, _describe_key, _status, describe_certificate
 from . import codesign, keystore
 
@@ -674,14 +674,18 @@ def scan(root: Path, snippets: bool = True, inventory: list[dict] | None = None)
         if not is_candidate(path):
             continue
         rel = rel_path(root, path)
-        size = path.stat().st_size
+        try:
+            size = path.stat().st_size
+            data = path.read_bytes() if size <= MAX_BINARY_BYTES else b""
+        except OSError as err:  # unreadable after all: leave it out and list it, not fail the scan
+            note_unreadable(path, err)
+            continue
         tests = looks_like_test(rel)
         if size > MAX_BINARY_BYTES:
             out.append(_unopened(rel, "", f"larger than {MAX_BINARY_BYTES // 2**20} MB", tests))
             if inventory is not None:
                 inventory.append({"path": rel, "sha384": None, "bytes": size, "complete": False, "unpacked": 0})
             continue
-        data = path.read_bytes()
         if not data:
             continue
         digest = sha384_hex(data)

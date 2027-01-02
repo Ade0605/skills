@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa, x448, x25519
 
 from ..models import Finding
-from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex, der, dnssec, embedded, jwk, keyid, keystore, openpgp, pgpsig, sigstore, sshkeys
+from . import MAX_FILE_BYTES, iter_files, looks_like_test, note_unreadable, rel_path, sha384_hex, der, dnssec, embedded, jwk, keyid, keystore, openpgp, pgpsig, sigstore, sshkeys
 
 CERT_SUFFIXES = {".pem", ".crt", ".cer", ".der", ".cert"}
 FIX_CERT = "Plan a post-quantum certificate hierarchy (ML-DSA, with SLH-DSA for long-lived roots); issue hybrid or dual certificates during transition."
@@ -132,86 +132,89 @@ def link_signatures(findings: list[Finding]) -> None:
 def scan(root: Path) -> list[Finding]:
     out: list[Finding] = []
     for path in iter_files(root):
-        if keystore.is_candidate(path):  # Java keystores and PKCS#12 files
-            raw = path.read_bytes()
-            if len(raw) <= MAX_FILE_BYTES and keystore.recognised(raw):
-                rel = rel_path(root, path)
-                out += keystore.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
-                continue
-        if dnssec.is_candidate(path):  # DNSSEC keys, DS records and signatures in master files and BIND key files
-            raw = path.read_bytes()
-            if len(raw) <= MAX_FILE_BYTES:
-                rel = rel_path(root, path)
-                found = dnssec.scan_file(path, rel, raw, looks_like_test(rel), sha384_hex(raw))
-                if found:
-                    out += found
-                    continue
-        if sigstore.is_candidate(path):  # Sigstore bundles, npm attestations, PEP 740 provenance
-            raw = path.read_bytes()
-            if len(raw) <= sigstore.MAX_JSON_BYTES:
-                rel = rel_path(root, path)
-                found = sigstore.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
-                if found:  # the bundle's base64 certificates are its own, not configuration
-                    out += found
-                    continue
-        if embedded.is_candidate(path):  # certificates and keys written into configuration
-            raw = path.read_bytes()
-            if len(raw) <= MAX_FILE_BYTES:
-                rel = rel_path(root, path)
-                out += embedded.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
-        if sshkeys.is_key_file(path):  # SSH public keys: authorized_keys, known_hosts, *.pub
-            raw = path.read_bytes()
-            if len(raw) <= MAX_FILE_BYTES:
-                rel = rel_path(root, path)
-                out += sshkeys.scan_file(path, rel, raw, looks_like_test(rel), sha384_hex(raw))
-                if path.suffix == ".pub":  # an exported OpenPGP key, or a PEM key (cosign.pub), may be named *.pub
-                    out += openpgp.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
-                    out += embedded.key_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
-            continue
-        if path.suffix.lower() == ".rpm":  # RPM packages: only the signature header, near the start, is read
-            with path.open("rb") as fh:
-                head = fh.read(MAX_FILE_BYTES)
-            rel = rel_path(root, path)
-            out += pgpsig.scan_file(rel, head, looks_like_test(rel), sha384_hex(path.read_bytes()))
-            continue
-        if openpgp.is_candidate(path) or pgpsig.is_candidate(path):
-            # OpenPGP keys and keyrings (.asc, .gpg, .pgp, .key), and signatures (.sig, .asc, InRelease)
-            raw = path.read_bytes()
-            if len(raw) <= MAX_FILE_BYTES:
-                rel = rel_path(root, path)
-                out += openpgp.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
-                out += pgpsig.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
-            continue
-        if path.suffix.lower() in jwk.SUFFIXES:  # JSON Web Keys and key sets
-            raw = path.read_bytes()
-            if len(raw) <= MAX_FILE_BYTES:
-                rel = rel_path(root, path)
-                out += jwk.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
-            continue
-        if path.suffix.lower() not in CERT_SUFFIXES:
-            continue
-        raw = path.read_bytes()
-        if len(raw) > MAX_FILE_BYTES:
-            continue
         try:
-            certs = _load_certs(raw)
-        except ValueError:
-            continue
-        rel = rel_path(root, path)
-        out += embedded.key_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
-        for i, cert in enumerate(certs):
-            algorithm, primitive, params, kid = describe_certificate(cert)
-            sig = cert.signature_algorithm_oid._name
-            expires = cert.not_valid_after_utc.date().isoformat()
-            subject = cert.subject.rfc4514_string() or "(empty subject)"
-            out.append(Finding(
-                rule_id="qr.pki.certificate", module="pki", algorithm=algorithm, primitive=primitive,
-                key_id=kid,
-                quantum_status=_status(algorithm), params=params, path=rel, line=None,
-                confidence="high", fix_hint=FIX_CERT, file_sha384=sha384_hex(raw),
-                snippet=f"certificate #{i + 1}: {subject}; signed with {sig}; expires {expires}",
-                in_tests=looks_like_test(rel), not_after=cert.not_valid_after_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            ))
+            if keystore.is_candidate(path):  # Java keystores and PKCS#12 files
+                raw = path.read_bytes()
+                if len(raw) <= MAX_FILE_BYTES and keystore.recognised(raw):
+                    rel = rel_path(root, path)
+                    out += keystore.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
+                    continue
+            if dnssec.is_candidate(path):  # DNSSEC keys, DS records and signatures in master files and BIND key files
+                raw = path.read_bytes()
+                if len(raw) <= MAX_FILE_BYTES:
+                    rel = rel_path(root, path)
+                    found = dnssec.scan_file(path, rel, raw, looks_like_test(rel), sha384_hex(raw))
+                    if found:
+                        out += found
+                        continue
+            if sigstore.is_candidate(path):  # Sigstore bundles, npm attestations, PEP 740 provenance
+                raw = path.read_bytes()
+                if len(raw) <= sigstore.MAX_JSON_BYTES:
+                    rel = rel_path(root, path)
+                    found = sigstore.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
+                    if found:  # the bundle's base64 certificates are its own, not configuration
+                        out += found
+                        continue
+            if embedded.is_candidate(path):  # certificates and keys written into configuration
+                raw = path.read_bytes()
+                if len(raw) <= MAX_FILE_BYTES:
+                    rel = rel_path(root, path)
+                    out += embedded.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
+            if sshkeys.is_key_file(path):  # SSH public keys: authorized_keys, known_hosts, *.pub
+                raw = path.read_bytes()
+                if len(raw) <= MAX_FILE_BYTES:
+                    rel = rel_path(root, path)
+                    out += sshkeys.scan_file(path, rel, raw, looks_like_test(rel), sha384_hex(raw))
+                    if path.suffix == ".pub":  # an exported OpenPGP key, or a PEM key (cosign.pub), may be named *.pub
+                        out += openpgp.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
+                        out += embedded.key_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
+                continue
+            if path.suffix.lower() == ".rpm":  # RPM packages: only the signature header, near the start, is read
+                with path.open("rb") as fh:
+                    head = fh.read(MAX_FILE_BYTES)
+                rel = rel_path(root, path)
+                out += pgpsig.scan_file(rel, head, looks_like_test(rel), sha384_hex(path.read_bytes()))
+                continue
+            if openpgp.is_candidate(path) or pgpsig.is_candidate(path):
+                # OpenPGP keys and keyrings (.asc, .gpg, .pgp, .key), and signatures (.sig, .asc, InRelease)
+                raw = path.read_bytes()
+                if len(raw) <= MAX_FILE_BYTES:
+                    rel = rel_path(root, path)
+                    out += openpgp.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
+                    out += pgpsig.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
+                continue
+            if path.suffix.lower() in jwk.SUFFIXES:  # JSON Web Keys and key sets
+                raw = path.read_bytes()
+                if len(raw) <= MAX_FILE_BYTES:
+                    rel = rel_path(root, path)
+                    out += jwk.scan_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
+                continue
+            if path.suffix.lower() not in CERT_SUFFIXES:
+                continue
+            raw = path.read_bytes()
+            if len(raw) > MAX_FILE_BYTES:
+                continue
+            try:
+                certs = _load_certs(raw)
+            except ValueError:
+                continue
+            rel = rel_path(root, path)
+            out += embedded.key_file(rel, raw, looks_like_test(rel), sha384_hex(raw))
+            for i, cert in enumerate(certs):
+                algorithm, primitive, params, kid = describe_certificate(cert)
+                sig = cert.signature_algorithm_oid._name
+                expires = cert.not_valid_after_utc.date().isoformat()
+                subject = cert.subject.rfc4514_string() or "(empty subject)"
+                out.append(Finding(
+                    rule_id="qr.pki.certificate", module="pki", algorithm=algorithm, primitive=primitive,
+                    key_id=kid,
+                    quantum_status=_status(algorithm), params=params, path=rel, line=None,
+                    confidence="high", fix_hint=FIX_CERT, file_sha384=sha384_hex(raw),
+                    snippet=f"certificate #{i + 1}: {subject}; signed with {sig}; expires {expires}",
+                    in_tests=looks_like_test(rel), not_after=cert.not_valid_after_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                ))
+        except OSError as err:  # unreadable after all: leave it out and list it, not fail the scan
+            note_unreadable(path, err)
     link_signatures(out)
     dnssec.link(out)
     return out

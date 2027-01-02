@@ -46,6 +46,7 @@ from urllib.parse import parse_qs, urlparse
 
 from . import certify, evidence, review, risk, roster, signoff, supply
 from .models import DEFAULT_MIGRATION_YEARS, EXPOSURES, Finding, band_for
+from .scanners import unread_files
 
 VERSION = "0.1"
 _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$")
@@ -269,7 +270,8 @@ class Workspace:
                 "vulnerable": sum(1 for f in live if f.quantum_status in ("broken", "unknown")),
                 "asset_profile": opts.get("asset_profile"), "verified": not evidence.verify_bundle(d),
                 "parent": m.get("parent"), "review": opts.get("review"),
-                "skipped": opts.get("skipped") or []}  # folders left out, and files and folders it could not read
+                "skipped": opts.get("skipped") or [],  # folders left out, and files and folders it could not read
+                "unread_files": unread_files(opts.get("skipped") or [])}
 
     def list(self) -> list[dict]:
         gate = self.gate_scans()
