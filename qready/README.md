@@ -346,6 +346,7 @@ A configuration scanner reads the settings that decide key exchange whatever the
 | Dovecot `dovecot.conf` and the files it includes | `ssl`, `ssl_curve_list`, `ssl_min_protocol`, `ssl_cipher_list`, `ssl_server_dh_file` (2.4) or `ssl_dh` (2.3), in the top level and in `local`, `remote`, `protocol`, `service` (2.4) and `ssl_server` (2.4) blocks |
 | PostgreSQL `postgresql.conf`, the files it includes and `postgresql.auto.conf` | `ssl`, `ssl_groups` (18 and later) or `ssl_ecdh_curve`, `ssl_min_protocol_version`, `ssl_max_protocol_version`, `ssl_ciphers` |
 | Redis and Valkey `redis.conf`, `valkey.conf` and the files they include | `tls-port`, `tls-groups` (Redis 8.12 and later, Valkey 9.2.2 and later), `tls-protocols`, `tls-ciphers` |
+| lighttpd `lighttpd*.conf` and the files they include | `ssl.openssl.ssl-conf-cmd` (`Groups`, `Curves`, `ECDHParameters`, `MinProtocol`, `MaxProtocol`, `Protocol`, `CipherString`), `ssl.cipher-list`, `ssl.ec-curve` |
 | OpenVPN (`*.ovpn`, and `*.conf` files with `dev tun` or `dev tap` and an OpenVPN option, or two OpenVPN options) | `tls-groups`, `tls-version-min`, `tls-version-max`, `tls-crypt`, `tls-crypt-v2`, `tls-auth`, `secret`, `cipher`, `data-ciphers`, `data-ciphers-fallback`, `ncp-ciphers` |
 
 A key exchange list with only hybrid post-quantum entries (`mlkem768x25519-sha256`, `sntrup761x25519-sha512`, `X25519MLKEM768`, ...) is resistant. One that still allows a classical fallback is resistant at medium confidence, with a note to remove the fallback. A list with no hybrid is broken.
@@ -476,6 +477,26 @@ All of this was checked against Redis 8.12.2 and 7.2.17 and Valkey 9.2.2 and 8.1
 The older releases refused every case that sets `tls-groups`, and otherwise behaved the same.
 
 The Harbour Gateway edge demo has the partner portal's session cache: `edge/redis/redis.conf` is Redis 7.2 with TLS and no group setting, and `edge-fixed/` is Redis 8.12 with `tls-groups X25519MLKEM768:X25519` and `tls-protocols TLSv1.3`.
+
+**lighttpd.** lighttpd servers are read by `qready/scanners/lighttpd.py`, from any `.conf` file whose name starts with `lighttpd` and the files it includes. The file is read with lighttpd's own grammar: variables, `+`, `+=` and `:=`, arrays, nested conditions, `global` blocks, and `include` with wildcards and braces. Includes are relative to the main file's folder, and an absolute one is matched by its longest ending found there, as in a copy of `/etc/lighttpd`.
+
+Each place that serves TLS (the global scope, and each `$SERVER["socket"] == "..."` block with its own settings) gets a `qr.cfg.lighttpd-kex` finding, on the line that decides it or on its `ssl.engine` line:
+- resistant when only post-quantum groups are set and no TLS 1.2 client can get a classical exchange;
+- resistant with medium confidence when classical groups are set too, or when a server with an RSA certificate could still give a TLS 1.2 client finite-field DHE or RSA key transport;
+- quantum-vulnerable when only classical groups are set, or when TLS 1.3 is turned off;
+- unknown, with medium confidence, when no groups are set, because the file does not say which release reads it. lighttpd 1.4.83 and later built with OpenSSL 3.5 or later offers X25519MLKEM768 first. lighttpd 1.4.77 to 1.4.82 offers classical groups only, even with OpenSSL 3.5. Up to 1.4.76 OpenSSL's own default applies;
+- unknown, with high confidence, when lighttpd would not start with the file, with the line and the reason.
+
+Other checks and limits:
+- `CipherString` and `ssl.cipher-list` get the TLS 1.2 cipher checks. Confidence is at most medium when `MinProtocol` is not set, because TLS 1.2 is off by default from 1.4.77.
+- A `MinProtocol` below TLS 1.2 is `qr.cfg.legacy-tls`.
+- From 1.4.69 lighttpd ignores a word or sign it does not expect, where earlier releases do not start. The finding names the first such line.
+- `include_shell` is not run. Findings that rest on it, or on an include outside the scan, have low confidence. A part such as Debian's `conf-available/10-ssl.conf` is then read on its own.
+- Only `mod_openssl` is rated. A server that uses another TLS module is unknown.
+
+All of this was checked against lighttpd 1.4.67, 1.4.68, 1.4.76, 1.4.77, 1.4.82, 1.4.83 and 1.4.85 built with OpenSSL 3.5.10, and 1.4.76 and 1.4.85 built with OpenSSL 3.0.13: 125 configurations with real handshakes, and 300 random ones compared with what `lighttpd -p` prints (`tests/fixtures/lighttpd/`, `SOURCE.md` there).
+
+The Harbour Gateway edge demo has a downloads host: `edge/lighttpd/lighttpd.conf` pins `X25519:P-256` from an old hardening guide, and `edge-fixed/` puts `X25519MLKEM768` first.
 
 ### How it avoids false positives
 
@@ -682,7 +703,7 @@ qready/
     lexer.py          code view: comments, prose strings and imports blanked
     scanners/code.py  source code scanner
     scanners/pki.py   certificate scanner (and SSH public keys, scanners/sshkeys.py; JSON Web Keys, scanners/jwk.py; OpenPGP keys, scanners/openpgp.py; certificates and keys in configuration, scanners/embedded.py; Java keystores and PKCS#12, scanners/keystore.py with scanners/der.py; OpenPGP signatures and RPM packages, scanners/pgpsig.py; Sigstore bundles and attestations, scanners/sigstore.py; DNSSEC keys and signatures, scanners/dnssec.py)
-    scanners/config.py SSH and TLS configuration scanner (and strongSwan and WireGuard, scanners/vpn.py; OpenVPN, scanners/openvpn.py; Postfix, scanners/postfix.py; Dovecot, scanners/dovecot.py; PostgreSQL, scanners/postgres.py; Redis and Valkey, scanners/redis.py)
+    scanners/config.py SSH and TLS configuration scanner (and strongSwan and WireGuard, scanners/vpn.py; OpenVPN, scanners/openvpn.py; Postfix, scanners/postfix.py; Dovecot, scanners/dovecot.py; PostgreSQL, scanners/postgres.py; Redis and Valkey, scanners/redis.py; lighttpd, scanners/lighttpd.py)
     scanners/deps.py  dependency manifest scanner
     scanners/binary.py compiled code and firmware scanner (code signatures: scanners/codesign.py)
     probe.py          live TLS and SSH endpoint probe

@@ -3,7 +3,7 @@
 Reads OpenSSH server and client configs, nginx, Apache httpd and OpenSSL config files, VPN
 configurations (strongSwan and WireGuard, scanners/vpn.py; OpenVPN, scanners/openvpn.py), mail
 servers (Postfix, scanners/postfix.py; Dovecot, scanners/dovecot.py), PostgreSQL
-(scanners/postgres.py) and Redis and Valkey (scanners/redis.py). It reports the key exchange
+(scanners/postgres.py), Redis and Valkey (scanners/redis.py) and lighttpd (scanners/lighttpd.py). It reports the key exchange
 groups, host keys and protocol floors they set, and also flags where nothing is set. In that case
 the result depends on the installed version, which this scanner cannot see.
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 from ..models import Finding
 from ..rules import FIX_3DES, FIX_DES, FIX_KEX, FIX_RC4, FIX_SIGN, FIX_TLS
 from . import MAX_FILE_BYTES, iter_files, looks_like_test, rel_path, sha384_hex
-from . import dovecot, openvpn, postfix, postgres, redis, vpn
+from . import dovecot, lighttpd, openvpn, postfix, postgres, redis, vpn
 from .ciphers import _RANK, evaluate as evaluate_ciphers
 
 # Hybrid post-quantum key exchanges, as named in OpenSSH and in OpenSSL/IANA TLS group lists.
@@ -365,6 +365,15 @@ def _scan_one(root: Path, path: Path, snippets: bool = True) -> _Out | None:
         out.items, cipher_lists = postgres.scan_text(root, path, raw, text, snippets)
         for spec, line in cipher_lists:  # ssl_ciphers: the same TLS 1.2 suite checks as other servers
             _cipher_findings(out, spec, line)
+        return out
+    if not ssh and lighttpd.kind(path, text):  # lighttpd (scanners/lighttpd.py)
+        out.items, cipher_lists = lighttpd.scan_text(root, path, raw, text, snippets)
+        for spec, line, sure in cipher_lists:  # CipherString or ssl.cipher-list, used in TLS 1.2 only
+            n = len(out.items)
+            _cipher_findings(out, spec, line)
+            for f in out.items[n:] if not sure else ():  # only releases before 1.4.77 allow TLS 1.2 unasked
+                f.fix_hint = lighttpd.NOTE_MAYBE12 + f.fix_hint
+                f.confidence = "low" if f.confidence == "low" else "medium"
         return out
     if not ssh and vpn.kind(path, text):  # strongSwan and WireGuard (scanners/vpn.py)
         out.items = vpn.scan_text(root, path, raw, text, snippets)

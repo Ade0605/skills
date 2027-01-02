@@ -272,13 +272,14 @@ def _version(path: Path, root: Path, settings: list[dict]) -> int | None:
 def dhe_excluded(spec: str) -> bool:
     """Whether a cipher list surely allows no DHE suite: it removes them (!kDHE, !DHE, !EDH, !kEDH), or every
     name it adds is an ECDHE, RSA key transport or TLS 1.3 one (a + joins conditions, so kRSA+AESGCM is kRSA
-    suites only). Checked with a DHE client: ECDHE+AESGCM:ECDHE+CHACHA20, HIGH:!aNULL:!kRSA:!kDHE, kRSA+AESGCM
+    suites only) or a suite whose own name has no DHE, EDH or ADH in it, as AES256-SHA256. Checked with a DHE client: ECDHE+AESGCM:ECDHE+CHACHA20, HIGH:!aNULL:!kRSA:!kDHE, kRSA+AESGCM
     and RSA+AESGCM."""
     words = [w for w in re.split(r"[:,\s]+", spec.strip()) if w]
     if any(w in ("!kDHE", "!DHE", "!EDH", "!kEDH") for w in words):
         return True
     adds = [w for w in words if w[0] not in "!-+@"]
     return bool(adds) and all(w.startswith(("ECDHE", "EECDH", "kECDHE", "TLS_", "kRSA", "RSA+")) or w == "RSA"
+                              or ciphers._suite(w) is not None and not re.search(r"(?:^|-)(?:DHE|EDH|ADH)-", w)
                               for w in adds)
 
 

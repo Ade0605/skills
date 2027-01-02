@@ -1,0 +1,1799 @@
+{
+ "files": {
+  "i1.conf": "a := \"one\"\nb += (\"k\" => \"i\")\n",
+  "i2.conf": "c.d := (\"q\")\n"
+ },
+ "cases": [
+  {
+   "conf": "ssl.x = \"y\"\n$HTTP[\"url\"] =^ \"/u\" {\nc.d += \"y\" # note\n}\nelif $HTTP[\"host\"] != \"h\" { c.d += var.a \n}\nb += 2 + ( 1 => \"x\",\"k\"=>\"\",,)\nSsl.X = 2\n  var.a := \"p q\"\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  a += b\n$SERVER[\"socket\"] == \":2\" {\n  Ssl.X = \"p q\"} else if $HTTP[\"host\"] != \"h\" {\n\n}\n\nelif $HTTP[\"url\"] =^ \"/u\" {\n }\nif $SERVER[\"socket\"] == \":2\" {  }\n$HTTP[\"host\"] != \"h\" { a = \"#\" }\n\nelse if $SERVER[\"socket\"] == \":2\" {\ninclude \"no*.conf\"\n} else $SERVER[\"socket\"] == \":1\" {\nssl.x = \"\" \n}\n  var.a := a ",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  var.a := a # note\n  b = ( # c\n\"k\", 1=>\"#\" + \"z\"+\"z\")\nif $HTTP[\"host\"] != \"h\" {\n$HTTP[\"url\"] =^ \"/u\" {\n  ssl.x += \"y\"\n} global {\n# ssl.x += \"x\"\n}}\nelsif $HTTP[\"url\"] =^ \"/u\" { \n} else {\nb=\"#\"\na := \"p q\" \n}\n$HTTP[\"host\"] != \"h\" {  } else {\n }\nif $HTTP[\"host\"] != \"h\" {\nb = \"\" # note }\nelsif $HTTP[\"url\"] =^ \"/u\" {\nc.d = \"x\" # note }\nelseif $HTTP[\"url\"] =^ \"/u\" { \n}\n  c.d = \"y\"\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "\r\nc.d = () + (\n,) # note",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('c.d', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "if $SERVER[\"socket\"] == \":1\" {\n  b = (\n2, \"K\" => 1)+\"#\" # note $HTTP[\"url\"] =^ \"/u\" { } }\n\nelsif $SERVER[\"socket\"] == \":1\" { \n  c.d=a}\n  Ssl.X := a + (\n\n) # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "if $HTTP[\"url\"] =^ \"/u\" {\nif $HTTP[\"host\"] != \"h\" { a =  } else {  } }\n  b = \"\" # note\n  b += \"\"\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  a=b # note\n$SERVER[\"socket\"] == \":2\" { \n} else { }\nvar.a = \"p q\" # note\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "ssl.x = 1 # note\nif $SERVER[\"socket\"] == \":1\" {\nglobal {\n }\n}\n  Ssl.X=a # note\nc.d := \"#\"\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  a := 07\r\n  a := 2\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('i', 2)\")]"
+   ]
+  },
+  {
+   "conf": "  Ssl.X = ssl.x\n  ssl.x := ()+( # c\n\"m\" => (\n), (a => \"z\",\"z\"\n), \"m\"=>b + \"z\")",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "c.d = 07+\"\" \r\n  c.d := (\"K\" => (\"k\" => ( \"m\" => 1,\n1=>\"a\\\"b\"),\n\"k\"=>\"#\",\n\"k\"=>ssl.x,,),) # note\r\nif $SERVER[\"socket\"] == \":2\" { # x = (\n} else {\n }\r\ninclude \"i1.conf\"\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  c.d += \"a\\\"b\" + \"p q\" \n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', '(\\'s\\', \\'a\"bp q\\')')]"
+   ]
+  },
+  {
+   "conf": "c.d += \"p q\" \n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', 'p q')\")]"
+   ]
+  },
+  {
+   "conf": "  b += \"x\" # note",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.b', \"('s', 'x')\")]"
+   ]
+  },
+  {
+   "conf": "  b = \"#\" \r\n$HTTP[\"url\"] =^ \"/u\" { c.d = a # note\n  a := (a => (\"m\"=>07, \"z\"+\"z\", a=>()),\n\"k\",) \n}\r\nc.d += Ssl.X\r\nvar.a = (\n\n) # note\r\n  a += \"k\" + ( 1 => ssl.x, 1 => \"z\",)+\"k\"\r\n  c.d += 2\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "global {\n#\n}\ninclude \"i*.conf\"\n  ssl.x := ( # c\n\"K\" => Ssl.X,\n\"k\") # note\nb = \"k\" # note\n$HTTP[\"url\"] =^ \"/u\" {\n\n}\nelsif $HTTP[\"host\"] != \"h\" {\nSsl.X += b  } else {   ssl.x = \"\"\n}\n$SERVER[\"socket\"] == \":2\" {\n } elif $SERVER[\"socket\"] == \":1\" {\nssl.x += ( # c\n\"y\",\"k\" => (\n,),a => Ssl.X,) + \"#\"\n} else {\nif $HTTP[\"host\"] != \"h\" {\n }\na = \"p q\"}",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "c.d = (\n\"n\" => c.d,1=>\"x\" + 07) # note\n$HTTP[\"host\"] != \"h\" {\nvar.a += 1\n} else {\n# x = ( Ssl.X = \"#\" }\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "if $HTTP[\"url\"] =^ \"/u\" {   c.d = ((\nssl.x,\"k\" => 1),( 1=>\"k\",ssl.x,\"z\" + \"z\"),\"#\",,) } else {\nif $HTTP[\"host\"] != \"h\" {   c.d += 1 \n}   Ssl.X += (\n) + \"#\" + \"x\" # note }\nc.d=(,,) # note\n$HTTP[\"url\"] =^ \"/u\" {   b = ( c.d)\nc.d = \"#\" } elif $HTTP[\"host\"] != \"h\" { global {\n\n  b = var.a  }}\nelse if $SERVER[\"socket\"] == \":2\" {\n  b += var.a+( )\nvar.a=\"k\" } else {\n}\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "x = )\n  c.d += ( # c\n(1 => Ssl.X,1 => (\"n\" => \"z\",\n1 => \"p q\",\n\"K\"=>\"z\",)), \"n\"=>( # c\n\"k\" => 07,,)) # note\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "a = c.d+\"a\\\"b\"\n  Ssl.X=(\nc.d,,)",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  c.d=\"a\\\"b\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', '(\\'s\\', \\'a\"b\\')')]"
+   ]
+  },
+  {
+   "conf": "  b = \"\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.b', \"('s', '')\")]"
+   ]
+  },
+  {
+   "conf": "a b = 1\r\nif $SERVER[\"socket\"] == \":1\" {\ninclude \"{i1,i2}.conf\" if $SERVER[\"socket\"] == \":2\" {\nSsl.X = \"x\" + b + ( \"m\" => (\n\n)\n) # note} else if $HTTP[\"host\"] != \"h\" {\na = @\n  c.d = Ssl.X+\"a\\\"b\" } else { }} elif $HTTP[\"url\"] =^ \"/u\" {\nc.d = 2 + ssl.x\nif $HTTP[\"url\"] =^ \"/u\" {\na = \"x }\n\nelif $HTTP[\"host\"] != \"h\" {  }}\r\nc.d=\"x\" # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "if $HTTP[\"host\"] != \"h\" { b += ssl.x \n}\nelsif $HTTP[\"host\"] != \"h\" { ssl.x = ( # c\n\"n\" => Ssl.X,\"k\",\"k\" => ( # c\na => \"z\" + \"z\",\"m\" => (,),),)   var.a += 07 }\n\nelseif $HTTP[\"host\"] != \"h\" {\na := (\"n\"=>( \"a\\\"b\",\nssl.x\n),\"#\",\"n\" => ( # c\n\"K\"=>\"x\",) + ( ,,),,)\n}\ninclude \"i*.conf\"\nc.d := \"p q\"\nif $HTTP[\"url\"] =^ \"/u\" {\nSsl.X = \"y\" }\nif $HTTP[\"url\"] =^ \"/u\" {\n$SERVER[\"socket\"] == \":1\" { a=\"k\"} else {\nSsl.X = c.d + (\n1=>\"z\", \"z\")+2\n}} elsif $HTTP[\"host\"] != \"h\" { \n} else {\n }\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "a = (1=>07,var.a,1=>\"y\") \n  b = \"y\" \nif $HTTP[\"host\"] != \"h\" {\nglobal {\n  Ssl.X = 1 c.d = \"y\" # note\n}   var.a = ssl.x }",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "#\n",
+   "1.4.67": "read",
+   "1.4.85": []
+  },
+  {
+   "conf": "include \"{i1,i2}.conf\"\nb += \"\"\n# x = (\n  c.d += (\"k\"=>\"y\"+2, \"y\") \n  ssl.x := \"#\" + var.a \n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  var.a = ( \"m\"=>c.d, ( \"m\"=>( a => 2, \"K\"=>\"z\",,), \"K\"=>( # c\na => \"z\",\n\"m\" => 2,\n\"x\"), \"m\"=>2\n), \"m\" => ssl.x\n)\r\n  c.d=Ssl.X # note\r\ninclude \"{i1,i2}.conf\"\r\n$HTTP[\"url\"] =^ \"/u\" {\n }\nelsif $HTTP[\"host\"] != \"h\" {   ssl.x = (\n\"k\"=>(\"z\"+\"z\"\n),\n(\n\"K\"=>\"\",\"z\"+\"p q\"),\n(\"m\" => \"k\"+\"z\",\n(\"n\" => \"z\", 1=>\"z\"\n)\n),)\n}\n\nelsif $HTTP[\"host\"] != \"h\" {\ninclude \"i2.conf\"   Ssl.X=2 + Ssl.X # note}\r\n  Ssl.X = (\n\"K\" => \"x\",\n\"K\" => \"y\",\n\"K\" => c.d)",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  b := 1 \na := \"x\"\nSsl.X = \"k\" # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', 'k')\"), ('var.a', \"('s', 'x')\"), ('var.b', \"('i', 1)\")]"
+   ]
+  },
+  {
+   "conf": "ssl.x = 2 # note\n  c.d := ( \"K\"=>( # c\n1=>\"y\",))\na = 2 ",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', '(\\'a\\', [(\\'K\\', \\'(\\\\\\'a\\\\\\', [(\\\\\\'1\\\\\\', \"(\\\\\\'s\\\\\\', \\\\\\'y\\\\\\')\")])\\')])'), ('ssl.x', \"('i', 2)\"), ('var.a', \"('i', 2)\")]"
+   ]
+  },
+  {
+   "conf": "b += b\nb = (\n) # note\n  ssl.x=(\"K\"=>\"y\",\n(\n,,),\n\"k\"=>\"\",,)",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "\r\n  a += (\n\"K\"=>( # c\n\"k\" => \"y\", \"z\",,) + \"#\",\n\"n\"=>var.a\n) \r\n# x = (\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "if $HTTP[\"host\"] != \"h\" { a = ssl.x + (\n) + (\n1 => 2,\nb,\n\"m\" => \"p q\")\n} else {\n  b = ( # c\n\"#\", \"k\"=>\"z\"+\"z\"+( # c\n\"k\" => b,\"K\" => \"z\"), \"a\\\"b\"\n)\na = \"y\"\n}\n$HTTP[\"host\"] != \"h\" { var.a += 2+\"#\" + \"k\" \n  Ssl.X := b # note\n}\nglobal { }\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  a=var.a\nssl.x = var.a \n  ssl.x=\"\"\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "var.a=1 \nSsl.X := \"k\" \nif $SERVER[\"socket\"] == \":1\" {\n }\nelse $HTTP[\"url\"] =^ \"/u\" { }\n\nelif $HTTP[\"host\"] != \"h\" {  }\n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('ssl.x', \"('s', 'k')\"), ('var.a', \"('i', 1)\")]"
+   ]
+  },
+  {
+   "conf": "$SERVER[\"socket\"] == \":1\" {\nSsl.X := (\n\"m\" => (\"y\" + \"x\",\"n\" => (,),)\n) #}\r\nglobal { b := ( ,)\n  Ssl.X = \"#\"+( ( # c\na=>a,\"K\"=>\"x\",,),\n\"y\"+\"x\",)\n}\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "var.a += var.a \nif $SERVER[\"socket\"] == \":1\" { \n}\nb = b\nc.d=( # c\na=>\"#\") # note\nif $HTTP[\"url\"] =^ \"/u\" {\n$SERVER[\"socket\"] == \":1\" { \n} elif $SERVER[\"socket\"] == \":1\" {\n\n} else {   b += var.a+a\n}\nssl.x := \"y\" }",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "ssl.x = 2 \nc.d := 07 + \"#\" # note\nc.d = ( 1,\n1\n)\n  Ssl.X=\"a\\\"b\"\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "include \"i2.conf\"\n  a += (\n( # c\n,),1=>( \"n\"=>c.d, 1 => a,)+b) \nif $HTTP[\"url\"] =^ \"/u\" {\ninclude \"{i1,i2}.conf\"\n$HTTP[\"url\"] =^ \"/u\" {   b := (\"k\"=>\"#\" + \"z\", \"m\"=>(\n,), 1=>(\na=>\"x\",),) + ( ) }} elseif $HTTP[\"url\"] =^ \"/u\" {\n  c.d=\"#\" + \"y\"\n}\nc.d = (\n\n)",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "ssl.x=1 # note\r\n  Ssl.X=( # c\n\"n\" => b,\"n\"=>\"y\"\n)",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "var.a = (\n\"K\" => \"\", 1=>c.d, \"n\"=>c.d,)\n$SERVER[\"socket\"] == \":2\" {  } else if $HTTP[\"host\"] != \"h\" {\nvar.a += ( \"m\"=>b,\n\"k\"=>\"\",) }\n\nelse if $HTTP[\"url\"] =^ \"/u\" { a = ( \"m\" => 07,\"m\" => (a => \"z\"+ssl.x, \"p q\"\n))\n} else { \n}\n  ssl.x += 2 # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  a = \"#\" \r\n  ssl.x = c.d\r\n  var.a = ( # c\na => \"\",\n( # c\n)+\"\"\n)\r\na b = 1\r\n$HTTP[\"host\"] != \"h\" {   b = ((,)) \na = \"x\" }\n\nelsif $HTTP[\"url\"] =^ \"/u\" {  }\n\nelsif $HTTP[\"url\"] =^ \"/u\" {\n#}\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  c.d = c.d\n$HTTP[\"host\"] != \"h\" {\n  a := \"\"\nb += Ssl.X + \"z\" + \"z\"+( a=>\"z\",\na => \"z\") # note\n}\n\nelse $HTTP[\"url\"] =^ \"/u\" {   var.a = \"a\\\"b\" # note\n# } elsif $SERVER[\"socket\"] == \":2\" { b += () } else {\n }\n  var.a := \"x\"\n  c.d := \"#\" + ( \n) ",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  c.d := \"#\" # note\n$HTTP[\"host\"] != \"h\" { if $HTTP[\"host\"] != \"h\" {\n  Ssl.X = ( # c\n1=>( \"K\"=>Ssl.X\n), \"m\" => ( \"k\" => \"z\",), \"K\" => \"#\"\n) + 07  }\n\nelseif $HTTP[\"url\"] =^ \"/u\" {\n}\n\nelse if $HTTP[\"url\"] =^ \"/u\" {\na := b }\nc.d := (\n2)}\n  ssl.x=2",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "Ssl.X = Ssl.X\nif $SERVER[\"socket\"] == \":1\" {\n} \nc.d := var.a} elif $HTTP[\"host\"] != \"h\" {  }\nelif $HTTP[\"host\"] != \"h\" {   b = \"y\"}\n  var.a=(\n(a=>(\n1 => 07),07,(\n\"K\" => \"k\",,)\n),\n1=>( # c\n\"m\"=>ssl.x),)\n  b = c.d + c.d",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  ssl.x := (\nSsl.X + c.d,\n\"K\" => ( \"n\"=>\"z\"),\n\"n\" => \"y\"\n)+ssl.x # note\r\nvar.a=c.d+1 + ( # c\n)\r\nvar.a += ( # c\n)+\"p q\" + 07\r\nvar.a := ( # c\n\"k\"=>\"k\")\r\n  c.d=\"x\" # note\r\na = var.a ",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "$SERVER[\"socket\"] == \":2\" { var.a = (\"k\"=>(1=>\"p q\", var.a+\"#\", \"m\"=>\"#\",), \"k\", \"K\"=>( 1 => b,a=>\"y\"),,)\n$HTTP[\"host\"] != \"h\" { a = }}\nif $HTTP[\"host\"] != \"h\" {\nc.d += \"y\" }\nif $SERVER[\"socket\"] == \":2\" {   a = \"\"\n} elsif $HTTP[\"url\"] =^ \"/u\" { \n}\n\nelsif $SERVER[\"socket\"] == \":1\" {\na=\"\"+c.d # note\n$HTTP[\"host\"] != \"h\" { \n} }\nSsl.X=var.a\n#\n  c.d=\"k\"",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  b = \"#\"+var.a \r\nglobal {\na += (\"n\"=>(( a=>\"a\\\"b\",),\"n\" => (\n),,),,) }\r\n$HTTP[\"host\"] != \"h\" { b := 1 # note\nb = \"y\" }\r\n  a += (\n\"k\"=>c.d,\n2,,) # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  ssl.x=( # c\n1 => (\n\"K\" => \"#\",( \"z\",\n\"m\" => \"z\",),),\"n\" => c.d,) \nif $HTTP[\"host\"] != \"h\" {\n\n} else if $SERVER[\"socket\"] == \":1\" { #\n} elsif $HTTP[\"url\"] =^ \"/u\" {   a := (\n\"k\",)\n  Ssl.X := (( ,),\"k\") } else {\n }\n  Ssl.X = 1 \nssl.x=b \nif $SERVER[\"socket\"] == \":1\" {\na += Ssl.X }",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "global { $HTTP[\"host\"] != \"h\" {\n} else { \n  var.a += \"\" }\n}\r\nSsl.X = \"p q\" \r\n\r\n  var.a += \"p q\"\r\n  var.a = \"y\" + ( \"m\"=>(\"k\" => \"k\",\"m\"=>\"x\",1 => \"z\"\n)\n) # note\r\n$HTTP[\"host\"] != \"h\" {\nglobal {\n\n}\n} else {   var.a=a\n}",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "a = var.a\nb = ( # c\n\"K\" => 1,1 => ( Ssl.X\n)\n) \n$HTTP[\"host\"] != \"h\" {\n  c.d=\"k\" # note\na = Ssl.X + \"y\" }\n  b = (\"m\" => ( # c\n\"m\"=>a), 1=>( # c\n\"n\"=>\"x\",), ( # c\n1=>2+var.a),,) # note\nSsl.X += ( # c\n\"m\" => (\"z\"),(a => \"z\",\n\"z\",\n\"K\" => \"k\",,),\"n\"=>\"x\"\n) + ssl.x # note\nvar.a=(\"k\" => \"p q\", 1,,) ",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "\r\n$HTTP[\"url\"] =^ \"/u\" {\n }\nelse if $SERVER[\"socket\"] == \":2\" {\n  var.a := \"\" # note\na += c.d\n}\r\na=\"#\"\r\n$SERVER[\"socket\"] == \":1\" {\na += (\n\"m\" => \"\",\n\"y\",\n\"m\"=>b,,) # note}\nelseif $HTTP[\"host\"] != \"h\" { ssl.x = ssl.x # note\n  Ssl.X = Ssl.X # note}\nelsif $SERVER[\"socket\"] == \":1\" { b = \"x\" }\r\n  Ssl.X = ( # c\n)\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "ssl.x := 07\nssl.x = \"#\"\n  ssl.x := 1 \n  a := \"x\" + \"k\"\n  ssl.x := (\n\"K\"=>1)\n\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  b = 1\n  b = var.a ",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "$SERVER[\"socket\"] == \":2\" { c.d=( # c\n( ,,),\"x\",,) # note\nif $HTTP[\"url\"] =^ \"/u\" {   Ssl.X = var.a+b } else {\n\n}} else { \n}\n  c.d=\"k\" \nssl.x := \"p q\"\na += \"y\"\n  b = \"\"+( \"k\"=>\"k\")\n  c.d = \"x\"",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "var.a = \"a\\\"b\" # note\nif $HTTP[\"url\"] =^ \"/u\" {\na=2   a = 07 # note }\n  var.a=2+( ,,) # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "b = \"#\"\n  c.d=a\na := (\"n\"=>\"p q\", a => \"x\", \"n\" => ( # c\n))\nvar.a += c.d \n  c.d := 2 # note\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "ssl.x = \"\" + ( a => \"z\",\n\"k\" => \"#\",)+ssl.x",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  Ssl.X = 07 \n  var.a = c.d + ( # c\n\"K\"=>(\n\"m\"=>07\n),\n\"n\" => ( # c\n),\n\"a\\\"b\",) # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "include \"i1.conf\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', 'one')\"), ('var.b', '(\\'a\\', [(\\'k\\', \"(\\'s\\', \\'i\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "var.a=( # c\n1=>a, a=>(\n), \"K\"=>b,) ",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "b += \"k\" # note\r\nif $SERVER[\"socket\"] == \":1\" {\n }\r\n  a = 07",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('var.a', \"('i', 7)\"), ('var.b', \"('s', 'k')\")]"
+   ]
+  },
+  {
+   "conf": "$HTTP[\"url\"] =^ \"/u\" { }\r\n  var.a = \"y\" # note\r\n$SERVER[\"socket\"] == \":1\" {\nb = ( # c\n\"m\"=>\"p q\",\na=>var.a\n) }\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', 'y')\")]",
+    "[('var.b', '(\\'a\\', [(\\'m\\', \"(\\'s\\', \\'p q\\')\"), (\\'y\\', \"(\\'s\\', \\'y\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "var.a = \"y\" \n$HTTP[\"url\"] =^ \"/u\" { Ssl.X = 07 # note }\nglobal {\n}\n$HTTP[\"url\"] =^ \"/u\" {  }\n  b := var.a \nc.d = \"a\\\"b\"\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "if $SERVER[\"socket\"] == \":2\" {\n }\nelseif $HTTP[\"host\"] != \"h\" {\na := (a=>2)+2+(\"z\",\n\"#\") # note }\n\nelsif $SERVER[\"socket\"] == \":2\" {\nb += \"#\"   c.d := \"y\" \n}\r\n  ssl.x = 07\r\nc.d=\"k\" \n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "b := \"k\" \n  a = ( \"#\", \"\"+var.a, 1 => \"x\",,) \nif $SERVER[\"socket\"] == \":2\" {\n$HTTP[\"url\"] =^ \"/u\" {\nssl.x=a\nc.d := ( # c\na => ( # c\n\"m\" => \"k\",\nssl.x,\n\"m\" => ( \"k\"=>a,\"K\"=>\"z\")),(\n\"m\" => (\"z\",,), \"n\"=>\"z\"+\"z\", \"z\"+\"z\",,)) }\n\nelse $SERVER[\"socket\"] == \":1\" { \n} else {\nc.d = \"#\"}   c.d=07 } elsif $HTTP[\"url\"] =^ \"/u\" {  }\n$HTTP[\"host\"] != \"h\" {\n}\n\nelse $HTTP[\"url\"] =^ \"/u\" {   b = ( ) # note}\n\nelif $HTTP[\"url\"] =^ \"/u\" {\n  var.a = ( \n)}",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  b = \"p q\" # note\nssl.x = (\"K\"=>\"k\",\"k\",,)\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', '(\\'a\\', [(\\'K\\', \"(\\'s\\', \\'k\\')\"), (None, \"(\\'s\\', \\'k\\')\")])'), ('var.b', \"('s', 'p q')\")]"
+   ]
+  },
+  {
+   "conf": "$SERVER[\"socket\"] == \":2\" {\n# x = (\nif $HTTP[\"host\"] != \"h\" {\n c.d=\"#\" }\n\nelsif $SERVER[\"socket\"] == \":1\" {\nssl.x := \"y\"+\"#\" \n  Ssl.X := 1 # note } elsif $HTTP[\"host\"] != \"h\" { # }} elsif $SERVER[\"socket\"] == \":1\" { } else {\na := \"k\" }\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "c.d = 07 \nif $HTTP[\"url\"] =^ \"/u\" {\nc.d = ( a, ( ,,))}\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "if $HTTP[\"url\"] =^ \"/u\" {\n}\n\nelseif $HTTP[\"host\"] != \"h\" {\n$SERVER[\"socket\"] == \":2\" {\nssl.x += \"a\\\"b\"\n } else $HTTP[\"url\"] =^ \"/u\" { } }\nelse if $HTTP[\"host\"] != \"h\" {\n  var.a = (\na => \"\"\n) + \"#\" }\r\ninclude \"no*.conf\"\r\n$HTTP[\"host\"] != \"h\" { if $SERVER[\"socket\"] == \":2\" {   ssl.x = \"p q\" # note a = @}\n}\nelif $SERVER[\"socket\"] == \":1\" {   ssl.x := \"x\" + (\na=>var.a)+(a=>ssl.x,\"k\"=>c.d,,)+2 # note\n} elsif $HTTP[\"url\"] =^ \"/u\" {  } else {   a := a\nx = )}\r\nvar.a=\"y\"\r\nif $HTTP[\"host\"] != \"h\" { }\r\nvar.a = \"\"",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  Ssl.X := ( \n)\r\na = ssl.x+\"a\\\"b\"",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "if $HTTP[\"host\"] != \"h\" { \n}\n\nelif $SERVER[\"socket\"] == \":1\" { }\n\nelseif $HTTP[\"host\"] != \"h\" { ssl.x=(\n,) }\r\nc.d += \"k\"\r\n# x = (\r\nglobal {\n\n}\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "var.a = ( # c\n\"k\"=>a\n) + 1+\"#\"\n  ssl.x += (\n\"m\" => ( \"m\" => \"z\", \"z\", \"z\",), \"#\",)+ssl.x+\"\" # note\n  Ssl.X = (\"K\" => \"y\" + (\n\"a\\\"b\",), 1 => \"y\"\n)\n  ssl.x += b \n  b = ( \"K\" => (\"n\"=>var.a,\n\"n\" => b\n), \"\") # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "ssl.x = \"p q\"\r\ninclude \"i*.conf\"\r\nssl.x := 2 # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', '(\\'a\\', [(None, \"(\\'s\\', \\'q\\')\")])'), ('ssl.x', \"('i', 2)\"), ('var.a', \"('s', 'one')\"), ('var.b', '(\\'a\\', [(\\'k\\', \"(\\'s\\', \\'i\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "ssl.x := \"a\\\"b\" # note\nif $HTTP[\"url\"] =^ \"/u\" { a=(\"m\" => ( # c\n,,)+( ),\n\"n\" => \"a\\\"b\") # note\ninclude \"{i1,i2}.conf\"} elif $HTTP[\"host\"] != \"h\" {\n  var.a += \"y\"\n}\n\nelse if $HTTP[\"host\"] != \"h\" { }\n  Ssl.X := \"a\\\"b\"",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "b := c.d\n  a := 07\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "var.a += (a=>\"\",\"n\"=>b,\"k\"=>\"k\"\n) # note\n$SERVER[\"socket\"] == \":1\" {\n  c.d := \"k\"   a=( \"y\",\n\"m\"=>(\n\"z\",\"K\"=>ssl.x,\"z\",,)+(a),\n\"x\"\n) \n}\nelseif $HTTP[\"host\"] != \"h\" {\nSsl.X += c.d\n} else if $SERVER[\"socket\"] == \":2\" { \n} else {\nSsl.X += (\n\n)}\n  c.d = \"p q\" + \"p q\" \nvar.a=( \"n\" => \"z\"+\"z\" + ( # c\na,\n1=>\"z\",\n\"m\" => \"z\")\n) \n  c.d := ( ) \n#\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "if $SERVER[\"socket\"] == \":1\" { global {\n  c.d = ssl.x\n}}\nelif $HTTP[\"url\"] =^ \"/u\" {\n  b = \"k\" \nvar.a=\"x\" \n}\nvar.a = Ssl.X",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "c.d += \"\" + \"#\"\n  b=(\n\"m\" => ((\"m\" => \"k\", \"K\"=>\"\"\n),\"n\"=>\"k\"\n), \"a\\\"b\"\n) \nssl.x=\"a\\\"b\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', '#')\"), ('ssl.x', '(\\'s\\', \\'a\"b\\')'), ('var.b', '(\\'a\\', [(\\'m\\', \\'(\\\\\\'a\\\\\\', [(None, \\\\\\'(\\\\\\\\\\\\\\'a\\\\\\\\\\\\\\', [(\\\\\\\\\\\\\\'m\\\\\\\\\\\\\\', \"(\\\\\\\\\\\\\\'s\\\\\\\\\\\\\\', \\\\\\\\\\\\\\'k\\\\\\\\\\\\\\')\"), (\\\\\\\\\\\\\\'K\\\\\\\\\\\\\\', \"(\\\\\\\\\\\\\\'s\\\\\\\\\\\\\\', \\\\\\\\\\\\\\'\\\\\\\\\\\\\\')\")])\\\\\\'), (None, \"(\\\\\\'s\\\\\\', \\\\\\'k\\\\\\')\")])\\'), (None, \\'(\\\\\\'s\\\\\\', \\\\\\'a\"b\\\\\\')\\')])')]"
+   ]
+  },
+  {
+   "conf": "#\r\nvar.a += \"p q\" # note\r\n  b += \"y\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', 'p q')\"), ('var.b', \"('s', 'y')\")]"
+   ]
+  },
+  {
+   "conf": "$SERVER[\"socket\"] == \":1\" {\nif $HTTP[\"url\"] =^ \"/u\" { var.a = c.d # note\n  c.d := (1 => ((\n)\n),\n\"K\"=>\"a\\\"b\"+\"z\" + \"a\\\"b\") # note\n}\nelse $SERVER[\"socket\"] == \":1\" { \n} }\n\nelsif $HTTP[\"url\"] =^ \"/u\" { \n} else {\n\n}\nglobal { c.d := ( ( \"n\" => \"z\",\"m\" => \"z\",\"K\"=>07,)+\"\", \"K\" => ( # c\na=>\"z\",2) + ssl.x\n)  c.d += \"x\"}\n  b = 07 # note\n  var.a=(\n,)\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  a = \"#\"+\"y\" # note\n  Ssl.X = 2 + ( (\"K\" => \"#\", \"n\"=>\"y\", \"k\" => \"a\\\"b\",),\"K\"=>( # c\n2, \"k\" => \"z\"),)\n  c.d += \"p q\"\nvar.a = \"\"\nc.d=\"a\\\"b\"+( # c\n\"m\"=>\"p q\",\n\"m\" => \"a\\\"b\",\na=>1) \nif $HTTP[\"host\"] != \"h\" {\n$HTTP[\"url\"] =^ \"/u\" {\n  b=\"\"\n  a = 07 }\nelse if $HTTP[\"url\"] =^ \"/u\" { \n}}\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "c.d = \"x\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', 'x')\")]"
+   ]
+  },
+  {
+   "conf": "include \"{i1,i2}.conf\"\n$HTTP[\"url\"] =^ \"/u\" {\nSsl.X += \"#\" + Ssl.X + (,) \n# x = (\n} else { c.d = ssl.x\n}\n$SERVER[\"socket\"] == \":2\" {\nc.d += \"x\" # note\n  a = ()\n}\nelif $HTTP[\"host\"] != \"h\" {\ninclude \"i2.conf\"\n  ssl.x = ( # c\na=>\"k\", \"n\" => (), \"K\" => ( ,,),,) + \"a\\\"b\"\n} else { Ssl.X += 1 \n}\n$HTTP[\"host\"] != \"h\" {\n  Ssl.X = ( ,)\nssl.x=2+ssl.x\n}\nvar.a = c.d",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  var.a=c.d\r\nc.d = ((\"K\" => ( 1 => \"z\",\n\"K\"=>\"a\\\"b\",\n\"z\"), \"n\" => 2, \"m\" => (\n\"y\",\"n\" => \"a\\\"b\",)\n),\"K\"=>a) # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "# x = (\n  a=(\n) \nif $SERVER[\"socket\"] == \":1\" {\n } else $SERVER[\"socket\"] == \":2\" {\n  a=1}\nelse $HTTP[\"host\"] != \"h\" {   b = (\n,,) # note}\n  Ssl.X = \"#\" # note\n  var.a = (\n) # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "#\n  ssl.x := ( # c\n1) \n#\n  a = \"x\" # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', '(\\'a\\', [(None, \"(\\'i\\', 1)\")])'), ('var.a', \"('s', 'x')\")]"
+   ]
+  },
+  {
+   "conf": "  ssl.x = ( # c\n,)\r\n$SERVER[\"socket\"] == \":2\" { b = \"k\" }\r\nglobal {\n#   var.a=\"k\"\n}",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('ssl.x', \"('a', [])\")]",
+    "[('var.b', \"('s', 'k')\")]"
+   ]
+  },
+  {
+   "conf": "if $SERVER[\"socket\"] == \":2\" {  } elseif $SERVER[\"socket\"] == \":1\" { if $SERVER[\"socket\"] == \":2\" {\n  b += (\"n\" => \"y\", \"a\\\"b\")\n} else {\n }\n  var.a := \"\" # note}\nc.d = (\"K\"=>\"\", a=>\"z\" + \"\"+\"\") ",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  var.a = c.d\nSsl.X := ( # c\n,,) \n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "c.d += a \n\na = \nssl.x += b\n  var.a = ((\"k\" => \"k\"),\"K\" => \"#\",)",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  ssl.x = 1 + ( \"k\"=>( # c\n\"n\"=>\"p q\", \"K\" => 1),,)\n  a += \"a\\\"b\"\n  b := \"y\"\n$HTTP[\"url\"] =^ \"/u\" {   Ssl.X=( ,,)\nglobal {  } }\nelif $SERVER[\"socket\"] == \":2\" {   a += \"p q\"\n  b = 1 + (\"x\",a=>07,\"k\")\n} elif $HTTP[\"url\"] =^ \"/u\" { Ssl.X=\"y\"\nSsl.X = ( \"m\"=>(\n\"#\", a => var.a, ssl.x\n),\n( # c\n,)\n)\n}\nb = \"x\"\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  b += (\"k\" => \"a\\\"b\")\nif $HTTP[\"host\"] != \"h\" { if $HTTP[\"url\"] =^ \"/u\" {\n\n } elseif $HTTP[\"url\"] =^ \"/u\" { \n} elseif $HTTP[\"host\"] != \"h\" {   c.d = ( c.d)\na = \"x}\n}\n\nelseif $SERVER[\"socket\"] == \":1\" {   a := Ssl.X # note\nvar.a += \"y\"}\nelif $HTTP[\"host\"] != \"h\" {\n }\ninclude \"i*.conf\"\n$SERVER[\"socket\"] == \":2\" {   ssl.x=2 \n  a = a }\n\nelse $SERVER[\"socket\"] == \":2\" {\nc.d = \"x\" # note\n} else if $SERVER[\"socket\"] == \":2\" {\na=(,,)+2 + ( ) # note\nif $HTTP[\"host\"] != \"h\" {\n  Ssl.X += \"a\\\"b\" # note\n  Ssl.X = a }\n} else { \n}",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "ssl.x := \"a\\\"b\" + ( # c\n\"p q\",1=>( \"m\" => c.d, \"p q\")\n)\r\n  Ssl.X := Ssl.X # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  a = (\n\"m\" => (a => \"y\", ssl.x,,),a,)\r\nglobal { }\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "$SERVER[\"socket\"] == \":1\" { }\n\nelse if $HTTP[\"url\"] =^ \"/u\" { \n} else { c.d=(1=>(\n\"K\" => 07, \"n\" => ( ), \"m\" => ( # c\n\"m\" => \"z\", \"K\"=>\"y\", \"m\"=>a,),), ( # c\n2 + \"z\",), a => 2+Ssl.X\n)\nif $SERVER[\"socket\"] == \":1\" { }\nelsif $HTTP[\"url\"] =^ \"/u\" { \n}\nelsif $SERVER[\"socket\"] == \":2\" { # x = (\na := \"x\"\n}\n}\r\n$SERVER[\"socket\"] == \":2\" { b += \"\"    ssl.x = \"\"}\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "if $SERVER[\"socket\"] == \":1\" { b += ( # c\n) c.d += \"k\"  } elseif $SERVER[\"socket\"] == \":1\" {  } elseif $HTTP[\"url\"] =^ \"/u\" {\n}\n  Ssl.X = ( ,,)\nssl.x=\"#\" # note\nssl.x += \"x\" # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  Ssl.X=\"#\" \r\nx = )\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "ssl.x = ( 1=>( \"K\"=>(\n)\n)) \nglobal { ssl.x = (a=>\"k\",\n( a => \"z\" + var.a,1=>\"x\",\"K\" => \"\")) \nSsl.X=a\n}\n  ssl.x = ssl.x\nssl.x = (\n\"n\" => \"\",\n1=>\"a\\\"b\")\n  var.a = \"x\"\nvar.a += ( # c\n\"n\" => b+\"\",) ",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "if $HTTP[\"url\"] =^ \"/u\" {\nSsl.X=Ssl.X # note}\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  c.d := 1 + \"\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', '1')\")]"
+   ]
+  },
+  {
+   "conf": "  c.d = 2 # note",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('i', 2)\")]"
+   ]
+  },
+  {
+   "conf": "b := ( # c\n\"m\"=>( \n))",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.b', '(\\'a\\', [(\\'m\\', \"(\\'a\\', [])\")])')]"
+   ]
+  },
+  {
+   "conf": "var.a=\"k\" \r\nc.d=\"p q\" # note\r\nif $SERVER[\"socket\"] == \":2\" {  } elsif $HTTP[\"url\"] =^ \"/u\" {\n$HTTP[\"url\"] =^ \"/u\" {\n\n} else { c.d = ( # c\n1 => \"y\",\"k\" => (\n1=>\"k\",)\n)\n }\nif $HTTP[\"host\"] != \"h\" {   Ssl.X += \"k\" # note}\nelse if $HTTP[\"url\"] =^ \"/u\" { } } elsif $HTTP[\"url\"] =^ \"/u\" {\n }\r\nSsl.X += \"a\\\"b\" \n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "ssl.x = \"a\\\"b\"\n$SERVER[\"socket\"] == \":2\" {  }\n  b := \"#\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', '(\\'s\\', \\'a\"b\\')'), ('var.b', \"('s', '#')\")]"
+   ]
+  },
+  {
+   "conf": "  ssl.x = 2 # note\nSsl.X += ssl.x\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('i', 4)\")]"
+   ]
+  },
+  {
+   "conf": "var.a += (\n) + (a => c.d + c.d,\n(),\n\"k\" => \"z\" + \"y\") \ninclude \"{i1,i2}.conf\"\na += ( # c\na=>\"y\" + \"z\"+\"k\",\"m\" => \"p q\") # note\nb = \"k\" ",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  ssl.x := \"x\" \ninclude \"i2.conf\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', '(\\'a\\', [(None, \"(\\'s\\', \\'q\\')\")])'), ('ssl.x', \"('s', 'x')\")]"
+   ]
+  },
+  {
+   "conf": "$SERVER[\"socket\"] == \":2\" {\n\n}\n  var.a = 2 \n  ssl.x = 07 ",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('i', 7)\"), ('var.a', \"('i', 2)\")]"
+   ]
+  },
+  {
+   "conf": "b = \"\" # note\nb := 07 # note\n$HTTP[\"url\"] =^ \"/u\" { if $HTTP[\"host\"] != \"h\" { c.d = ( # c\na => ( ( # c\n\"K\"=>\"k\",\"k\"=>1,\"m\"=>\"#\"\n)), c.d+(\n\"m\" => \"\",\"m\" => \"#\"))\n  ssl.x=(a => c.d, \"n\" => \"p q\") }\nelif $HTTP[\"host\"] != \"h\" {\n  Ssl.X = Ssl.X \n  c.d=( \n)}\n$HTTP[\"url\"] =^ \"/u\" {   ssl.x = (1 => \"#\",\n\"n\" => \"p q\"\n) + \"k\" # note} else { x = )}}\nssl.x = \"#\"\nif $HTTP[\"url\"] =^ \"/u\" {\n$SERVER[\"socket\"] == \":1\" {  }\nelseif $SERVER[\"socket\"] == \":2\" { var.a=( (\n\"a\\\"b\"), \"K\" => \"k\"+ssl.x,) # note\n}}\n  var.a += \"a\\\"b\"",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "a = ( 1 => ( # c\n2, 2),\n\"n\" => (\n\"K\"=>\"#\",a=>c.d + \"\",,),)\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "a = \n  b := \"k\" # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  a += (\n\"k\" => \"\",) # note\na := \"y\"\nc.d := 1 \n  b=(\n,,) # note\nvar.a := (\"K\" => \"k\") # note",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('c.d', \"('i', 1)\"), ('var.a', '(\\'a\\', [(\\'K\\', \"(\\'s\\', \\'k\\')\")])'), ('var.b', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "  var.a=\"a\\\"b\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', '(\\'s\\', \\'a\"b\\')')]"
+   ]
+  },
+  {
+   "conf": "# x = (\nvar.a := ( # c\n,,)\n  c.d=ssl.x",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "c.d = \"x\"\n  Ssl.X = \"#\"\na := ( # c\n1,\n\"K\" => Ssl.X,\nSsl.X\n) + c.d # note\n  a = var.a+(\"n\" => \"y\",\n\"m\" => \"a\\\"b\") \n$HTTP[\"url\"] =^ \"/u\" { c.d := ( # c\n1=>( # c\n1=>\"z\",\na => \"p q\",,) + \"p q\",\"x\",\"m\"=>( ),,) \n} elseif $SERVER[\"socket\"] == \":2\" {\nvar.a = a # note } elsif $HTTP[\"host\"] != \"h\" { }",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  c.d = \"\"\r\nglobal {   c.d := ( ( # c\n07\n),\"n\"=>())\n  a := (1 => 2) \n}\r\na = ( # c\n(\n\"m\" => \"p q\", 1=>(\n\"n\"=>1,), a => b,,),\n\"K\"=>\"x\",\n\"n\" => \"p q\"\n)",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  c.d = (\n\"k\" => Ssl.X\n) \r\nc.d += (\n\"k\" => var.a, a=>( # c\n\"k\" => \"k\",\n\"K\"=>\"a\\\"b\"), ( 1=>b, (\n\"K\" => 1,), \"k\",,),,)\r\nssl.x := 1\r\nc.d := \"y\"+Ssl.X\r\nif $HTTP[\"host\"] != \"h\" {\n}\nelseif $HTTP[\"host\"] != \"h\" { c.d = a + \"p q\"\nglobal { a = ( 1 => \"#\", \"K\" => \"#\", \"K\" => \"p q\",,)} }\nelsif $HTTP[\"url\"] =^ \"/u\" {  }\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "Ssl.X = \"a\\\"b\"\r\nvar.a = 2 \r\n  a = \"y\"+\"\" \n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "$HTTP[\"url\"] =^ \"/u\" {\n  var.a = \"p q\"\ninclude \"{i1,i2}.conf\"\n}\n  var.a=ssl.x\n  Ssl.X = 2 \nc.d = c.d \nglobal { c.d = \"\"\n  Ssl.X = (( # c\n,,))}\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  ssl.x := ssl.x\nSsl.X = \"#\" \nc.d := ( # c\n\"p q\"\n) \nc.d=( a=>var.a, \"m\" => Ssl.X, \"m\" => \"x\",,) # note\n  b += \"#\" + (a => (\"m\"=>b, \"k\", \"n\" => \"z\",))\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "global { global { ssl.x := \"k\"+\"k\" + 2 # note\n}   a := \"#\"}\n$HTTP[\"host\"] != \"h\" {\nssl.x := ( \"m\" => 1)\n  var.a=( # c\n\n) # note}\nelse $SERVER[\"socket\"] == \":2\" {\n  ssl.x += ( # c\na => (\n),\"k\"=>b)   var.a = c.d } else { var.a=1  $HTTP[\"host\"] != \"h\" {\n}\n\nelsif $HTTP[\"url\"] =^ \"/u\" {\n\n}\n\nelif $HTTP[\"host\"] != \"h\" {\n\n}\n}\nssl.x := \"\"\ninclude \"{i1,i2}.conf\"\n  ssl.x=( a => \"\",\n\"n\"=>( # c\n\"y\", b,),\n\"n\"=>c.d\n) + \"p q\" # note\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "b=( # c\n1 => \"a\\\"b\", a, 1=>(\n(\"K\" => \"z\",),\n\"K\" => \"p q\" + \"\",\n1 => 07+\"z\",),,)\n  c.d += (\"K\"=>1,1=>07 + 07\n) \n$HTTP[\"host\"] != \"h\" {   var.a = \"k\" # note\n}\nif $HTTP[\"host\"] != \"h\" {  }",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  var.a := b # note\r\n  c.d := (Ssl.X,,)+ssl.x\r\n  var.a = \"p q\" \r\na = \"y\"\r\nvar.a += \"k\"\r\nc.d = ssl.x \n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "b = 2\nglobal {  }\nSsl.X := a\n$SERVER[\"socket\"] == \":2\" {  } else {   ssl.x := \"x\" Ssl.X=\"a\\\"b\"\n}\n$HTTP[\"url\"] =^ \"/u\" {   a = \"#\" # note\n# x = (\n} else $HTTP[\"url\"] =^ \"/u\" { $HTTP[\"url\"] =^ \"/u\" {\n  b = ( # c\n\"n\"=>var.a,,) # note }}\n\nelse $HTTP[\"host\"] != \"h\" { global { b = ssl.x + \"p q\"\n}\n  c.d := \"a\\\"b\"\n}\n  c.d = ( \"K\"=>( \"k\"=>( # c\n\"K\" => \"y\",),\n\"n\"=>\"z\" + \"y\"),\na=>var.a) \n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "b += \"x\" # note",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.b', \"('s', 'x')\")]"
+   ]
+  },
+  {
+   "conf": "ssl.x=07 # note\r\nif $HTTP[\"url\"] =^ \"/u\" {   var.a += c.d }\n\nelsif $HTTP[\"url\"] =^ \"/u\" { \n}\r\na=(\"m\" => 07,\"y\",\"K\" => \"x\",,) # note\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "global {\ninclude \"i2.conf\"\n}\nc.d := \"x\"\nglobal {\n\n}\nvar.a=\"k\"\nc.d += (\na=>\"x\",\"#\",1=>(\n\"K\" => \"#\") + ssl.x)\nglobal {\n  c.d=\"#\"}",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  b = 2+2",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.b', \"('i', 4)\")]"
+   ]
+  },
+  {
+   "conf": "ssl.x = ( # c\n1 => (\n2,\"k\" => (,,),var.a+\"z\",,),,) \nSsl.X = \"y\"+Ssl.X + a\ninclude \"i*.conf\"\n  a = \"#\"\nvar.a = a\n  a := ( 1=>07, a => ( # c\n\"K\"=>2,\"m\" => c.d,), ( \"m\" => \"\",),) # note\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "ssl.x = var.a\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  c.d += ( \"m\"=>\"k\" + b,\n\"m\" => \"a\\\"b\")\nc.d = ( ,) # note\n\n} \n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "$HTTP[\"url\"] =^ \"/u\" {  } elsif $HTTP[\"host\"] != \"h\" {   c.d := 07\n} else { }\r\nif $HTTP[\"url\"] =^ \"/u\" {\n}\r\n  a=b \r\n  ssl.x = ssl.x \r\nglobal {\n  ssl.x = \"y\"}\r\nif $HTTP[\"host\"] != \"h\" {\ninclude \"i1.conf\"\n  c.d = ( # c\n\"m\"=>Ssl.X, \"K\" => (\n), \"m\" => ( # c\n\"k\" => (,,),\na=>(),\na=>b))\n}\n\nelse if $HTTP[\"url\"] =^ \"/u\" {   c.d += ( # c\n\"K\" => a) }\n\nelse if $HTTP[\"host\"] != \"h\" { } else { global {\nvar.a=2}\nglobal {\n#\n  ssl.x := 2 }}\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "b = (\n1) # note\n  var.a = ( ,,) \nif $HTTP[\"url\"] =^ \"/u\" { Ssl.X = b    var.a += (\"m\"=>\"x\"+(\"z\", \"k\"=>\"p q\",), \"K\"=>ssl.x)}\n\nelsif $SERVER[\"socket\"] == \":2\" { }\nelsif $SERVER[\"socket\"] == \":1\" { } else { var.a := (a => (\n\"K\" => 2, \"n\" => var.a, \"n\"=>\"p q\"), \"k\"=>(\n\n)) # note}\nc.d += (1 => \"p q\") \n  Ssl.X = ()\nif $SERVER[\"socket\"] == \":2\" { \n} else { c.d += (\"n\"=>\"\", \"p q\",)    a += (\"#\",\"n\" => ssl.x,,)}",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "Ssl.X = ( \"n\" => \"\" + ssl.x)\n  Ssl.X := 2 \n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "Ssl.X += ( # c\n\"k\" => \"#\",\n2)",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', '(\\'a\\', [(\\'k\\', \"(\\'s\\', \\'#\\')\"), (None, \"(\\'i\\', 2)\")])')]"
+   ]
+  },
+  {
+   "conf": "  var.a = Ssl.X ",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "ssl.x := var.a+c.d + \"z\" + \"z\"\r\n#\r\n  var.a=Ssl.X\r\n  var.a = \"y\"\r\n  Ssl.X=\"k\"",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "$SERVER[\"socket\"] == \":1\" { if $HTTP[\"host\"] != \"h\" { } }\nelse if $HTTP[\"url\"] =^ \"/u\" {\n}\nif $HTTP[\"host\"] != \"h\" {   var.a += \"\" # note c.d = ( ,,) # note}\n\nelif $HTTP[\"host\"] != \"h\" {\nc.d = ( \"k\" => (\n)\n) \n  var.a := () } elif $HTTP[\"host\"] != \"h\" { var.a := \"y\"\ninclude \"no*.conf\" }\n  b += ( a=>(c.d,),\n\"K\"=>(\na=>1, \"m\" => ( \"p q\"),),,) # note\nvar.a += (\n1=>\"x\", \"k\"=>1, ( # c\na, \"k\"=>\"z\"),,) + Ssl.X # note\nif $HTTP[\"host\"] != \"h\" {   ssl.x=\"x\"\n  ssl.x=()\n}\nelsif $SERVER[\"socket\"] == \":1\" { a = @   b = ( # c\na=>(\n\"m\" => \"a\\\"b\"+\"a\\\"b\",\"n\"=>(\n)),\na=>\"\",\n\"#\") }\nif $HTTP[\"url\"] =^ \"/u\" { } else $HTTP[\"host\"] != \"h\" {  }\nelse if $HTTP[\"url\"] =^ \"/u\" {\nSsl.X := 2 \n  var.a = \"z\" + \"z\"+1 + \"#\" \n} else { #\nif $SERVER[\"socket\"] == \":1\" {   c.d = \"x\"\na = \"k\"\n}\nelse if $HTTP[\"url\"] =^ \"/u\" {\n} }\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "$SERVER[\"socket\"] == \":1\" {\nvar.a = 2\n  c.d += b }\nelse $HTTP[\"url\"] =^ \"/u\" {\n }\r\nSsl.X=b + \"z\"+\"#\" + var.a # note\r\nif $HTTP[\"url\"] =^ \"/u\" { \n} elseif $HTTP[\"host\"] != \"h\" {\n\n}\r\n$SERVER[\"socket\"] == \":1\" { \n} else {\nssl.x = 07\n$HTTP[\"host\"] != \"h\" {\n= 2 }\n}\r\nvar.a = ( # c\n1 => a\n) \r\na=(\nc.d,\n( \"n\"=>( # c\n\"K\"=>\"z\", \"m\"=>\"z\", \"K\"=>\"\"\n),\n\"n\"=>\"a\\\"b\",\n\"n\" => \"a\\\"b\"),,) ",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "$SERVER[\"socket\"] == \":2\" {\n}\nelseif $HTTP[\"url\"] =^ \"/u\" {\n }\r\nb=( # c\n,,)+\"k\" # note\r\n  a = ssl.x + 2+\"\"+\"a\\\"b\"\r\n  a=\"k\"\r\n$HTTP[\"url\"] =^ \"/u\" {\n\n$HTTP[\"url\"] =^ \"/u\" {   var.a = ( (\n\n), 1 => \"x\",,)\n} else if $HTTP[\"host\"] != \"h\" {   ssl.x := ( ,) # note}\n\nelseif $HTTP[\"url\"] =^ \"/u\" {\n}} else { b := a}\r\n  ssl.x += \"k\"\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  b = 2 # note\na += (\n1=>( 1 => b, \"K\"=>( # c\n),),)\n$HTTP[\"host\"] != \"h\" { }\na = \"p q\" \n  Ssl.X += \"#\"\n$SERVER[\"socket\"] == \":2\" {\n\n}",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  c.d=2\r\nif $HTTP[\"url\"] =^ \"/u\" { if $HTTP[\"host\"] != \"h\" { } elseif $HTTP[\"host\"] != \"h\" { a += ( \"k\"=>\"#\",c.d,1 => \"x\"+\"z\"\n)+b}\nelif $HTTP[\"url\"] =^ \"/u\" { }}\n\nelsif $HTTP[\"url\"] =^ \"/u\" {\na += \"p q\"\n  b = Ssl.X\n}\r\n# x = (\r\na += ( Ssl.X,) \r\n  var.a=(\n\"m\" => \"p q\",)+2+\"y\"+( a=>\"z\",\"K\" => \"z\",\"k\"=>\"z\",)",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "a = (\n\"K\"=>\"\",\n\"K\" => 2,\n\"K\" => (),) # note\nb = ( # c\na=>\"y\",\"k\"=>Ssl.X,1=>( # c\n,)\n) # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  Ssl.X += a\r\n  var.a += ssl.x # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  c.d=\"#\"\r\ninclude \"no*.conf\"\r\n  b := \"x\" # note\r\n  c.d = 2\r\nssl.x=1 # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  a += ssl.x # note\n#\nif $SERVER[\"socket\"] == \":2\" {  }\nelif $HTTP[\"host\"] != \"h\" {   c.d += \"a\\\"b\" # note\n} else {\nb += () \n  b = \"p q\"\n}\n  ssl.x = \"k\" # note\nb := (\n) # note\nb = 1\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  b += \"k\" \nc.d=(,)\n  Ssl.X += ssl.x \n  a += Ssl.X\nb=(var.a,1 => \"p q\",,)",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  Ssl.X += ( \"n\"=>a, \"a\\\"b\" + b, \"m\"=>(\n)) # note\n$SERVER[\"socket\"] == \":1\" {  }\nelse if $HTTP[\"host\"] != \"h\" {\nssl.x = \"k\"\nif $SERVER[\"socket\"] == \":2\" { a := (\"m\"=>( # c\n,,))  }\nelse $HTTP[\"url\"] =^ \"/u\" {  } elsif $HTTP[\"url\"] =^ \"/u\" { }\n} else $HTTP[\"url\"] =^ \"/u\" {\n} else {   Ssl.X = ssl.x + var.a + \"p q\" \n$HTTP[\"url\"] =^ \"/u\" {\nb=\"\" # note\n  var.a=\"k\" + ( # c\n) \n} }\ninclude \"i1.conf\"\nif $SERVER[\"socket\"] == \":1\" {   var.a = \"x\" var.a = ( # c\n,,)\n} else if $HTTP[\"url\"] =^ \"/u\" { Ssl.X := var.a $HTTP[\"url\"] =^ \"/u\" { \n}\n}\nSsl.X := \"y\" \n  Ssl.X = 07",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  Ssl.X=\"#\"\ninclude \"no*.conf\"\n  b=(\"k\"=>\"y\"\n) # note\nif $SERVER[\"socket\"] == \":1\" { a += 07 # note\n}\n  a=\"y\"\n  a := \"p q\" \n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('ssl.x', \"('s', '#')\"), ('var.a', \"('s', 'p q')\"), ('var.b', '(\\'a\\', [(\\'k\\', \"(\\'s\\', \\'y\\')\")])')]",
+    "[('var.a', \"('i', 7)\")]"
+   ]
+  },
+  {
+   "conf": "include \"no*.conf\"\nssl.x := ( a=>(\n( # c\n1,\n\"m\" => \"x\",\n\"z\",)\n),\n\"n\"=>\"p q\",\n\"k\"=>ssl.x + var.a,,)\n  c.d = \"x\" ",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "Ssl.X = \"k\" # note\nif $HTTP[\"url\"] =^ \"/u\" {\nssl.x = b # note\nssl.x=( \"m\" => \"#\", a => ( # c\na => (,,),)) \n}\n\nelsif $HTTP[\"host\"] != \"h\" {   ssl.x += \"x\" if $SERVER[\"socket\"] == \":2\" {\na += 1\n} else { \n}}\n\nelsif $HTTP[\"url\"] =^ \"/u\" {\n\n} else {\nif $HTTP[\"host\"] != \"h\" {\n } else { ssl.x := \"k\"\nSsl.X := c.d }\n}\nif $HTTP[\"url\"] =^ \"/u\" { }\nelse $HTTP[\"host\"] != \"h\" { b=ssl.x # note } elseif $SERVER[\"socket\"] == \":2\" { \n}",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "ssl.x=(\"m\" => ( ( # c\n,,),\n( a,a=>\"z\",\"n\"=>\"z\"),\n\"m\"=>\"\",,),\"m\"=>var.a,\"m\"=>var.a+( \"n\"=>2,\"z\"\n)\n) # note\n  Ssl.X=ssl.x\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  c.d = \"\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', '')\")]"
+   ]
+  },
+  {
+   "conf": "b += 2\nif $SERVER[\"socket\"] == \":2\" { if $HTTP[\"url\"] =^ \"/u\" {\na += \"\"\na b = 1 }\nelseif $SERVER[\"socket\"] == \":1\" {\n  Ssl.X := \"p q\" a : 1}\n\nelseif $HTTP[\"host\"] != \"h\" { \n}\n  ssl.x=Ssl.X\n}\n  a = \"a\\\"b\" # note\ninclude \"i1.conf\"\nif $HTTP[\"host\"] != \"h\" { }\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  a := ( \"m\"=>\"x\", 1,)",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', '(\\'a\\', [(\\'m\\', \"(\\'s\\', \\'x\\')\"), (None, \"(\\'i\\', 1)\")])')]"
+   ]
+  },
+  {
+   "conf": "  var.a += \"#\" # note\n  ssl.x=\"x\" # note\nvar.a = var.a+a \na += (\"K\" => c.d) \n  c.d += \"x\" \n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "if $SERVER[\"socket\"] == \":2\" { a += \"p q\"  }\n  var.a := b \nssl.x += 1 \n  var.a := \"y\"\nglobal {\nvar.a = \"#\" \n$SERVER[\"socket\"] == \":2\" { c.d := (,,) # note\n}\nelse if $HTTP[\"host\"] != \"h\" {\n } }",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "# x = (\r\na = (\"n\"=>2 + \"a\\\"b\",\n\"K\"=>1 + b + 1,) # note\r\ninclude \"i1.conf\"\r\n  ssl.x = \"y\"\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "ssl.x=(\n\n) # note\nvar.a += Ssl.X+07 \nb = a\nglobal {   c.d := \"\" \nvar.a = a\n}\n  c.d = ( \"K\" => 07,,) \n$SERVER[\"socket\"] == \":1\" {\nssl.x = ( # c\n1=>\"x\",\n1=>2,\na => ( ),)\n}",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  c.d := (\"n\" => \"k\",) # note\r\nb = a + \"y\"\r\nglobal { var.a=var.a # note if $HTTP[\"host\"] != \"h\" {\nssl.x := \"k\"  }\n}\r\nc.d=( a=>\"#\"+\"z\"+07,\n( 1=>\"k\",a => 2,\"K\"=>\"#\"\n),\n\"\" + \"z\"+1\n) \r\n  b = ( \"K\" => \"a\\\"b\") \r\nssl.x := Ssl.X # note\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "a = ssl.x\nssl.x = \"\" # note\ninclude \"i1.conf\"\n  var.a = ( )\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  b += c.d",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "c.d = \"k\" # note\n  b := 07 # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', 'k')\"), ('var.b', \"('i', 7)\")]"
+   ]
+  },
+  {
+   "conf": "  b = 1 # note\na += \"a\\\"b\" # note\nglobal {\nSsl.X = ( # c\n) # note }\n  ssl.x=(\n,)\nssl.x := 07",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "c.d += ssl.x \na=\"p q\" \nif $SERVER[\"socket\"] == \":1\" { Ssl.X := a}\n\nelseif $HTTP[\"host\"] != \"h\" {\n  c.d += Ssl.X }\n\nelif $HTTP[\"url\"] =^ \"/u\" {\n$HTTP[\"host\"] != \"h\" { \n}\nelsif $HTTP[\"host\"] != \"h\" {  }\n\nelif $SERVER[\"socket\"] == \":1\" {\nb=( 1 => ( ), \"K\" => b, (\n)) # note\n} } else { ssl.x = \"y\" }\n$SERVER[\"socket\"] == \":1\" {\n}\n\nelse if $HTTP[\"host\"] != \"h\" { } elsif $HTTP[\"url\"] =^ \"/u\" { global {\n }\nif $HTTP[\"host\"] != \"h\" {   a := (1 => 07, ( a => \"p q\",1\n), 1 => ( # c\n(\n))) # note }\nelse if $HTTP[\"host\"] != \"h\" { \n} } else {\n\n}\nSsl.X=ssl.x \n  c.d=\"\" # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  var.a += (\nssl.x,\n1 => \"k\",)",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "global { $HTTP[\"host\"] != \"h\" {\n} elif $SERVER[\"socket\"] == \":2\" {\n  Ssl.X = var.a # note }\nelsif $HTTP[\"url\"] =^ \"/u\" {\n\na = b}\nc.d = ( # c\n,) }\nb = \"p q\" + 2 + (\"m\"=>\"z\",a=>2,\"n\"=>Ssl.X)\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "ssl.x = c.d # note\n  var.a := 1\n  ssl.x=()\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "Ssl.X += \"#\"\n  c.d := \"a\\\"b\" \n  b = ssl.x\n$HTTP[\"url\"] =^ \"/u\" {\n }\n\nelif $SERVER[\"socket\"] == \":1\" {\n  c.d = (\n\"K\" => 2, (\n), a=>( \"\"+1, ( # c\n\"K\"=>\"y\", \"K\"=>\"z\", \"z\",,)),)\nSsl.X := ssl.x+2\n}\n  ssl.x := \"p q\"\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "a = 2+ssl.x\nc.d := ( ,,) \n  c.d=b # note\nSsl.X = \"k\"\n  c.d := \"a\\\"b\" \n  b := () # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "#\n",
+   "1.4.67": "read",
+   "1.4.85": []
+  },
+  {
+   "conf": "var.a += (\"\" + \"z\") + \"p q\" # note\n  c.d := \"a\\\"b\"\nssl.x = a\n#\n$HTTP[\"host\"] != \"h\" {\n  var.a += 2\n}\nSsl.X = (\n1=>\"p q\",\n\"k\",\n\"n\"=>c.d,,)+\"\"\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "ssl.x = (1,)\nvar.a := a \n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "if $SERVER[\"socket\"] == \":1\" {\nb=1 \nvar.a += ( \"k\" => (\"n\" => \"p q\", \"k\"=>\"\",,),\n\"y\")+(\"k\"=>\"k\", \"\" + \"z\", 1=>\"y\"\n) }\nelse if $SERVER[\"socket\"] == \":1\" {\n }\n\nelse if $HTTP[\"url\"] =^ \"/u\" {\nc.d = b \n  Ssl.X += Ssl.X\n} else {   var.a := (\"n\" => (a=>\"\",\n\"\",\n\"K\"=>c.d)\n) }\nb=( \"\"\n)\n  ssl.x=07 # note\n  c.d += 07 + \"\"\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  b = ssl.x\n  var.a=\"\" \n\n  b = ( a=>( # c\na => \"a\\\"b\",\n\"m\"=>( # c\n,,),,),\n07,\n1=>(\n1 => (a=>\"z\", ssl.x, 1 => 1)\n)\n) # note\nglobal {\n  a = \"\" # note ssl.x += 07\n}",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "a := \"x\"\r\nb=(\n\"m\" => 2,,) # note",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', 'x')\"), ('var.b', '(\\'a\\', [(\\'m\\', \"(\\'i\\', 2)\")])')]"
+   ]
+  },
+  {
+   "conf": "#\n$HTTP[\"host\"] != \"h\" {\n } else $HTTP[\"host\"] != \"h\" {\n} elsif $HTTP[\"url\"] =^ \"/u\" {   c.d := (\n\"k\" => c.d,)    ssl.x += (\n) }\na += (\n\"K\"=>( 2,\n\"x\",\n\"k\" => (\n\"k\" => \"z\"),,), a => 07+(\"n\" => \"z\",\n\"n\" => \"z\"), a=>\"a\\\"b\"\n) # note\nglobal { $SERVER[\"socket\"] == \":2\" { a := \"k\"  }\ninclude \"no*.conf\"\n}",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "b=\"k\"+( # c\n)\nif $HTTP[\"host\"] != \"h\" {\nif $HTTP[\"url\"] =^ \"/u\" {\n  a = (\n)\nSsl.X = b\n} else if $HTTP[\"url\"] =^ \"/u\" {\n\n}} else {\n  c.d=( \"k\",) # note if $SERVER[\"socket\"] == \":1\" {\nb += 2\n}\n}",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "# x = (\nb := (\"y\",) # note\nvar.a := a # note\n  c.d = (var.a,\n\"k\" => ( # c\n\"p q\"\n),\na => (\n)) \n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  b := ( # c\n\"m\"=>(\"K\" => \"z\" + Ssl.X,\n\"#\",\n1=>a,),\"m\" => \"k\"+\"k\",,)\r\nc.d = (\n\"K\" => \"p q\", \"k\") # note",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "var.a = (\n,) \n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('var.a', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "$HTTP[\"host\"] != \"h\" { } else { if $HTTP[\"url\"] =^ \"/u\" {\nssl.x := \"y\" }\n\nelif $SERVER[\"socket\"] == \":2\" {   ssl.x = \"x\" + var.a \n }\nssl.x += Ssl.X + c.d }\nvar.a := ( # c\n\"k\",\"m\" => \"\",2) # note\n  var.a=\"x\"+\"x\" # note\n  ssl.x = \"y\"",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "c.d += c.d\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "c.d=var.a # note\n$HTTP[\"host\"] != \"h\" {\n\n}\nelseif $HTTP[\"url\"] =^ \"/u\" { Ssl.X = \"\" # note\nglobal {   a := (\"n\" => \"y\",(\n,),1=>\"k\",,) # note}}\n  c.d += (\"K\"=>\"k\"+var.a)\n  var.a = \"p q\" # note\nvar.a=\"y\" ",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  ssl.x=ssl.x # note\nglobal {\n }\n$SERVER[\"socket\"] == \":1\" { \n}\n  a := \"y\" \n$HTTP[\"host\"] != \"h\" {\nif $HTTP[\"url\"] =^ \"/u\" { var.a = 1 \n#} else {   var.a = \"k\"\na = var.a \n}\n  b += \"k\" # note\n} else { b = \"p q\"\nglobal {\n  ssl.x = \"y\" a=2 }}\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "Ssl.X += ( \"n\"=>07,\na=>( # c\n\"a\\\"b\",\n\"K\"=>\"y\",\n\"k\" => 2+\"y\",),,) # note\n  c.d = var.a \n  a += ( a => 07,\na=>(\n\"z\"+\"z\",\n\"n\"=>07,))\nif $SERVER[\"socket\"] == \":1\" {\n  a += 1\nif $HTTP[\"host\"] != \"h\" {   var.a := \"\" a = ( # c\n1=>2,\n\"m\" => \"x\"\n)\n}\n\nelsif $HTTP[\"host\"] != \"h\" {\na=var.a\n}\n}\nelse if $SERVER[\"socket\"] == \":1\" { $SERVER[\"socket\"] == \":1\" {\n }\n\nelif $SERVER[\"socket\"] == \":1\" {\n }\n} else { Ssl.X += \"z\" + a+\"z\"+07+\"a\\\"b\" # note }\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "Ssl.X = \"p q\"\n#\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', 'p q')\")]"
+   ]
+  },
+  {
+   "conf": "  ssl.x = var.a # note\nc.d += \"k\"\ninclude \"{i1,i2}.conf\"\n  c.d := 2\nSsl.X = \"k\"",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "if $HTTP[\"host\"] != \"h\" {\nif $SERVER[\"socket\"] == \":1\" {\n#\n} elseif $SERVER[\"socket\"] == \":2\" {\n\n} else $HTTP[\"url\"] =^ \"/u\" {\n  Ssl.X = 1+( \"k\" => ( 1 => \"k\",a => \"z\",a => \"y\",),\n\"z\" + \"z\",\n\"n\" => \"x\") # note\n} else {\na : 1\nssl.x = \"#\" # note\n}\n}\n\nelsif $HTTP[\"url\"] =^ \"/u\" {\n}\nglobal {   b=( # c\n\"k\" => ( # c\n\"k\" => \"y\",a => Ssl.X,),\"n\"=>(\n\"m\"=>( ,,),),\"K\" => \"k\",) # note}\nSsl.X=07 + \"x\"\n  ssl.x=( # c\n1=>ssl.x,\n\"x\",,) ",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "$HTTP[\"url\"] =^ \"/u\" {\nc.d = var.a + \"p q\" + b  }\nssl.x=2 + ()\n",
+   "1.4.67": "refused",
+   "1.4.85": null
+  },
+  {
+   "conf": "  ssl.x += ( )\r\n\r\nb := ( # c\n,)\n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('ssl.x', \"('a', [])\"), ('var.b', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "  c.d += ( # c\n)\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "  Ssl.X = \"y\" ",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', 'y')\")]"
+   ]
+  },
+  {
+   "conf": "  Ssl.X := \"#\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', '#')\")]"
+   ]
+  },
+  {
+   "conf": "if $SERVER[\"socket\"] == \":1\" { }\n",
+   "1.4.67": "refused",
+   "1.4.85": []
+  },
+  {
+   "conf": "var.a = 1\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('i', 1)\")]"
+   ]
+  },
+  {
+   "conf": "var.a = \"x\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', 'x')\")]"
+   ]
+  },
+  {
+   "conf": "a += \"y\" # note\nvar.a := (\"m\"=>\"k\",\n\"n\"=>1,\n1=>\"#\") # note\ninclude \"i2.conf\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', '(\\'a\\', [(None, \"(\\'s\\', \\'q\\')\")])'), ('var.a', '(\\'a\\', [(\\'m\\', \"(\\'s\\', \\'k\\')\"), (\\'n\\', \"(\\'i\\', 1)\"), (\\'1\\', \"(\\'s\\', \\'#\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "c.d = (\n,,)\r\n  Ssl.X += ( # c\n\n) # note",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('c.d', \"('a', [])\"), ('ssl.x', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "ssl.x = \"k\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', 'k')\")]"
+   ]
+  },
+  {
+   "conf": "Ssl.X = (\"K\" => \"#\")\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', '(\\'a\\', [(\\'K\\', \"(\\'s\\', \\'#\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "  var.a=(\n) ",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "global {\n  ssl.x=( ,) }",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('ssl.x', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "ssl.x=(\"m\" => \"y\",,) # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', '(\\'a\\', [(\\'m\\', \"(\\'s\\', \\'y\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "var.a = (1 => 1,)\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', '(\\'a\\', [(\\'1\\', \"(\\'i\\', 1)\")])')]"
+   ]
+  },
+  {
+   "conf": "include \"no*.conf\"\n  b = (,)",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('var.b', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "  c.d=\"y\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', 'y')\")]"
+   ]
+  },
+  {
+   "conf": "ssl.x=\"a\\\"b\" \n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', '(\\'s\\', \\'a\"b\\')')]"
+   ]
+  },
+  {
+   "conf": "a=2 + \"y\"\nssl.x := \"\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', '')\"), ('var.a', \"('s', '2y')\")]"
+   ]
+  },
+  {
+   "conf": "  c.d += 1\n  ssl.x=(\n\"a\\\"b\",\"m\" => \"#\")\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('i', 1)\"), ('ssl.x', '(\\'a\\', [(None, \\'(\\\\\\'s\\\\\\', \\\\\\'a\"b\\\\\\')\\'), (None, \"(\\'s\\', \\'#\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "$HTTP[\"host\"] != \"h\" {\n\n}",
+   "1.4.67": "read",
+   "1.4.85": []
+  },
+  {
+   "conf": "b += (\n\"k\" => ( ),\"m\"=>\"x\") ",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.b', '(\\'a\\', [(\\'k\\', \"(\\'a\\', [])\"), (\\'m\\', \"(\\'s\\', \\'x\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "var.a = ( # c\n\n)\n  b=(\n1=>\"x\",) # note\n#\nif $SERVER[\"socket\"] == \":1\" {  }\n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('var.a', \"('a', [])\"), ('var.b', '(\\'a\\', [(\\'1\\', \"(\\'s\\', \\'x\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "  Ssl.X = \"x\" + 2",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', 'x2')\")]"
+   ]
+  },
+  {
+   "conf": "#\nb += ( # c\n,)\n  c.d = (\"m\"=>\"#\"\n)\nssl.x += ( # c\n) # note\n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('c.d', '(\\'a\\', [(\\'m\\', \"(\\'s\\', \\'#\\')\")])'), ('ssl.x', \"('a', [])\"), ('var.b', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "  Ssl.X=\"y\"\nvar.a := 07 ",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', 'y')\"), ('var.a', \"('i', 7)\")]"
+   ]
+  },
+  {
+   "conf": "if $HTTP[\"url\"] =^ \"/u\" {\nif $HTTP[\"url\"] =^ \"/u\" {\na := (\n\"m\"=>( # c\n\"k\" => \"\"\n))\n}\n\nelsif $HTTP[\"host\"] != \"h\" {\ninclude \"no*.conf\" include \"i*.conf\"}\n}\n\nelif $SERVER[\"socket\"] == \":2\" { include \"i1.conf\"} else { \n}\nc.d := \"k\"\n  a = ( # c\n) ",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('c.d', \"('s', 'k')\"), ('var.a', \"('a', [])\")]",
+    "[('c.d', '(\\'a\\', [(None, \"(\\'s\\', \\'q\\')\")])'), ('var.a', \"('s', 'one')\"), ('var.b', '(\\'a\\', [(\\'k\\', \"(\\'s\\', \\'i\\')\")])')]",
+    "[('var.a', \"('s', 'one')\"), ('var.b', '(\\'a\\', [(\\'k\\', \"(\\'s\\', \\'i\\')\")])')]",
+    "[('var.a', '(\\'a\\', [(\\'m\\', \\'(\\\\\\'a\\\\\\', [(\\\\\\'k\\\\\\', \"(\\\\\\'s\\\\\\', \\\\\\'\\\\\\')\")])\\')])')]"
+   ]
+  },
+  {
+   "conf": "#\n",
+   "1.4.67": "read",
+   "1.4.85": []
+  },
+  {
+   "conf": "  var.a += \"x\" ",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', 'x')\")]"
+   ]
+  },
+  {
+   "conf": "a += ( # c\n,,)\r\n  Ssl.X = ()",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('ssl.x', \"('a', [])\"), ('var.a', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "include \"i2.conf\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', '(\\'a\\', [(None, \"(\\'s\\', \\'q\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "ssl.x += \"p q\" # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', 'p q')\")]"
+   ]
+  },
+  {
+   "conf": "  c.d = \"p q\" + \"k\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', 'p qk')\")]"
+   ]
+  },
+  {
+   "conf": "c.d += \"p q\" # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', 'p q')\")]"
+   ]
+  },
+  {
+   "conf": "b = (\n)\nif $HTTP[\"url\"] =^ \"/u\" {\n}\n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('var.b', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "ssl.x = 1\r\n  var.a += Ssl.X \r\n  Ssl.X := \"y\"\r\nb=() # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', 'y')\"), ('var.a', \"('i', 1)\"), ('var.b', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "#\ninclude \"{i1,i2}.conf\"\n  Ssl.X = ( \"m\" => \"\"\n)\ninclude \"i2.conf\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', '(\\'a\\', [(None, \"(\\'s\\', \\'q\\')\")])'), ('ssl.x', '(\\'a\\', [(\\'m\\', \"(\\'s\\', \\'\\')\")])'), ('var.a', \"('s', 'one')\"), ('var.b', '(\\'a\\', [(\\'k\\', \"(\\'s\\', \\'i\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "a += \"a\\\"b\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', '(\\'s\\', \\'a\"b\\')')]"
+   ]
+  },
+  {
+   "conf": "  c.d = \"k\" # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', 'k')\")]"
+   ]
+  },
+  {
+   "conf": "$SERVER[\"socket\"] == \":2\" {\nglobal { Ssl.X=\"p q\" \n} }\nif $HTTP[\"url\"] =^ \"/u\" {   Ssl.X = 2 # note\n}\ninclude \"i1.conf\"\nvar.a += \"p q\"\nvar.a := \"p q\"\n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('ssl.x', \"('i', 2)\")]",
+    "[('ssl.x', \"('s', 'p q')\"), ('var.a', \"('s', 'p q')\"), ('var.b', '(\\'a\\', [(\\'k\\', \"(\\'s\\', \\'i\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "include \"i*.conf\"\n  Ssl.X=c.d\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', '(\\'a\\', [(None, \"(\\'s\\', \\'q\\')\")])'), ('ssl.x', '(\\'a\\', [(None, \"(\\'s\\', \\'q\\')\")])'), ('var.a', \"('s', 'one')\"), ('var.b', '(\\'a\\', [(\\'k\\', \"(\\'s\\', \\'i\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "Ssl.X = (\n\"n\" => (\"k\"=>1, ( # c\n,,)),) \n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('ssl.x', '(\\'a\\', [(\\'n\\', \\'(\\\\\\'a\\\\\\', [(\\\\\\'k\\\\\\', \"(\\\\\\'i\\\\\\', 1)\"), (None, \"(\\\\\\'a\\\\\\', [])\")])\\')])')]"
+   ]
+  },
+  {
+   "conf": "$SERVER[\"socket\"] == \":1\" { if $HTTP[\"host\"] != \"h\" {\ninclude \"i2.conf\"}}\nc.d := (\n\"#\")\n  ssl.x=\"\"\n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('c.d', '(\\'a\\', [(None, \"(\\'s\\', \\'#\\')\")])'), ('ssl.x', \"('s', '')\")]",
+    "[('c.d', '(\\'a\\', [(None, \"(\\'s\\', \\'q\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "Ssl.X += \"x\" \ninclude \"i*.conf\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', '(\\'a\\', [(None, \"(\\'s\\', \\'q\\')\")])'), ('ssl.x', \"('s', 'x')\"), ('var.a', \"('s', 'one')\"), ('var.b', '(\\'a\\', [(\\'k\\', \"(\\'s\\', \\'i\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "  var.a := \"p q\" # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', 'p q')\")]"
+   ]
+  },
+  {
+   "conf": "a += 07\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('i', 7)\")]"
+   ]
+  },
+  {
+   "conf": "include \"i1.conf\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', 'one')\"), ('var.b', '(\\'a\\', [(\\'k\\', \"(\\'s\\', \\'i\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "c.d += 07",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('i', 7)\")]"
+   ]
+  },
+  {
+   "conf": "  var.a = \"y\" # note\nvar.a += \"#\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', 'y#')\")]"
+   ]
+  },
+  {
+   "conf": "  var.a := (\n) # note",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "# x = (\nglobal { }\n",
+   "1.4.67": "read",
+   "1.4.85": []
+  },
+  {
+   "conf": "  c.d += 1 # note",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('i', 1)\")]"
+   ]
+  },
+  {
+   "conf": "$HTTP[\"host\"] != \"h\" {\n} else {\n}",
+   "1.4.67": "read",
+   "1.4.85": []
+  },
+  {
+   "conf": "var.a := 1",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('i', 1)\")]"
+   ]
+  },
+  {
+   "conf": "} \r\nSsl.X=\"\"\r\n  b := 2",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('ssl.x', \"('s', '')\"), ('var.b', \"('i', 2)\")]"
+   ]
+  },
+  {
+   "conf": "  a := (\n(),)\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', '(\\'a\\', [(None, \"(\\'a\\', [])\")])')]"
+   ]
+  },
+  {
+   "conf": "  a += ( # c\n\"m\"=>( # c\n,,),\n\"K\" => (,,),\n\"n\" => ( # c\n\n),,)\nc.d=\"p q\" # note",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('c.d', \"('s', 'p q')\"), ('var.a', '(\\'a\\', [(\\'m\\', \"(\\'a\\', [])\"), (\\'K\\', \"(\\'a\\', [])\"), (\\'n\\', \"(\\'a\\', [])\")])')]"
+   ]
+  },
+  {
+   "conf": "  Ssl.X += \"#\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', '#')\")]"
+   ]
+  },
+  {
+   "conf": "include \"no*.conf\"\n",
+   "1.4.67": "read",
+   "1.4.85": []
+  },
+  {
+   "conf": "include \"no*.conf\"\n",
+   "1.4.67": "read",
+   "1.4.85": []
+  },
+  {
+   "conf": "$HTTP[\"url\"] =^ \"/u\" { }\nssl.x = (\n,)\n  c.d = \"x\"\nvar.a += \"a\\\"b\" # note",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('c.d', \"('s', 'x')\"), ('ssl.x', \"('a', [])\"), ('var.a', '(\\'s\\', \\'a\"b\\')')]"
+   ]
+  },
+  {
+   "conf": "var.a = \"k\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', 'k')\")]"
+   ]
+  },
+  {
+   "conf": "include \"i1.conf\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', 'one')\"), ('var.b', '(\\'a\\', [(\\'k\\', \"(\\'s\\', \\'i\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "  var.a = ( ) # note\ninclude \"i2.conf\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', '(\\'a\\', [(None, \"(\\'s\\', \\'q\\')\")])'), ('var.a', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "#\r\nssl.x += \"a\\\"b\" # note",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', '(\\'s\\', \\'a\"b\\')')]"
+   ]
+  },
+  {
+   "conf": "var.a := (\n\"K\"=>(\n),,) \na := ( 1 => \"a\\\"b\", (,),)\n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('var.a', '(\\'a\\', [(\\'1\\', \\'(\\\\\\'s\\\\\\', \\\\\\'a\"b\\\\\\')\\'), (None, \"(\\'a\\', [])\")])')]"
+   ]
+  },
+  {
+   "conf": "  a=\"a\\\"b\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', '(\\'s\\', \\'a\"b\\')')]"
+   ]
+  },
+  {
+   "conf": "c.d := \"#\" # note\nif $SERVER[\"socket\"] == \":1\" {\n  ssl.x = \"p q\"} else {\nc.d += c.d}\n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('c.d', \"('s', '##')\")]",
+    "[('c.d', \"('s', '#')\")]",
+    "[('ssl.x', \"('s', 'p q')\")]"
+   ]
+  },
+  {
+   "conf": "ssl.x = \"k\" # note\r\nvar.a=07 \n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', 'k')\"), ('var.a', \"('i', 7)\")]"
+   ]
+  },
+  {
+   "conf": "global {\n}\r\n  ssl.x = 2 \n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('i', 2)\")]"
+   ]
+  },
+  {
+   "conf": "$HTTP[\"host\"] != \"h\" {\n }\n\nelif $HTTP[\"url\"] =^ \"/u\" {\n}",
+   "1.4.67": "refused",
+   "1.4.85": []
+  },
+  {
+   "conf": "  c.d=\"y\" ",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', 'y')\")]"
+   ]
+  },
+  {
+   "conf": "  b += \"\"",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.b', \"('s', '')\")]"
+   ]
+  },
+  {
+   "conf": "if $HTTP[\"url\"] =^ \"/u\" {\n } else { \n}",
+   "1.4.67": "refused",
+   "1.4.85": []
+  },
+  {
+   "conf": "if $HTTP[\"host\"] != \"h\" {\n\n}\nelseif $HTTP[\"url\"] =^ \"/u\" {\nif $HTTP[\"url\"] =^ \"/u\" { c.d := \"k\" }\nc.d += \"#\"} else {\n}\n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('c.d', \"('s', '#')\")]",
+    "[('c.d', \"('s', 'k')\")]"
+   ]
+  },
+  {
+   "conf": "\nglobal { \n}\nssl.x = () # note\n$HTTP[\"url\"] =^ \"/u\" { \n}\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "b := \"y\" # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.b', \"('s', 'y')\")]"
+   ]
+  },
+  {
+   "conf": "$HTTP[\"url\"] =^ \"/u\" { \n}",
+   "1.4.67": "read",
+   "1.4.85": []
+  },
+  {
+   "conf": "if $SERVER[\"socket\"] == \":2\" {\n\n}\nc.d := \"a\\\"b\" \n  a = \"y\"",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('c.d', '(\\'s\\', \\'a\"b\\')'), ('var.a', \"('s', 'y')\")]"
+   ]
+  },
+  {
+   "conf": "  b := \"x\" \n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.b', \"('s', 'x')\")]"
+   ]
+  },
+  {
+   "conf": "# x = (\nif $HTTP[\"host\"] != \"h\" { Ssl.X := \"k\"    Ssl.X += 1 }\n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('ssl.x', \"('s', 'k1')\")]"
+   ]
+  },
+  {
+   "conf": "  c.d = \"p q\"\n  Ssl.X := \"y\"\n  var.a += \"k\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', 'p q')\"), ('ssl.x', \"('s', 'y')\"), ('var.a', \"('s', 'k')\")]"
+   ]
+  },
+  {
+   "conf": "\n  b += 07\na=2+\"\"+2 # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', '22')\"), ('var.b', \"('i', 7)\")]"
+   ]
+  },
+  {
+   "conf": "  var.a=2 \n  c.d += \"y\" # note",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', 'y')\"), ('var.a', \"('i', 2)\")]"
+   ]
+  },
+  {
+   "conf": "  var.a += \"k\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', 'k')\")]"
+   ]
+  },
+  {
+   "conf": "  Ssl.X=\"k\" # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', 'k')\")]"
+   ]
+  },
+  {
+   "conf": "c.d = ((\n))\nb += 07",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', '(\\'a\\', [(None, \"(\\'a\\', [])\")])'), ('var.b', \"('i', 7)\")]"
+   ]
+  },
+  {
+   "conf": "  var.a = \"x\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', 'x')\")]"
+   ]
+  },
+  {
+   "conf": "  a := \"#\" ",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', '#')\")]"
+   ]
+  },
+  {
+   "conf": "a += (\"m\" => \"y\") \nSsl.X += 1 \n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('i', 1)\"), ('var.a', '(\\'a\\', [(\\'m\\', \"(\\'s\\', \\'y\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "  c.d = ( )\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "b = \"p q\"\r\nSsl.X := 1\r\n$HTTP[\"host\"] != \"h\" {\n$HTTP[\"url\"] =^ \"/u\" {   a = \"p q\"} } elseif $SERVER[\"socket\"] == \":1\" {  }\n\nelse if $HTTP[\"url\"] =^ \"/u\" {\nc.d := \"#\" \n}\n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('c.d', \"('s', '#')\")]",
+    "[('ssl.x', \"('i', 1)\"), ('var.b', \"('s', 'p q')\")]",
+    "[('var.a', \"('s', 'p q')\")]"
+   ]
+  },
+  {
+   "conf": "c.d = \"k\" ",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', 'k')\")]"
+   ]
+  },
+  {
+   "conf": "global {   ssl.x = \"a\\\"b\"\nvar.a = 07}\nglobal { include \"i*.conf\"}\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', '(\\'a\\', [(None, \"(\\'s\\', \\'q\\')\")])'), ('ssl.x', '(\\'s\\', \\'a\"b\\')'), ('var.a', \"('s', 'one')\"), ('var.b', '(\\'a\\', [(\\'k\\', \"(\\'s\\', \\'i\\')\")])')]"
+   ]
+  },
+  {
+   "conf": "  a := \"a\\\"b\" ",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', '(\\'s\\', \\'a\"b\\')')]"
+   ]
+  },
+  {
+   "conf": "  b := \"\" # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.b', \"('s', '')\")]"
+   ]
+  },
+  {
+   "conf": "  var.a := (\n) # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "  Ssl.X := \"a\\\"b\" \nSsl.X += 07 \n  ssl.x := \"#\" # note\nc.d = ( ) # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('a', [])\"), ('ssl.x', \"('s', '#')\")]"
+   ]
+  },
+  {
+   "conf": "  c.d += \"k\" ",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', 'k')\")]"
+   ]
+  },
+  {
+   "conf": "Ssl.X=\"#\"\nglobal {  }\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', '#')\")]"
+   ]
+  },
+  {
+   "conf": "Ssl.X := \"a\\\"b\"+\"x\" # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', '(\\'s\\', \\'a\"bx\\')')]"
+   ]
+  },
+  {
+   "conf": "include \"no*.conf\"\nSsl.X=\"#\"\n$HTTP[\"host\"] != \"h\" { b = \"\"}\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', '#')\")]",
+    "[('var.b', \"('s', '')\")]"
+   ]
+  },
+  {
+   "conf": "  b=( ,)\n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('var.b', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "  a = \"#\"\n  b=()\n$HTTP[\"host\"] != \"h\" {   Ssl.X := \"p q\"\nvar.a = \"a\\\"b\" } else {\n\n}\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('ssl.x', \"('s', 'p q')\"), ('var.a', '(\\'s\\', \\'a\"b\\')')]",
+    "[('var.a', \"('s', '#')\"), ('var.b', \"('a', [])\")]"
+   ]
+  },
+  {
+   "conf": "  c.d = \"y\" # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', 'y')\")]"
+   ]
+  },
+  {
+   "conf": "c.d=\"\"\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('c.d', \"('s', '')\")]"
+   ]
+  },
+  {
+   "conf": "b = 1\n} \n",
+   "1.4.67": "refused",
+   "1.4.85": [
+    "[('var.b', \"('i', 1)\")]"
+   ]
+  },
+  {
+   "conf": "var.a = \"x\" # note",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.a', \"('s', 'x')\")]"
+   ]
+  },
+  {
+   "conf": "  b = \"y\" # note\n",
+   "1.4.67": "read",
+   "1.4.85": [
+    "[('var.b', \"('s', 'y')\")]"
+   ]
+  }
+ ]
+}

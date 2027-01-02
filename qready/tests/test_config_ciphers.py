@@ -259,12 +259,13 @@ def test_tls_example():
         ("postgresql/postgresql.conf", 7, "qr.cfg.postgres-ciphers-default", "medium"),  # (tests/test_postgres.py)
         ("redis/redis.conf", 5, "qr.cfg.redis-kex", "medium"),  # its session cache, Redis 7.2 (tests/test_redis.py)
         ("redis/redis.conf", 5, "qr.cfg.redis-ciphers-default", "medium"),
+        ("lighttpd/lighttpd.conf", 13, "qr.cfg.lighttpd-kex", "high"),  # its downloads host (tests/test_lighttpd.py)
     }
     fixed = config.scan(ex / "edge-fixed")
     assert {(f.rule_id, f.quantum_status, f.confidence) for f in fixed} == {
         ("qr.cfg.tls-groups", "resistant", "high"), ("qr.cfg.postfix-kex", "resistant", "medium"),
         ("qr.cfg.dovecot-kex", "resistant", "medium"), ("qr.cfg.postgres-kex", "resistant", "medium"),
-        ("qr.cfg.redis-kex", "resistant", "medium")}
+        ("qr.cfg.redis-kex", "resistant", "medium"), ("qr.cfg.lighttpd-kex", "resistant", "medium")}
 
 
 def _tree(tmp_path, files):
